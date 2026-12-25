@@ -96,9 +96,26 @@ struct Privates: View {
 struct Permissions: View {
     @Bindable var terp: Assistant
     var all = false
+    private var handsHelp: String {
+        if terp.permits.isAppBundle {
+            "To read and press buttons in the window in front. Turn on \(terp.permits.appName) in System Settings › Privacy & Security › Accessibility."
+        } else {
+            "Built without an app bundle. Build TerpPilot.app with ./build.sh, or turn on the terminal app that launched it in System Settings › Privacy & Security › Accessibility."
+        }
+    }
     var body: some View {
         Block {
-            row("Accessibility", "To read the buttons and text of the window in front, and press them.", terp.permits.hands) { terp.permits.askHands() }
+            VStack(alignment: .leading, spacing: 10) {
+                row("Accessibility", handsHelp, terp.permits.hands, label: terp.permits.askedHands ? "Open Settings" : "Allow") { terp.permits.askHands() }
+                if !terp.permits.hands && terp.permits.askedHands && terp.permits.isAppBundle {
+                    HStack(spacing: 12) {
+                        Text("If \(terp.permits.appName) is already listed from an earlier build, remove it (−), add this app (+), and turn it on.")
+                            .font(.system(size: 12.5)).foregroundStyle(Look.dim).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        Button("Show app") { terp.permits.revealApp() }.buttonStyle(Pill(tall: 28))
+                    }
+                }
+            }
             row("Microphone", "Open only while you talk to Terp. Speech becomes text on this Mac.", terp.permits.mic) { terp.permits.askMic() }
             if all {
                 Line(title: "Pictures of windows", about: terp.prefs.brain == .apple ? "For games, drawings and apps without readable buttons. The brain on this Mac gets only the words in them." : "For games, drawings and apps without readable buttons. The picture goes to the brain you chose.") {
@@ -108,9 +125,9 @@ struct Permissions: View {
             }
         }
     }
-    private func row(_ t: String, _ about: String, _ on: Bool, _ ask: @escaping () -> Void) -> some View {
+    private func row(_ t: String, _ about: String, _ on: Bool, label: String = "Allow", _ ask: @escaping () -> Void) -> some View {
         Line(title: t, about: about) {
-            if on { Label("Allowed", systemImage: "checkmark").font(.system(size: 13.5, weight: .medium)).foregroundStyle(Look.lime).frame(height: 34) } else { Button("Allow", action: ask).buttonStyle(Pill(kind: .main)) }
+            if on { Label("Allowed", systemImage: "checkmark").font(.system(size: 13.5, weight: .medium)).foregroundStyle(Look.lime).frame(height: 34) } else { Button(label, action: ask).buttonStyle(Pill(kind: .main)) }
         }
     }
 }
