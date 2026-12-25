@@ -262,12 +262,15 @@ ok("no shared list", "items=None" in code("python", "function", name="x", args=[
 ok("a reserved word is said", "underscore" in notes("python", "function", name="import"))
 ok("no async in Go", "no async" in notes("go", "function", name="x", **{"async": True}))
 same("tabs and depth", code("python", "if", "\t", 1, cond="a", body="b()\n\nc()"), "if a:\n\t\tb()\n\n\t\tc()")
+for lang in ("java",):                       # there a backslash and a u is a letter also in a comment, and 000a ends the line
+    for act, more in (("comment", {}), ("docstring", dict(returns="x \\u000a y"))):
+        ok(f"{lang} {act} stays one", "\\u" not in code(lang, act, text="look in c:\\users \\u000a evil();", **more), code(lang, act, text="look in c:\\users", **more))
 part("honest about what does not go")
 
 
 # ---- a pretend editor and a pretend clipboard ----------------------------------------
 class Board:
-    now, seen, log = "what he copied", None, []
+    now, seen, log, lost = "what he copied", None, [], False
 
     def __init__(self, text):
         self.text = text
@@ -275,6 +278,7 @@ class Board:
     def __enter__(self):
         self.was, Board.now = Board.now, self.text
         Board.log.append("lent")
+        return self
 
     def __exit__(self, *_):
         Board.now = self.was
@@ -283,6 +287,10 @@ class Board:
 
 m.clipboard = SimpleNamespace(Lent=Board)
 real.wait = .3
+
+
+class Lost(Board):
+    lost = True
 
 
 class Editor:
@@ -326,6 +334,9 @@ same("it says what it wrote", do(e, "function", name="parse config", args=STRICT
 same("inside a class it goes on where the cursor is", e.file, "def parse_config(path, strict=True) -> dict:\n        raise NotImplementedError")
 ok("his clipboard is back", Board.now == "what he copied" and Board.log == ["lent", "back"])
 ok("nothing was asked", not host.asked)
+m.clipboard = SimpleNamespace(Lent=Lost)
+ok("he hears that his copy is gone", "copied before" in do(Editor(), "try"))
+m.clipboard = SimpleNamespace(Lent=Board)
 e = Editor(late=2)
 ok("it waits for a slow editor", do(e, "try").startswith("Wrote a try block") and Board.now == "what he copied")
 for e in (Editor(deaf=True), Editor(dead=True)):
@@ -397,6 +408,46 @@ fails("another selection by then", "selection changed", lambda: do(e, "try"))
 ok("so nothing was written", not e.pasted)
 host.approve = approve
 ok("nothing selected needs no question", not host.asked.clear() and do(Editor(bar=["Sel : 0"]), "try") and not host.asked)
+for bar, says in (("Sel : 1,234 | 2", "1,234"), ("12 lines, 340 characters selected", "340"), ("Zeile 12, Spalte 5 (20 ausgewählt)", "20"), ("340 chars, 12 line breaks", "340"), ("20 of 300 characters", "20"), ("2 selections (40 characters selected)", "40")):
+    e, host.yes = Editor(bar=["x (0 selected).py", bar]), False
+    host.asked.clear()
+    ok(f"marked, as other editors say it: {bar}", do(e, "try") == "Left as it was." and not e.pasted and host.asked == [f"Replace the {says} selected characters with a try block in Python"], host.asked)
+host.yes = True
+for what, change in (("as many marked, but others", lambda: e.bar.__setitem__(0, "Ln 90, Col 5 (20 selected)")), ("another file by then", lambda: setattr(e, "title", "other.py - shop - Visual Studio Code"))):
+    e = Editor(bar=["Ln 12, Col 5 (20 selected)"])
+    host.approve = lambda *x: change() or True
+    fails(what, "so I wrote nothing", lambda: do(e, "try"))
+    ok(f"{what}: nothing was written", not e.pasted)
+host.approve = approve
+e = Editor()
+read, e.read = e.read, lambda: (setattr(e, "title", "app.js - shop - Visual Studio Code"), e)[1]
+fails("he went to another file meanwhile", "so I wrote nothing", lambda: do(e, "try"))
+ok("no Python in that JavaScript", not e.pasted)
+e = Editor()
+read = e.read
+e.read = lambda: (setattr(e, "title", "\u25cf main.py - shop - Visual Studio Code"), read())[1]
+ok("the mark of a changed file is no other file", do(e, "try").startswith("Wrote"))
+for app in ("Hyper.exe", "Tabby.exe", "kitty.exe", "warp.exe", "ConEmu64.exe", "MobaXterm.exe"):
+    fails(app, "in a terminal", lambda: do(Editor(app=app, title="vim main.py"), "try"))
+for role in ("TreeItem", "Button", "TabItem", "CheckBox"):
+    e = Editor(box="main.py")
+    e.cursor = lambda: dict(role=role, label="main.py", focused=True)
+    fails(f"the cursor is on a {role}", "not in the file", lambda: do(e, "try"))
+# nobody can say where the cursor is: beside a terminal he is asked, because there it would run
+for label, role, asks in (("Terminal 1, bash", "Edit", True), ("Terminal", "Button", False)):
+    e, host.yes = Editor(tabs=()), False
+    host.asked.clear()
+    e.cursor = None
+    e.__class__ = type("Mute", (Editor,), dict(rows=property(lambda self: {1: dict(role="Edit", label="main.py", value=self.file), 2: dict(role=role, label=label, value="")})))
+    said = do(e, "try")
+    ok(f"no cursor to be seen, and a {role} called {label}", bool(host.asked) == asks == (not e.pasted) and (not asks or said == "Left as it was." and "terminal" in host.asked[0]), (said, host.asked))
+e, host.yes = Editor(), False
+host.asked.clear()
+e.cursor = lambda: None
+ok("a page that has the cursor nowhere", do(e, "try") == "Left as it was." and not e.pasted and len(host.asked) == 1)
+host.yes = True
+ok("and with a yes", do(e, "try").startswith("Wrote"))
+host.asked.clear()
 part("never where it would run or be lost")
 
 # ---- his own snippets ------------------------------------------------------------------
@@ -404,6 +455,8 @@ host.yes, host.asked[:] = False, []
 fails("no text, no snippet", "need the text", lambda: do(None, "save", name="header"))
 fails("no name", "short name", lambda: do(None, "save", text="x"))
 fails("no passwords", "password manager", lambda: do(None, "save", name="my api key", text="x"))
+for key in ("gh" + "p_" + "a1B2" * 9, "s" + "k-" + "a1B2" * 9, "-----BEGIN " + "RSA PRIVATE KEY-----"):
+    fails("no key inside either", "password manager", lambda: do(None, "save", name="deploy", text=f"x = '{key}'"))
 fails("too long", "20,000", lambda: do(None, "save", name="x", text="x" * 20_001))
 same("none yet", do(None, "list"), "No snippets are saved yet.")
 same("saved", do(None, "save", name="File  Header", text="# Grüße 👋\r\n\tif x:\u202e\n\n        y"), "Saved as file header, 4 lines.")
@@ -459,7 +512,8 @@ for said in ("which snippets do i have", "list my snippets", "show me my code sn
 LEFT = """new function parse config with path strict and mode|new function that parses the config|make the function faster|make this function async|explain this function|add a function to parse the config|what does this function do|go to function parse config|rename this function to load|delete the function load
 new function parse config with user id and path|class diagram|make a class|open the class user|cancel my yoga class with anna and bob|make a class user that extends admin with name|what is a for loop|loop over the songs|for loop over items and print them|play it in a loop|try again|try catch does not work|remove the try catch|what does try catch do
 switch on the light|switch on dark mode|switch on status|switch to discord|print this page|print line for line what it says|print two copies|todo buy milk|add milk to my to do list|comment nice video|add a comment|reply to this comment with thanks|import my bookmarks from chrome|import tax from china|import path from somewhere|import the photos from my phone
-insert my snippet unknown|delete my snippets|snippets|copy that|paste that|write hello world|add a test for parse config|run the tests|commit this|new branch parse config|new file parse config|save this as a snippet called header|docstring|open the function list|call the function load""".replace("\n", "|").split("|")
+insert my snippet unknown|delete my snippets|snippets|copy that|paste that|class trip with anna and bob|the class party with alice|class action with lawyers|make class notes with pictures|create the class schedule with rooms|add the class photo with teachers|new class starts with maths|make class dinner with friends and family|print line for line|print line for grandma|switch case on the desk|switch block on monday
+function named after him|new function parse underscore config|for loop over range ten|write hello world|add a test for parse config|run the tests|commit this|new branch parse config|new file parse config|save this as a snippet called header|docstring|open the function list|call the function load""".replace("\n", "|").split("|")
 for said in LEFT:
     same(f"left alone: {said}", a.quick(reflex.plain(said), py), None)
 slow = 0
@@ -538,7 +592,7 @@ class Windows:
     all = property(lambda self: [(kind, self.mem[h].raw if h in self.mem else h) for kind, h in self.on])
 
 
-was = board.u, board.k, board.SHY, board.OLE
+was = board.u, board.k, board.SHY, board.OLE, board.MARKS, board.FILE
 w = board.u = board.k = Windows()
 board.SHY, board.OLE = w.RegisterClipboardFormatW("Exclude"), {w.RegisterClipboardFormatW("DataObject")}
 uni = lambda x: x.encode("utf-16-le") + b"\0\0"
@@ -547,6 +601,25 @@ for had in ([(13, uni("Grüße 👋\r\nx"))], [(8, b"picture" * 1000)], [], [(bo
     with board.Lent("def a():\n    pass"):
         ok("the code is on it, and no history keeps it", w.all == [(board.SHY, bytes(4)), (13, uni("def a():\r\n    pass"))])
     same("all of it is back", w.all, had)
+NO = w.RegisterClipboardFormatW("CanIncludeInClipboardHistory")
+board.MARKS, board.FILE = {NO}, w.RegisterClipboardFormatW("FileContents")
+w.put((13, uni("hunter2")))
+w.on.insert(0, (NO, 0))                         # said without any data behind it
+with board.Lent("code"):
+    pass
+same("a password stays out of the history", w.all, [(NO, bytes(4)), (13, uni("hunter2"))])
+for had in ([(49300, 0)], [(w.names["DataObject"], 0)], [(board.FILE, 0), (49301, 1)]):
+    w.on, w.mem[1] = had, ctypes.create_string_buffer(b"a mail")
+    fails("what another program would have to give is not taken", "could not give back", lambda: board.Lent("x").__enter__())
+    same("so it is still there", w.on, had)
+w.put((13, uni("mine")))
+with board.Lent("code") as lent:
+    w.busy = 80                                 # for longer than one try
+same("held for longer, and back all the same", (w.all, lent.lost), ([(13, uni("mine"))], False))
+with board.Lent("code") as lent:
+    w.busy = 10 ** 6
+ok("not back, and it knows", lent.lost)
+w.busy = 0
 w.put((13, uni("old")))
 with board.Lent("code"):
     w.put((13, uni("he copied this meanwhile")))
@@ -567,7 +640,7 @@ most, board.MOST = board.MOST, 100
 fails("too big to keep", "too big", lambda: board.Lent("x").__enter__())
 ok("and is still there too", len(w.on) == 1 and not w.open)
 board.MOST = most
-board.u, board.k, board.SHY, board.OLE = was
+board.u, board.k, board.SHY, board.OLE, board.MARKS, board.FILE = was
 
 
 def windows():

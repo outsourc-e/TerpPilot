@@ -7,7 +7,7 @@ import re
 import textwrap
 
 from . import names as n
-from .names import SPOKEN, UNIT, clean, condition, language, line, literal, path, quote, singular, thing, type_
+from .names import SPOKEN, UNIT, clean, condition, line, literal, quote, singular, thing, type_
 
 CURLY = {"javascript", "typescript", "csharp", "go", "rust", "java", "c", "cpp", "powershell"}
 SEMI = {"javascript", "typescript", "csharp", "rust", "java", "c", "cpp"}
@@ -101,7 +101,11 @@ class Render:
         return [head + " {", *self.put(inside), "}"]
 
     def note(self, text):
-        return MARK.get(self.lang, "// ") + text
+        return MARK.get(self.lang, "// ") + self.tame(text)
+
+    def tame(self, text):
+        """Java reads a backslash and a u as a letter also in a comment: 000a behind it would end the line, and c:\\users would not compile."""
+        return re.sub(r"\\(?=u)", r"\\ ", text) if self.lang == "java" else text
 
     def todo(self):
         """An empty block. Python and Bash want something in it."""
@@ -271,7 +275,7 @@ class Render:
             return self.block(f"func Test{n.name(words, lang, 'type')}(t *testing.T)", body(step, ['t.Fatal("this test is not written yet")']))
         if lang == "rust":
             return ["#[test]", *self.block(f"fn {fn.rstrip('_')}_works()", inside)]
-        return [f"Describe {quote(n.name(words, lang, 'fn'), lang)} {{", *self.put([f'It "works" {{', *self.put(inside), "}"]), "}"]
+        return [f"Describe {quote(n.name(words, lang, 'fn'), lang)} {{", *self.put(['It "works" {', *self.put(inside), "}"]), "}"]
 
     # ---- classes ----
     def class_(self, step):
@@ -550,7 +554,7 @@ class Render:
         lang, them = self.lang, args(step, self.lang)
         text = clean(step.get("text") or "") or "TODO: say what this does"
         text = text[0].upper() + text[1:] + "." * (text[-1] not in ".!?:")
-        safe = lambda x: x.replace("\\", "\\\\").replace('"""', "'''") if lang == "python" else x.replace("*/", "* /").replace("#>", "# >")
+        safe = lambda x: x.replace("\\", "\\\\").replace('"""', "'''") if lang == "python" else self.tame(x.replace("*/", "* /").replace("#>", "# >"))
         text, back = safe(text), clean(step.get("returns") or "")
         self.called = ""
         about = [(a.name, safe(f"TODO: say what {a.said} is")) for a in them]

@@ -15,28 +15,31 @@ import time
 from . import clipboard, names, render
 
 HERE, KEEP, LONG = {"save", "put", "list", "drop"}, 200, 20_000
-SHELL = re.compile(r"windowsterminal|wezterm|alacritty|putty|mintty|powershell_ise|regedit|\bcmd(?:\.exe)?$|conhost", re.I)
+SHELL = re.compile(r"windowsterminal|wezterm|alacritty|putty|mintty|powershell_ise|regedit|\bcmd(?:\.exe)?$|conhost|conemu|mobaxterm|^(?:hyper|tabby|kitty|warp|termius)(?:\.exe)?$", re.I)
 SHELL_BOX = re.compile(r"\bterminal\b|powershell|\bpwsh\b|command prompt|\bconsole\b|\brepl\b", re.I)
 OTHER_BOX = re.compile(r"^(?:chat\b|chat input|ask\b|search\b|find\b|replace\b|filter\b|message\b|source control|commit\b|address and search|type (?:a |the )?(?:command|message|to search)|input$)", re.I)
 SECRET = re.compile(r"\b(?:pass ?(?:word|code|phrase)|pin|secret|seed|private key|api key|token|cvv)\b", re.I)
+KEY = re.compile(r"\bsk-[\w-]{16,}|\bgh[pousr]_\w{20,}|\bgithub_pat_\w{20,}|\bAKIA[0-9A-Z]{16}|\bAIza[\w-]{30,}|\bxox[a-z]-[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY")
+PRESSED = {"Button", "TreeItem", "ListItem", "TabItem", "MenuItem", "CheckBox", "RadioButton", "Hyperlink", "Slider"}
 FILE = re.compile(r"[^\s\\/:*?\"<>|\[\](){}●•]+\.([A-Za-z][A-Za-z0-9]{0,9})(?![\w.])")
 PLACE = re.compile(r"\bLn\s*:?\s*([\d,.]+)\s*,?\s+Col\s*:?\s*(\d+)")
-MARKED = re.compile(r"\(([\d,.]+) (?:characters? )?selected\)|\bSel\s*:\s*(\d+)")
+# VS Code in any language, Notepad++, Sublime, JetBrains, and Notepad
+MARKED = re.compile(r"\(([\d,.]+) (?:characters? )?selected\)|^\D+\d+\D+\d+ \(([\d,.]+) [^()\d]+\)$|\bSel\s*:\s*([\d,.]+)|\b([\d,.]+) characters? selected|\b([\d,.]+) chars?\b|^([\d,.]+) of [\d,.]+ characters")
 SPACES = re.compile(r"\b(?:Spaces: ([1-8])|(Tab) Size: ([1-8]))\b")
 
 # ---- what is certain without a model: only in a code file, and only when every word of it is understood
 LEAD = r"(?:(?:add|insert|write|make|create|put in|give me|type) )?(?:me )?(?:an? |the )?"
-WORD = r"(?!(?:that|which|to|from|for|with|and|or|in|on|of|so|if|it|this|these|those|the|a|an|my|as|by|at|into|where|when|is|are|using|call|body|named|called|taking|takes|returning|returns|default|please)\b)[^\W\d]\w*"
+WORD = r"(?!(?:that|which|to|from|for|with|and|or|in|on|of|so|if|it|this|these|those|the|a|an|my|as|by|at|into|after|underscore|where|when|is|are|using|call|body|named|called|taking|takes|returning|returns|default|please)\b)[^\W\d]\w*"
 NAME = rf"(?!name ){WORD}(?: {WORD}){{0,3}}"
 ONE = rf"{WORD}(?: default(?:s to| to| of)? \w+)?"
 MANY = rf"{ONE}(?: and {ONE}){{0,5}}"
 KIND = r"string|str|int|integer|number|float|bool|boolean|dict|dictionary|map|list|array|nothing|none|(?:list|array) of (?:strings|numbers|ints|integers|dicts)"
 FUNCTION = re.compile(rf"{LEAD}(?:new )?(?P<async>async )?(?P<arrow>arrow )?(?:(?:(?<=new )|(?<=async )|(?<=arrow ))function (?:called |named )?|function (?:called |named ))(?P<name>{NAME})(?: (?:with|taking|that takes)(?: the)?(?: arguments?| parameters?)? (?P<args>{MANY}))?(?: (?:and )?returning (?:an? )?(?P<back>{KIND}))?")
-CLASS = re.compile(rf"{LEAD}(?:new )?class (?:called |named )?(?P<name>{NAME}) with (?:the )?(?:fields? )?(?P<args>{MANY})")
-FOR = re.compile(rf"{LEAD}(?:new )?for (?:each )?loop (?:over|through) (?:the |all the |all )?(?P<over>{NAME})")
+CLASS = re.compile(rf"(?!the ){LEAD}(?:new )?class (?:called |named )?(?!(?:trip|action|notes?|party|photos?|schedule|starts?|begins?|dinner|lunch|reunion|project|meeting|room)\b)(?P<name>{NAME}) with (?:the )?(?:fields? )?(?P<args>{MANY})")
+FOR = re.compile(rf"{LEAD}(?:new )?for (?:each )?loop (?:over|through) (?:the |all the |all )?(?!range\b)(?P<over>{NAME})")
 TRY = re.compile(rf"{LEAD}(?:new )?try (?:and )?(?:catch|except)(?: finally)?(?: block| statement)?")
-SWITCH = re.compile(rf"{LEAD}(?:new )?switch (?:statement|case|block) on (?:the )?(?P<on>{NAME})")
-PRINT = re.compile(rf"{LEAD}(?:(?:debug )?print(?: debug)? line|debug print) for (?:the )?(?P<value>{NAME})")
+SWITCH = re.compile(rf"{LEAD}(?:new )?switch statement on (?:the )?(?P<on>{NAME})")
+PRINT = re.compile(rf"{LEAD}(?:debug print(?: line)?|print debug line) for (?:the )?(?P<value>{NAME})")
 TODO = re.compile(rf"{LEAD}(?:todo|to do) comment (?:saying |that says |to )?(?P<text>\w[\w' ]{{2,150}})")
 IMPORT = re.compile(r"(?:add an? )?import (?P<what>\w+(?: \w+){0,2}) from (?P<where>\w+(?: dot \w+)?)")
 LIST = re.compile(r"(?:list|show(?: me)?|what are|read(?: me)?) (?:all )?my (?:saved |code )*snippets|(?:what|which) (?:saved |code )*snippets (?:do i have|have i got|are saved)")
@@ -106,6 +109,8 @@ class Addon:
         box = str(self.focus(window, fast).get("label") or "")
         if getattr(window, "term", None) or SHELL.search(str(getattr(window, "app", "") or "")) or SHELL_BOX.search(box):
             raise RuntimeError("the cursor is in a terminal, where code would run at once. Click into the file first")
+        if self.focus(window, fast).get("role") in PRESSED:
+            raise RuntimeError("the cursor is not in the file. Click into the file first")
         if OTHER_BOX.search(box) and not ((m := FILE.match(box)) and m[1].casefold() in names.ENDS):       # "search.py, Editor Group 1" is a file
             raise RuntimeError(f"the cursor is in {flat(box)[:40]} and not in the file. Click into the file first")
 
@@ -160,29 +165,43 @@ class Addon:
         deep, rest = divmod(int(at[2][:4]) - 1, wide) if at else (0, 0)
         return unit, deep if not rest and 0 <= deep <= 8 else 0         # anywhere else it stands behind some text, and that is no indentation
 
+    def marked(self, window):
+        """How many characters are selected, as the editor writes it, or "". """
+        return next((x for r in self.bar(window) for m in MARKED.finditer(r) for x in m.groups() if x and x.strip("0,.")), "")
+
+    def unsure(self, window):
+        """Nobody can say where the cursor is, and there is a terminal it could be in."""
+        if self.focus(window):
+            return False
+        return callable(getattr(window, "cursor", None)) or any(SHELL_BOX.search(str(r.get("label") or "")) and (r.get("selected") if r.get("role") == "TabItem" else r.get("role") not in PRESSED) for r in window.rows.values())
+
     def insert(self, text, what, window):
         """Paste it, and look whether it stands there. Says so only when it was seen."""
+        file = lambda: self.by_title(getattr(window, "title", ""))[1]
+        was = file()                            # what it was written for
         window.read()
+        if was and file() != was:
+            raise RuntimeError("another file is open now, so I wrote nothing")
         self.fits(window)                       # he may have clicked somewhere else in the meantime
-        if m := MARKED.search("\n".join(self.bar(window))):
-            count = m[1] or m[2]
-            if count != "0":
-                if not self.host.approve(f"Replace the {count} selected characters with {what}", text):
-                    return ""
-                window.read()
-                self.fits(window)
-                now = MARKED.search("\n".join(self.bar(window)))
-                if not now or (now[1] or now[2]) != count:
-                    raise RuntimeError("the selection changed while you were asked, so I wrote nothing")
+        count, unsure = self.marked(window), self.unsure(window)
+        if count or unsure:
+            state = lambda: (self.marked(window), PLACE.findall("\n".join(self.bar(window))), file(), self.unsure(window))
+            seen = state()
+            if not self.host.approve("I cannot see whether the cursor is in the file or in a terminal, where it would run. " * unsure + (f"Replace the {count} selected characters with {what}" if count else f"Put in {what}"), text):
+                return ""
+            window.read()
+            self.fits(window)
+            if state() != seen:
+                raise RuntimeError("the selection changed while you were asked, so I wrote nothing")
         want, had = squash(text), self.seen(window, text)
-        with clipboard.Lent(text):
+        with clipboard.Lent(text) as lent:
             self.host.step({"do": "key", "keys": "ctrl+v"}, window)
             there, end = False, time.monotonic() + self.wait          # the editor takes it a moment later, and until then it has to lie there
             while want and not there and time.monotonic() < end:
                 time.sleep(.05)
                 window.read()
                 there = self.seen(window, text) > had
-        return f"Wrote {what}." if there else f"I pasted {what}, but this editor does not let me read it back. Have a look."
+        return (f"Wrote {what}." if there else f"I pasted {what}, but this editor does not let me read it back. Have a look.") + " What you had copied before is gone, because another program was holding the clipboard." * lent.lost
 
     @staticmethod
     def seen(window, text):
@@ -211,7 +230,7 @@ class Addon:
             raise RuntimeError("it needs a short name to save it under")
         if not isinstance(text, str) or not text.strip():
             raise RuntimeError("I need the text of the snippet itself. Copy it or read it to me, and say it again")
-        if SECRET.search(name):
+        if SECRET.search(name) or KEY.search(text):
             raise RuntimeError("that belongs in a password manager; snippets lie in a plain file")
         text = names.clean(text, lines=True).strip("\n")
         if len(text) > LONG or len(self.saved) >= KEEP and name not in self.saved:

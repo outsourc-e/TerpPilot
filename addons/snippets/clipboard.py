@@ -19,6 +19,11 @@ SHY = u.RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing")
 OLE = {u.RegisterClipboardFormatW(x) for x in ("DataObject", "Ole Private Data")}        # say which running program to ask. After this it is not asked any more
 
 
+FILE = u.RegisterClipboardFormatW("FileContents")
+# How a password manager says "do not keep this". Some say it with the name alone and no data, and without it the password would land in the history when it is put back
+MARKS = {SHY, *(u.RegisterClipboardFormatW(x) for x in ("CanIncludeInClipboardHistory", "CanUploadToCloudClipboard", "Clipboard Viewer Ignore"))}
+
+
 class Held:
     """The clipboard, open. Windows wants a window as its owner; this one is never seen."""
 
@@ -38,7 +43,7 @@ class Held:
 
 def everything():
     """All that is on it, as [(format, bytes)]. Raises when it could not be given back."""
-    out, kind, size, lost = [], 0, 0, False
+    out, kind, size, lost, files = [], 0, 0, False, False
     while kind := u.EnumClipboardFormats(kind):
         if kind in HANDLES or 0x300 <= kind <= 0x3FF:
             lost = True
@@ -46,6 +51,9 @@ def everything():
         h = kind not in OLE and u.GetClipboardData(kind)
         p = h and k.GlobalLock(h)
         if not p:
+            if kind in MARKS:
+                out.append((kind, bytes(4)))
+            lost, files = True, files or kind == FILE
             continue
         try:
             n = k.GlobalSize(h)
@@ -55,7 +63,7 @@ def everything():
             out.append((kind, c.string_at(p, n)))
         finally:
             k.GlobalUnlock(h)
-    if lost and not out:
+    if lost and all(kind in MARKS for kind, _ in out) or files and not any(kind == 15 for kind, _ in out):        # an attachment out of a mail has only its name here. A file from a folder is there by its path (15)
         raise RuntimeError("what you copied is something I could not give back, so I put nothing in")
     return out
 
@@ -79,6 +87,7 @@ class Lent:
     """with Lent(text): the text is on the clipboard. Afterwards what was there is back, unless somebody has copied something else by then."""
 
     def __init__(self, text):
+        self.lost = False                       # what he had copied could not be put back
         self.raw = text.replace("\n", "\r\n").encode("utf-16-le") + b"\0\0"
 
     def __enter__(self):
@@ -92,9 +101,16 @@ class Lent:
         return self
 
     def __exit__(self, *_):
-        try:
-            with Held():
-                if any(kind == TEXT and raw[:len(self.raw)] == self.raw for kind, raw in everything()):       # still ours
-                    fill(self.had)
-        except RuntimeError:                    # somebody holds it: then they are about to put something else there
-            pass
+        for _ in range(4):                      # a clipboard history may be reading it just now
+            try:
+                with Held():
+                    try:
+                        now = everything()
+                    except RuntimeError:        # something else lies there by now
+                        return
+                    if any(kind == TEXT and raw[:len(self.raw)] == self.raw for kind, raw in now):       # still ours
+                        self.lost = not fill(self.had)
+                    return
+            except RuntimeError:
+                pass
+        self.lost = True
