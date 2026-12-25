@@ -65,6 +65,7 @@ Do not edit `src/` for a new ability. Make an add-on: `python kit/kit.py new NAM
 | `src/reflex.py`, `src/words.py` | short commands that need no model |
 | `src/desktop.py`, `src/page.py`, `src/hands.py` | windows, web pages, clicks and typing |
 | `src/host.py`, `src/extras.py` | built-in abilities, and add-ons from others |
+| `src/fence.py`, `src/sites.py`, `src/options.py` | what an add-on's Python can reach, the sites it named, and what the user can set in it |
 | `src/configure.py`, `src/doctor.py`, `src/install.ps1`, `get.ps1` | setup, update and health check |
 | `src/renew.py`, `src/swap.py` | "update yourself": it fetches and checks a release, and puts it in place or back |
 | `src/ui/`, `src/shell/` | what is on the screen |

@@ -3,6 +3,7 @@
 It is read once, at the start, from data/setup.toml. Without that file everything is as the owner has it: Claude and ChatGPT on his own
 plans, no keys. setup.example.toml shows every choice. A key itself never goes in the file, only the name of the variable that holds it.
 """
+import math
 import os
 import re
 import tomllib
@@ -47,8 +48,11 @@ def read(path=None, said=None):
         if table == "servers":
             servers(fields, path)
             continue
+        if table == "options":
+            options(fields, path)
+            continue
         if table not in FIELDS or not isinstance(fields, dict):
-            raise Wrong(f"{path.name}: there is no part called [{table}]. There are {', '.join([*FIELDS, 'servers.NAME'])}")
+            raise Wrong(f"{path.name}: there is no part called [{table}]. There are {', '.join([*FIELDS, 'servers.NAME', 'options.NAME'])}")
         for name, value in fields.items():
             kind = FIELDS[table].get(name)
             if kind is None:
@@ -58,7 +62,7 @@ def read(path=None, said=None):
             choices = CHOICES.get((table, name))
             if choices and value not in choices:
                 raise Wrong(f"{path.name}: {name} in [{table}] can be {', '.join(choices)}, not {value}")
-    out = {t: dict(said.get(t, {})) for t in [*FIELDS, "servers"]}
+    out = {t: dict(said.get(t, {})) for t in [*FIELDS, "servers", "options"]}
     out["brain"] = mind(out["brain"], 0, path)
     out["thinker"] = mind(out["thinker"], 1, path) if out["thinker"].get("use") else thinks(out["thinker"], out["brain"], path)
     out["voice"].setdefault("use", "chatgpt")
@@ -96,6 +100,16 @@ def servers(said, path):
             raise Wrong(f"{path.name}: args and keys in [servers.{name}] should be lists of texts in quotes")
         if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", k) or re.match(r"(?:sk|gh[pousr]|github_pat|xox[a-z]|glpat|ntn|secret)_?-?(?=.{16})[\w-]*[a-z\d]$", k) for k in s.get("keys", [])):
             raise Wrong(f"{path.name}: keys in [servers.{name}] are names of environment variables, never a key itself")
+
+
+def options(said, path):
+    """What the user set for add-ons that others wrote. Only its shape: which options there are, the add-on says itself, see options.py."""
+    plain = lambda v: isinstance(v, (str, bool, int)) or isinstance(v, float) and math.isfinite(v)
+    for name, own in said.items() if isinstance(said, dict) else [("", None)]:
+        if not isinstance(own, dict) or not re.fullmatch(r"[a-z][a-z0-9_]{1,23}", name):
+            raise Wrong(f"{path.name}: what you set for an add-on is a part of its own, called [options.NAME], with the add-on's name in small letters")
+        if odd := next((k for k, v in own.items() if not plain(v) and not (isinstance(v, list) and all(isinstance(x, str) for x in v))), None):
+            raise Wrong(f"{path.name}: {odd} in [options.{name}] should be a text in quotes, a number, true or false, or a list of texts in quotes")
 
 
 def thinks(own, brain, path):

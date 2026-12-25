@@ -2434,7 +2434,7 @@ class Session:
         """What stands under a question that is not TerpPilot's. Nothing in it comes from the one who asks. own: an add-on's own words."""
         if who.startswith("The add-on "):
             a = self.host.addons.get(who.removeprefix("The add-on "))
-            may = [extras.MAY[p][0] for p in a.about["may"]] if isinstance(a, extras.Extra) else []
+            may = extras.may(a.about) if isinstance(a, extras.Extra) else []
             return "Somebody else wrote it" + (", and these are its own words" if own else "") + (f". It may {', '.join(may)}" if may else "")
         job = who and self.outside.now
         return self.outside.about(job) if job and job.who == who else ""

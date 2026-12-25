@@ -69,6 +69,13 @@
 # extra = ["dice"]              # add-ons that others wrote, from addons/ or data/addons/. Read them first: kit/GUIDE.md
 
 
+# What you can set for an add-on that somebody else wrote. The settings page shows what each one has, under its name.
+# It counts from the next start, or once you switch the add-on off and on again on that page. A key or a password never goes here.
+# [options.prices]              # the add-on's name
+# currency = "USD"
+# shops = ["Corner Books", "Garden World"]
+
+
 # Other people's MCP servers, as many as you like. Their tools then work by voice: "make an issue of this error in github".
 # TerpPilot starts what you name here, and nothing else. One runs with your rights, like any program, so only name one you trust.
 # What sends, changes or deletes asks you first, every time. What only looks something up asks once an hour.

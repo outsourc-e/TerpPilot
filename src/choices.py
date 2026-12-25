@@ -29,6 +29,7 @@ import extras
 import light
 import line
 import nearby
+import options
 import parts
 import pc
 import scribe
@@ -682,9 +683,20 @@ class Choices:
                          card=f.get("card"), speech=self.served(s), engine=s["voice"].get("engine", ""), voice=s["voice"]["use"], name=s["voice"].get("name", ""), voices=f.get("voices") or [], ears=s["ears"]["use"],
                          hears=[dict(id=n, name=name, about=about, fix="" if have.get(n, True) else f"Put your key in the Windows variable {scribe.KEY}, then start again" if n == "elevenlabs" else "Not on this PC") for n, name, about in EARS],
                          addons=[dict(id=n, name=part(n)[0], about=part(n)[1], on=n in on, fix="Needs a Claude plan" if n == "workers" and n not in on and not claude else "Name one in data/setup.toml, then start again" if n == "servers" and not s.get("servers") else failed.get(n, "") if n in on else "") for n in ADDONS] +
-                                [dict(id=n, name=n, about=m["about"], on=n in s["addons"].get("extra", []) and not news[n], by=m["author"], may=[extras.MAY[p][0] for p in m["may"]], seal=seals[n],
+                                [dict(id=n, name=n, about=m["about"], on=n in s["addons"].get("extra", []) and not news[n], by=m["author"], may=extras.may(m), options=self.options(n, m, file), seal=seals[n],
                                       fix=(news[n] or failed.get(n, "")) if n in s["addons"].get("extra", []) else "") for n, m in others.items()],
                          bad=bad, **more)
+
+    def options(self, name, m, file):
+        """What the user can set for this add-on, and what it is: in the one that runs, or else what the file says for when it is switched on."""
+        runs = self.server.session and self.server.session.host.addons.get(name)
+        try:
+            if isinstance(runs, extras.Extra):  # as it was loaded, also when its files say something else by now
+                m = runs.about
+            now = runs.options if m is getattr(runs, "about", None) else extras.settled(m, file.get("options", {}).get(name))
+        except extras.Bad as e:
+            return [str(e)]
+        return [f"{k}: {options.shown(v)}. {m['options'][k]['about']}" for k, v in now.items()]
 
     def at_key(self, key):
         """Where a key goes: to the address he gave for it, such as a gateway of his own, or else to the usual one of that service. Nothing for Anthropic."""

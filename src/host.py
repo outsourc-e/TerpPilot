@@ -300,7 +300,7 @@ class Host:
             self.failed.pop(name, None)
             try:
                 taken = pilot.ACTIONS | pilot.MOVES | pilot.HOST | {"look", "done", "ask", "fail", "more"} | {d for a in addons.values() for d in a.DO}
-                addons[name] = door.build(name, lambda: extras.load(self, name, taken, addons))
+                addons[name] = door.build(name, lambda: extras.load(self, name, taken, addons, setup.get("options", {}).get(name)))
                 if name not in (extras.switched(self.data) or {}):      # he wrote its name into the file himself
                     extras.switch(self.data, name, addons[name].prints)
             except pc.Trouble as e:

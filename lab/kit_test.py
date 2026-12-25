@@ -7,6 +7,7 @@ import sys, tempfile, time
 from pathlib import Path
 from types import SimpleNamespace as Fake
 sys.path[:0] = [ROOT]; sys.stdout.reconfigure(encoding="utf-8")
+sys.path.append(str(Path(__file__).resolve().parent.parent / "kit")); import elsewhere         # on a Mac or Linux it stands in for Windows, and all of this still holds
 import page, extras, host, parts         # page: before anything else loads comtypes, see app.py
 HOME = Path(tempfile.mkdtemp(prefix="kit-", dir=SCRATCH)); extras.PLACES = (HOME,); good = bad = 0
 asked, logged = [], []
@@ -92,7 +93,7 @@ x = extras.load(H, put("here", "self.host.here"), ()); check("it knows its own f
 
 # the kit itself: from nothing to a checked add-on, and the examples
 import contextlib, io, shutil
-TOP = Path(__file__).resolve().parent.parent; sys.path.append(str(TOP / "kit")); import kit
+TOP = Path(__file__).resolve().parent.parent; import kit
 (TOP / "data").mkdir(exist_ok=True); NEW = Path(tempfile.mkdtemp(prefix="kit-", dir=TOP / "data")); kit.OWN = (NEW,); extras.PLACES = (NEW, kit.EXAMPLES)       # beside kit, where the real ones are
 def run(f, *a):
     out = io.StringIO()
