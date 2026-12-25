@@ -71,7 +71,7 @@ public enum Prompts {
     - Use controls, menus and keys first. See and point are for what they cannot do. After point, drag or hold, end with see if you go on, or with done and a check: {"shows":"words that are drawn there now"} or {"changed":0}.
     - After pc, timer, remember, forget, routine, private, mark, find, scroll, replace, watch, run and undo, end with done and no expect: those are checked for you.
     - "say" is spoken aloud: one short plain sentence about the result, no markdown.
-    """
+    """ + Knacks.guide
 
     /// Goes in front of the first question of a game. The steps are the planner's.
     static let player = """

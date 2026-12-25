@@ -282,6 +282,7 @@ import TerpCore
 
     private func tick() {
         for a in services.due() { ring(a) }
+        askKnacks()
         if !watches.isEmpty, !looking, !locked, Date().timeIntervalSince(lookedAt) > 2 { lookOut() }
         if undoable, Date().timeIntervalSince(undoAt) > 9 { undoable = false }
         if let t = trial, let b = t.began, !t.shown, phase == .listening, Date().timeIntervalSince(b) > 0.3 { promote(t.goal, t.place, b) }
@@ -533,6 +534,24 @@ import TerpCore
     private func speak(_ t: String) { if prefs.speaks && !quiet { voice.say(t, voice: prefs.voice, speed: prefs.voiceSpeed) } }
     func sample(_ id: String, speed: Double? = nil) { voice.hush(); voice.say("Hi, this is how I sound.", voice: id, speed: speed ?? prefs.voiceSpeed) }
 
+    /// Every other second: is there something they want to tell or do by themselves?
+    private func askKnacks() {
+        guard !askingKnacks, prefs.ready, Date().timeIntervalSince(askedKnacks) > 2 else { return }
+        askingKnacks = true; askedKnacks = Date()
+        Task {
+            let all = await Task.detached { [services] in services.dueKnacks() }.value
+            askingKnacks = false
+            for d in all {
+                switch d {
+                case .say(let t): announce(t)
+                case .ring(let t): for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 1.1) { NSSound(named: "Glass")?.play() } }; announce(t)
+                case .run(let goal): if locked { late.append("I did not do this, because the Mac was locked: \(goal.cut(80))") } else { waiting.append(Next(goal: goal)) }          // after what is still to be done
+                }
+            }
+        }
+    }
+    @ObservationIgnored private var askingKnacks = false
+    @ObservationIgnored private var askedKnacks = Date.distantPast
     @ObservationIgnored private var late: [String] = []
     private func ring(_ a: Alarm) {
         for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 1.1) { NSSound(named: "Glass")?.play() } }

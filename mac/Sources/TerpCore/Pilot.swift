@@ -230,7 +230,13 @@ public final class Pilot: @unchecked Sendable {
             case .menu(let path):
                 try await act(Step(["do": "menu", "path": path]))
             case .step(let raw):
-                let before = told.count
+                let before = told.count, own = Knacks.of(raw["do"] ?? "") != nil
+                if own {
+                    let q = Knacks.question(Step(raw), spoken: words)
+                    if let q { try await ask(q, at: nil) }
+                    do { try await serve(Step(raw)) } catch { if let q, !(error is Trouble), !(error is Pass) { seal(q.cut(80)) }; throw error }
+                    return finish(.done, told.count > before ? told.last! : "", aloud: told.count > before)
+                }
                 try await serve(Step(raw))
                 if raw["do"] == "pc", told.count > before { return finish(.done, told.last!) }          // "nothing is playing"
                 if raw["do"] == "timer", let s = raw["seconds"].flatMap(Int.init) {          // it was heard, so the user hears what was understood
@@ -304,6 +310,7 @@ public final class Pilot: @unchecked Sendable {
             return finish(.done, "", aloud: false)
         } catch is Halt { return finish(.stopped, "", aloud: false)
         } catch let d as Declined { return finish(.declined, "Okay, I left it: \(d.what.cut(60)).")
+        } catch is Pass { return nil
         } catch let u as Unsure {                           // nobody tries that a second time without looking
             return finish(.unproven, u.description.capital + ".")
         } catch {
@@ -966,7 +973,7 @@ public final class Pilot: @unchecked Sendable {
     // MARK: the planner
 
     static let actions: Set<String> = ["click", "set", "replace", "menu", "key", "scroll", "type", "mark"]
-    static let hosted: Set<String> = ["pc", "timer", "remember", "forget", "routine", "private", "find", "undo", "watch", "run"]
+    static let hosted = Set(["pc", "timer", "remember", "forget", "routine", "private", "find", "undo", "watch", "run"]).union(Knacks.acts)
     static let going: Set<String> = ["go", "open", "window"]
     /// With the real mouse and keys, by places in a picture.
     static let reaching: Set<String> = ["point", "drag", "hold", "turn", "wheel", "wait"]
@@ -1123,7 +1130,7 @@ public final class Pilot: @unchecked Sendable {
                     else if Self.hosted.contains(step.act) {
                         if let s = screen, let why = Gate.ruledOut(step, s, goal: spoken) { throw Trouble(why) }
                         let grave = Gate.grave(step)
-                        if let q = grave ?? Gate.planted(step, spoken: words) { try await ask(q, at: nil) }
+                        if let q = grave ?? Gate.planted(step, spoken: words) ?? Knacks.question(step, spoken: words) { try await ask(q, at: nil) }
                         // Also when it broke off: a part of it is done then, and "undo" must not reach behind it.
                         do { try await serve(step) } catch { if let grave, !(error is Trouble) { seal(grave) }; throw error }
                         if let grave { seal(grave) }
@@ -1141,6 +1148,7 @@ public final class Pilot: @unchecked Sendable {
                 } catch let f as Failed {
                     trouble = f.description
                     if !f.printed.isEmpty { told.append("The command printed: " + f.printed); heard += " " + f.printed }
+                } catch is Pass { trouble = "\(step.act.json) can't do that. Do it another way"
                 } catch { trouble = "\(error)" }
             }
             lock.withLock { asking = nil }

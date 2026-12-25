@@ -276,6 +276,7 @@ public enum Reflexes {
     /// "Open Hacker News and tell me the top story" is two requests, "search for salt and pepper" is one.
     public static func parts(_ text: String) -> [String] {
         if arrange(plain(text))?.count == 2 { return [text] }          // "put Safari left and move Notes right": both or none
+        if Knacks.asked(text) != nil { return [text] }                 // one knack has understood all of it
         if reminds.has(plain(text)) { return [text] }                  // "remind me in ten minutes to check the page and tell Ada": all of it is for then
         var out: [String] = [], at = text.startIndex, hunting = hunt.start(plain(text)) != nil
         // "Open Discord. Click general." The first has to be a command: "my sister moves on Monday. Write her a card" is one request.
@@ -303,6 +304,7 @@ public enum Reflexes {
     public static func shaped(_ text: String) -> Bool {
         let said = plain(text), w = said.split(separator: " ").map(String.init)
         if said.isEmpty { return false }
+        if Knacks.asked(text) != nil { return !unfinished.contains(w.last!) }
         if Film.complete(said) || spelled(text) != nil || rolls(said) || paces.full(said) != nil { return true }
         if fixed.contains(where: { $0.0.full(said) != nil }) || longer(said) { return true }
         if let a = arrange(said) { return a.count == 2 }               // after one window there may come another
@@ -364,6 +366,7 @@ public enum Reflexes {
         if let url = spelled(text) { return .go(url, String(url.dropFirst(8).dropLast())) }
         if numbering.full(said) != nil { return screen == nil ? nil : .numbers }
         if enough2.full(said) != nil { return .unwatch }
+        if let k = Knacks.asked(text) { return .step(k) }
         if aloud.full(said) != nil { return screen?.selection == nil ? nil : .aloud }
         if screen != nil, let e = toEdge(text) { return .scroll(e) }
         if screen != nil, let (what, up) = seek(text) { return .seek(what, up) }

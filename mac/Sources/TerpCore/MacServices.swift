@@ -35,6 +35,8 @@ public final class MacServices: Services, @unchecked Sendable {
         if !alarms.isEmpty { s += "\nTimers: " + alarms.map { "\($0.what.isEmpty ? "timer" : $0.what.json) in \(max(1, Int($0.at.timeIntervalSinceNow / 60))) min" }.joined(separator: ", ") }
         if !notes.isEmpty { s += "\nWhat you know about the user: " + notes.map(\.json).joined(separator: ", ") }
         if !routines.isEmpty { s += "\nRoutines: " + routines.map(\.name.json).joined(separator: ", ") }
+        let m = moment(nil)
+        for f in Knacks.all.map({ $0.facts(m) }) where !f.isEmpty { s += "\n" + f }
         return s
     }
 
@@ -69,9 +71,16 @@ public final class MacServices: Services, @unchecked Sendable {
         case "private": return try hush(step, screen)
         case "run": if practice { throw Trouble("run is not available here") }; return try run(step.string("command") ?? "")
         case "find": if practice { throw Trouble("find is not available here") }; return try find(step)
-        default: throw Trouble("\(step.act) is not available here")
+        default:
+            guard let k = Knacks.of(step.act) else { throw Trouble("\(step.act) is not available here") }
+            return try k.serve(step, moment(screen))
         }
     }
+    private func moment(_ s: Screen?) -> Moment {
+        Moment(screen: s, store: store, practice: practice, isPrivate: { [weak self] n in self?.isPrivate(n, nil) == true }, stopped: { [weak self] in self?.stopped() ?? true }, keep: { [weak self] back in self?.keep(back) })
+    }
+    /// What the knacks want to tell or do now. It may read files, so not on the main thread.
+    public func dueKnacks() -> [Due] { let m = moment(nil); return Knacks.all.flatMap { $0.due(m) } }
 
     /// The last thing could not be written, for instance on a full disk.
     public private(set) var unsaved = false

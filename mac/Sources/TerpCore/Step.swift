@@ -68,7 +68,7 @@ public struct Step: @unchecked Sendable, CustomStringConvertible {
         case "pc":
             let a = string("act") ?? ""
             return a == "volume" ? "Volume \(int("to") ?? 0)" : a.capital
-        default: return act.capital
+        default: return Knacks.of(act)?.told(self) ?? act.capital
         }
     }
 }
