@@ -105,9 +105,9 @@ def big(text, here=""):
 
 DISK = re.compile(r"(?i)^(?:/dev/(?:sd|hd|vd|xvd|nvme|mmcblk|disk|rdisk|mapper/|md|loop)\w*|[\\/]{2}[.?][\\/](?:physicaldrive\d+|[a-z]:$))")
 NOWHERE = re.compile(r"(?i)^(?:/dev/(?:null|stdout|stderr|stdin|tty|fd/\d)|\$null|nul:?|con:?|&\d)$")
-STARTS = re.compile(r"(?i)(?:^|[\\/])(?:\.(?:bash|zsh)(?:rc|_profile|env|_aliases)|\.profile|[\w.]*profile\.ps1|authorized_keys|sudoers|crontab|hosts|\.gitconfig)$|^\$profile\b|[\\/]startup[\\/]|^/etc/|[\\/]\.git[\\/]hooks[\\/]")
+STARTS = re.compile(r"(?i)(?:^|[\\/])(?:\.(?:bash|zsh)(?:rc|_profile|env|_aliases)|\.profile|[\w.]*profile\.ps1|authorized_keys|sudoers|crontab|hosts|\.gitconfig)$|^\$profile\b|[\\/]startup(?:[\\/]|$)|^/etc/|[\\/]\.git[\\/]hooks[\\/]")
 KEEPS = re.compile(r"(?i)(?:^|[\\/=@:])(?:\.env(?:\.(?!example|sample|template|dist|defaults?|schema)[\w.-]+)?|id_(?:rsa|ed25519|ecdsa|dsa)|[\w.-]+\.(?:pem|pfx|p12|ppk|kdbx|key)|[._]netrc|\.npmrc|\.pypirc|\.pgpass|\.vault-token|\.git-credentials|"
-                   r"credentials(?:\.\w+)?|secrets?\.(?:ya?ml|json|toml|env|txt)|/etc/shadow|passwords?\.\w+)$")
+                   r"credentials(?:\.\w+)?|\.kube[\\/]config|\.docker[\\/]config\.json|secrets?\.(?:ya?ml|json|toml|env|txt)|/etc/shadow|passwords?\.\w+)$")
 NAMES = re.compile(r"(?i)(?:\$\{?(?:env:)?|%|\$env:)\w*(?:token|secret|passw(?:or)?d|passphrase|api_?key|access_?key|private_?key|_key\b|credential|_pat\b|_pwd\b)\w*")
 
 
@@ -294,7 +294,7 @@ class Judge:
                 continue
             low = first.casefold()
             if low in ("then", "else", "elif", "do", "while", "until", "!", "{", "}", "fi", "done", "if", "time", "try", "finally") and shell == "bash":
-                words = words[1:]
+                words = words[2 if low == "time" and len(words) > 1 and words[1].text == "-p" else 1:]
                 continue
             if shell == "cmd" and (low.startswith("@") and len(low) > 1 or low in ("call", "@", "else")):
                 words = words[1:] if low in ("call", "@", "else") else [word(first[1:], words[0].moving)] + words[1:]
@@ -388,6 +388,8 @@ class Judge:
                 self.add(DANGEROUS, "starts another program from inside")
             if name in ("sort", "tree") and shell != "powershell" and any(re.match(r"-[a-zA-Z]*o|--output|/o$", w.text) for w in args):
                 self.add(DANGEROUS, "replaces all that is in a file")
+            if name == "date" and shell == "bash" and re.search(r"(?:^|\s)(?:-\w*s|--set)", text) or name == "hostname" and args and not args[0].text.startswith(("-", "/")):
+                self.add(DANGEROUS, "changes the clock or the name of this PC")
             if name == "history" and re.search(r"(?:^|\s)-\w*[cdw]", text):
                 self.add(DANGEROUS, "deletes from the list of your earlier commands, for good")
             if shows:
@@ -397,13 +399,18 @@ class Judge:
             return
         if name in MAKES:
             if any(re.match(r"--(?:to-c|checkpoint-a|use-c|remove-f|rsh|info-s|new-volume)|-TT", w.text) for w in args) or name in ("vim", "vi", "nvim", "ex") and any("!" in w.text or re.search(r"system\s*\(", w.text) for w in args) \
-                    or name == "tar" and any(re.match(r"-[a-zA-Z]*[IF]", w.text) for w in args) or name == "zip" and any(re.match(r"-[a-zA-Z]*m", w.text) for w in args) or name == "7z" and (args and args[0].text == "d" or any(w.text.casefold() == "-sdel" for w in args)):
+                    or name == "tar" and any(re.match(r"-[a-zA-Z]*[IF]", w.text) or not n and re.fullmatch(r"[a-zA-Z]*[IF][a-zA-Z]*", w.text) for n, w in enumerate(args)) or name == "zip" and any(re.match(r"-[a-zA-Z]*m", w.text) for w in args) or name == "7z" and (args and args[0].text == "d" or any(w.text.casefold() == "-sdel" for w in args)):
                 self.add(DANGEROUS, "starts another program from inside, or deletes files afterwards")
             if any(re.match(r"--(?:allow-)?dangerously|--yolo$|--full-auto$", w.text) for w in args):
                 self.add(DANGEROUS, "lets a coding agent do anything on this PC without asking")
             if name in ("base64", "openssl", "sed", "convert") and any(secret(w) for w in args):
                 self.add(DANGEROUS, "reads a file where keys or passwords are kept")
-            return self.add(CHANGES, MAKES[name])
+            self.add(CHANGES, MAKES[name])
+            if name in ("nvm", "fnm", "volta", "rustup", "tmux", "screen", "corepack"):
+                self.unknown(name, args)
+            if name == "tar" and any(DISK.match(w.text) for w in args):
+                self.add(NEVER, "reads or writes right over a whole drive")
+            return self.hands_on(args) if name not in ("code", "cursor", "nano", "emacs", "notepad", "subl", "claude", "codex", "gemini", "aider", "opencode") else None
         if m := re.fullmatch(r"([a-z]+)-([a-z][a-z0-9]+)", name) if shell == "powershell" else None:         # what a PowerShell command does is in its first word
             if m[1] in ("install", "update", "save") and m[2] in ("module", "script", "package"):
                 return self.add(CHANGES, "gets a package for PowerShell, which may run code of its own")
@@ -411,12 +418,24 @@ class Judge:
                 return self.add(CHANGES, "tidies up in this terminal")
             if m[1] in ("get", "test", "measure", "show", "find", "compare", "search"):
                 return self.add(FINE, f"looks at something ({short(name)})")
+            if re.search(r"user|password|account|group|share|access|firewall|dns|netadapter|netip|netroute|vpn|bitlocker|remoting", m[2]):
+                return self.add(DANGEROUS, f"is {short(name)}, and by its name it changes who gets in or how the network works")
             if m[1] in ("remove", "clear", "disable", "stop", "reset", "uninstall", "revoke", "dismount", "unregister", "suspend", "publish", "send", "block", "limit", "unprotect", "initialize", "repair", "restore", "undo"):
                 return self.add(DANGEROUS, f"is {short(name)}, which I do not know, and by its name it takes something away or sends something out")
         self.add(CHANGES, f"starts {short(name)}, which I do not know")
+        self.hands_on(args)
         if any(secret(w) for w in args):
             self.add(DANGEROUS, "gives it a file or a variable where keys or passwords are kept")
         self.unknown(name, args)
+
+    def hands_on(self, args):
+        """tmux new "rm x", entr rm x: a program without a rule here may well start what stands behind it, so a command in there counts as one."""
+        for n, w in enumerate(args):
+            if w.text.casefold() in DELETES or w.text in ("sudo", "doas") and n + 1 < len(args):
+                return self.command(args[n:], "bash")
+            first = (w.text.split() or [""])[0] if re.search(r"\s", w.text) else ""
+            if first in DELETES or first in SHELLY or first in ("sudo", "doas", "shell"):
+                self.line(w.text[6:] if first == "shell" else w.text, "bash")
 
     def unknown(self, name, args):
         hard = next((w.text for w in args if HARSH.match(w.text)), None)
@@ -434,6 +453,8 @@ class Judge:
             rest = None
         if rest is not None:
             self.add(CHANGES, "sets a variable")
+            if m and m[2] and len(words) == 1 and not w.bare[-len(m[2]):].strip("\0"):
+                return True                             # $x='a text': nothing in it is run
             if rest and not self.expression(rest, shell, before):
                 self.command(rest, shell, before)
             return True
@@ -447,6 +468,8 @@ class Judge:
                 self.add(FINE, "shows a variable")
         elif re.search(r"(?i)::getenvironmentvariables", text):
             self.add(DANGEROUS, "shows every variable of this terminal, and keys can be among them")
+        elif re.search(r"(?i)::getenvironmentvariable\(\s*['\"]?\w*(?:token|secret|passw|key)", " ".join([text, *self.brackets])) or re.search(r"(?i)::getenvironmentvariable", text) and any(re.search(r"(?i)token|secret|passw|_?key\b", x) for x in self.brackets):
+            self.add(DANGEROUS, "shows a key or a password on the screen")
         elif FETCHES.search(text):
             self.loaded = True
             self.add(CHANGES, "fetches something from the internet")
@@ -553,6 +576,9 @@ class Judge:
         self.script(args, "bash")
 
     def do_env(self, name, args, shell, before, one):
+        if name == "printenv" and args:
+            hit = any(NAMES.search("$" + w.text) for w in args)
+            return self.add(DANGEROUS if hit else FINE, "shows a key or a password on the screen" if hit else "shows a variable")
         rest = self.after(args, ("-u", "-C", "--unset", "--chdir"))
         if any(w.text.startswith("-S") or w.text.startswith("--split") for w in args):
             raise Unclear("it takes a whole command out of one text")
@@ -576,7 +602,8 @@ class Judge:
         self.add(CHANGES, "sets something for this terminal")
 
     def do_wrap(self, name, args, shell, before, one):
-        rest = self.after(args, ("-n", "-o", "-e", "-i", "-c", "-p", "-s", "-k", "-a") if name != "command" else ())
+        rest = self.after(args, dict(nice=("-n",), ionice=("-c", "-n", "-p"), stdbuf=("-i", "-o", "-e"), exec=("-a",), caffeinate=("-t", "-w"), time=("-f", "-o"), dotenv=("-f", "-e"),
+                                     strace=("-o", "-e", "-p", "-s", "-a", "-u", "-E", "-P"), ltrace=("-o", "-e", "-p", "-s", "-a", "-u"), unshare=("-R", "-S", "-G")).get(name, ()))
         if name == "command" and any(w.text in ("-v", "-V") for w in args):
             return self.add(FINE, "says where a program is")
         if name == "exec" and not rest:
@@ -665,6 +692,8 @@ class Judge:
         if kind == "powershell":
             return self.powershell(args, above, poured)
         if kind == "cmd":
+            if one and any(how == "<" for how, _ in one.into):
+                raise Unclear("cmd runs whatever is in that file")
             at = next((n for n, x in enumerate(low) if re.match(r"(?i)/[ckr]", x)), None)
             if at is None:
                 return self.pours(name, above) if before else self.add(CHANGES, "opens another command line")
@@ -685,7 +714,7 @@ class Judge:
                 raise Unclear("what it runs is only put together while it runs")
             if kind:
                 return self.line(w.text, "bash")
-            simple = re.fullmatch(r"\s*(?:import (?:sys|platform|json|math|os|time|torch|numpy)[; ]+)?(?:print|console\.log)\s*\([\w\s.+*/%'\",-]*(?:\(\))?\)?;?\s*", w.text)
+            simple = re.fullmatch(r"\s*(?:import (?:sys|platform|json|math|os|time|torch|numpy)[; ]+)?(?:print|console\.log)\s*\((?!.*(?:environ|process\.env))[\w\s.+*/%'\",-]*(?:\(\))?\)?;?\s*", w.text)
             return self.add(CHANGES if simple else DANGEROUS, f"runs a small {name} program" + (" that puts something out" if simple else " that is written into the line, and I do not read those"))
         if file is None or file.text in ("-", "/dev/stdin", "<()") or before and kind and "-s" in flags:
             if poured and one and one.fed or before:
@@ -809,11 +838,14 @@ class Judge:
         self.add(CHANGES, f"fetches the package {short(what)} if it is not here yet, and runs it")
         if any(re.match(r"(?i)https?:|git\+", w.text) for w in rest[:1]):
             self.add(NEVER, "runs code that comes straight from the internet, and nobody has seen it")
+        elif any(re.match(r"(?i)(?:--\w+=)?(?:https?:|git\+)", w.text) for w in args[:len(args) - len(rest)]):
+            self.add(DANGEROUS, "installs code from an address instead of the usual place")
         inner = what.rsplit("/", 1)[-1]
         if inner.casefold() in MAKES or getattr(self, "do_" + SAME.get(inner, inner), None) or inner in DELETES:
             self.command([word(inner, rest[0].moving)] + rest[1:], shell)
         else:
             self.unknown(inner, rest[1:])
+            self.hands_on(rest[1:])
 
     def do_trap(self, name, args, shell, before, one):
         self.add(CHANGES, "runs something when this terminal closes or is interrupted")
@@ -823,6 +855,8 @@ class Judge:
             raise Unclear("what it runs is only put together while it runs")
 
     def do_deno(self, name, args, shell, before, one):
+        if any(w.text in ("eval", "-e", "--eval", "-p", "--print") for w in args[:2]):
+            return self.add(DANGEROUS, f"runs a small {name} program that is written into the line, and I do not read those")
         if any(re.match(r"(?i)https?:", w.text) for w in args):
             return self.add(NEVER, "runs a program that comes straight from the internet, and nobody has looked at it")
         self.add(CHANGES, "runs a JavaScript program or works with its packages")
@@ -879,6 +913,8 @@ class Judge:
             self.add(DANGEROUS, f"empties {short(to[-1].text)}")
         if to and DISK.match(to[-1].text):
             self.add(NEVER, "writes right over a whole drive")
+        elif len(to) > 1 and re.match(r"(?:[a-z]:/(?:windows|program files)|/(?:etc|usr|s?bin|lib|boot|system|library))(?:/|$)", place(to[-1].text, self.here)):
+            self.add(DANGEROUS, f"puts something into {short(to[-1].text)}, a folder of the system")
         elif len(to) > 1 and STARTS.search(to[-1].text):
             self.add(DANGEROUS, f"changes {short(to[-1].text)}, which decides what runs or who gets in")
 
@@ -911,7 +947,7 @@ class Judge:
             if x in ("--version", "--help", "-v", "-h"):
                 return self.add(FINE, "tells about git")
             value = args[i + 1].text if i + 1 < len(args) else ""
-            if x.startswith("-c") and re.search(r"(?i)alias\.|command|pager|editor|fsmonitor|hookspath|helper|program|textconv|!", x[2:] + value) or x.startswith(("--exec-path=", "--config-env")):
+            if x.startswith("-c") and re.search(r"(?i)alias\.|command|pager|editor|fsmonitor|hookspath|helper|program|textconv|external|sslverify|include|insteadof|proxy|!", x[2:] + value) or x.startswith(("--exec-path=", "--config-env")):
                 self.add(DANGEROUS, "makes git start another program")
             i += 1 + (x in ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix"))
         if i >= len(args):
@@ -928,7 +964,7 @@ class Judge:
         first = more[0].casefold() if more else ""
         level, says = GIT.get(sub, (CHANGES, f"tells git to {short(sub)}, which I do not know"))
         lost = None
-        if sub == "reset" and long("--hard", 2):
+        if sub == "reset" and long("--hard", 1):
             lost = "throws away every change that is not committed, for good"
         elif sub == "clean" and not (tiny("n") or long("--dry-run")):
             lost = "deletes every file that git does not know, for good" + (", also the ignored ones, such as settings" if tiny("x") or tiny("X") else "")
@@ -970,8 +1006,12 @@ class Judge:
         elif sub == "commit" and long("--amend"):
             says = "changes the last commit instead of making a new one"
         elif sub == "config":
-            if any(re.search(r"(?i)alias\.|command|pager|editor|fsmonitor|hookspath|helper|program|textconv", x) for x in more) and len(more) > 1:
+            if any(re.search(r"(?i)alias\.|command|pager|editor|fsmonitor|hookspath|helper|program|textconv|external|include|templatedir|attributesfile", x) for x in more) and len(more) > 1:
                 lost = "makes git start another program from now on"
+            elif len(more) > 1 and any(re.search(r"(?i)sslverify|insteadof|proxy", x) for x in more):
+                lost = "changes from where git gets things, or whether it checks who is there"
+            elif long("--unset", 4) or long("--remove-section", 4):
+                says = "changes the settings of git"
             elif long("--list") or tiny("l") or len(more) == 1:
                 level, says = FINE, "looks at the settings of git"
             else:
@@ -996,6 +1036,10 @@ class Judge:
             lost = "moves a branch that may be there already, and commits that only it had are hard to find again"
         elif not lost and (sub == "reset" and (long("--merge") or long("--keep")) or sub == "read-tree" and long("--reset") or sub == "checkout-index" and tiny("f")):
             lost = "puts files back to another commit, and changes in them can be lost for good"
+        elif sub == "submodule" and first == "update" and (long("--force") or tiny("f")):
+            lost = "throws away changes in the repositories inside this one, for good"
+        elif sub == "send-email":
+            lost = "sends mails"
         elif sub == "daemon":
             lost = "lets everybody in this network get the repository"
         self.add(DANGEROUS, lost) if lost else self.add(level, says)
@@ -1009,9 +1053,11 @@ class Judge:
             return self.add(DANGEROUS, "changes something on GitHub directly")
         if len(low) > 1 and low[1] in ("delete", "merge", "close", "archive", "transfer", "rename", "remove", "set", "edit", "lock", "cancel", "disable", "sync") or low[:2] in (["release", "create"], ["release", "upload"], ["workflow", "run"], ["gist", "create"]):
             return self.add(DANGEROUS, f"does a {low[0]} {low[1]} on GitHub, where others see it")
+        if low[:1] in (["ssh-key"], ["gpg-key"]) and low[1:2] == ["add"] or low[:2] == ["repo", "create"] and "--public" in all_:
+            return self.add(DANGEROUS, "changes who gets into your GitHub account, or shows this to the whole world")
         if low[:1] == ["alias"] or low[:2] == ["extension", "install"]:
             return self.add(DANGEROUS, "gives the GitHub program something new to run")
-        self.add(CHANGES if len(low) > 1 and low[1] in ("create", "comment", "review", "checkout", "clone", "ready", "reopen", "rerun", "fork", "download") else FINE, "works with GitHub")
+        self.add(CHANGES if len(low) > 1 and low[1] in ("create", "comment", "review", "checkout", "clone", "ready", "reopen", "rerun", "fork", "download", "login", "logout", "refresh", "switch", "add") else FINE, "works with GitHub")
 
     # ---- containers and the cloud -------------------------------------------------------
     def do_docker(self, name, args, shell, before, one):
@@ -1053,6 +1099,8 @@ class Judge:
                 self.add(DANGEROUS, "gives the container the run of this whole PC")
             takes = "-v --volume -p --publish -e --env --name -w --workdir -u --user --network --net -m --memory --mount --env-file --entrypoint -l --label --platform --gpus --cpus --restart -h --hostname --add-host --shm-size --pull --device".split()
             inside = self.after(rest[1:], takes)[1:]
+            entry = next((rest[n + 1] if w.text == "--entrypoint" else word(w.text[13:], w.moving) for n, w in enumerate(rest[:-1]) if w.text == "--entrypoint" or w.text.startswith("--entrypoint=")), None)
+            inside = [entry] + inside if entry and entry.text else inside
             if inside:
                 self.command(inside, "bash")
             return
@@ -1112,7 +1160,7 @@ class Judge:
 
     # ---- packages ----------------------------------------------------------------------
     def do_npm(self, name, args, shell, before, one):
-        if name == "bun" and any(re.match(r"(?i)https?:", w.text) for w in args):
+        if name == "bun" and any(re.match(r"(?i)https?:|(?:-e|--eval|-p|--print)$", w.text) for w in args[:2]):
             return self.do_deno(name, args, shell, before, one)
         low = [w.text.casefold() for w in args]
         plain = self.words(low, ("--prefix", "-w", "--workspace", "--filter", "-C", "--cwd", "--dir"))
@@ -1165,6 +1213,8 @@ class Judge:
         self.add(CHANGES, MAKES[name])
         if name in ("cargo", "gem", "dotnet", "mvn", "mvnw", "gradle", "gradlew", "composer", "mix", "swift") and re.search(r"(?i)\b(?:publish|push|yank|deploy|release)\b", " ".join(plain[:2])) and "--dry-run" not in [w.text for w in args]:
             return self.add(DANGEROUS, "publishes this package for the whole world, and that is hard to take back") if name != "dotnet" or "nuget" in plain else None
+        if name == "make" and any(re.match(r"--ev|SHELL=|\.SHELL", w.text) for w in args) or any(w.text in ("/dev/stdin", "-f-") for w in args):
+            self.add(DANGEROUS, "runs commands that are written into the line")
         hit = next((x for x in plain if OUTSIDE.match(x) or HARSH.match(x) and x != "remove"), None)
         if hit and "-n" not in [w.text for w in args]:
             self.add(DANGEROUS, f"runs {short(hit)}, so it can reach further than this PC, or delete something")
@@ -1370,6 +1420,8 @@ class Judge:
     def do_sql(self, name, args, shell, before, one):
         texts = [w.text for w in args if w.quoted or w.moving or " " in w.text] + [w.text for x in before for w in x.words[1:]] + [w.text for how, w in (one.into if one else ()) if how == "<<<"]
         self.add(CHANGES, "talks to a database")
+        if any(re.search(r"(?m)^\s*(?:\.(?:shell|system|output|once)\b|\\!|\\copy\b.*program)", x) for x in texts):
+            self.add(DANGEROUS, "starts another program from inside the database, or writes over a file")
         if any(w.moving for w in args) and any(w.moving and re.match(r"(?i)-c|-e|-q|--command|--execute", args[n - 1].text) for n, w in enumerate(args) if n):
             raise Unclear("what it tells the database is only decided while it runs")
         self.sql(" ; ".join(texts) + " ; " + " ".join(w.text for w in args if not w.quoted))
@@ -1410,7 +1462,7 @@ class Judge:
         low = [w.text.casefold() for w in args]
         looks = low[:1] and low[0] in ("list", "search", "show", "info", "ls", "outdated", "--version", "status", "doctor", "find", "policy")
         self.add(FINE if looks else CHANGES, "looks at the installed programs" if looks else MAKES[name])
-        if any(x in ("remove", "uninstall", "purge", "autoremove", "-r", "-rns", "-rs", "erase", "import") for x in low):
+        if any(x in ("remove", "uninstall", "purge", "autoremove", "-r", "-rns", "-rs", "-e", "-p", "--purge", "--erase", "erase", "import") for x in low):
             self.add(DANGEROUS, "removes programs from this PC")
         if any(re.match(r"https?:", x) for x in low):
             self.add(DANGEROUS, "installs a program from an address instead of the usual place")
@@ -1445,7 +1497,7 @@ DANGER = table("""
 """)
 SAME = {alias: name for name, all_ in dict(
     sudo="doas gsudo pkexec", run="bash sh zsh dash ksh ash fish tcsh csh powershell pwsh cmd python python2 python3 py node perl ruby php lua osascript", iex="invoke-expression", start="start-process saps start", eval="eval",
-    env="printenv", export="declare typeset", wrap="nohup nice ionice stdbuf setsid unshare nsenter strace ltrace command builtin exec caffeinate time winpty unbuffer busybox toybox dotenv cross-env chronic", npx="npx pnpx bunx uvx", rights="chmod chown chgrp icacls cacls takeown setfacl",
+    env="printenv", export="declare typeset", wrap="nohup nice ionice stdbuf setsid unshare strace ltrace command builtin exec caffeinate time winpty unbuffer busybox toybox dotenv cross-env chronic", npx="npx pnpx bunx uvx", rights="chmod chown chgrp icacls cacls takeown setfacl",
     copies="scp rsync robocopy rclone sftp", moves="cp copy xcopy copy-item cpi install mv move ren rename move-item mi rename-item rni ln mklink", goes="cd chdir pushd popd set-location sl push-location pop-location z", netcat="nc ncat netcat socat",
     trick="mshta regsvr32 rundll32 certutil wmic cscript wscript installutil forfiles", docker="podman nerdctl docker-compose podman-compose", kubectl="k oc microk8s k3s", terraform="tofu terragrunt pulumi cdk", helm="helmfile",
     cloud="aws gcloud az doctl gsutil azd heroku vercel netlify fly flyctl firebase wrangler railway supabase serverless eb sam", npm="pnpm yarn bun", pip="pip3 uv poetry pipenv conda mamba pdm rye hatch pipx",
@@ -1453,8 +1505,8 @@ SAME = {alias: name for name, all_ in dict(
     reg="regedit reg", property="set-itemproperty new-itemproperty remove-itemproperty sp rp clear-itemproperty rename-itemproperty", shutdown="restart-computer stop-computer reboot halt poweroff logoff init telinit", kill="taskkill stop-process spps pkill killall skill xkill",
     service="sc net net1 systemctl service launchctl stop-service start-service restart-service set-service remove-service new-service spsv sasv", boot="bcdedit vssadmin wbadmin manage-bde reagentc bootrec disable-computerrestore disable-bitlocker suspend-bitlocker",
     firewall="netsh ufw iptables ip6tables nft firewall-cmd setenforce set-mppreference add-mppreference remove-mppreference set-netfirewallprofile new-netfirewallrule disable-netfirewallrule set-netfirewallrule", policy="set-executionpolicy", meaning="alias unalias set-alias sal new-alias nal doskey",
-    tasks="schtasks crontab at register-scheduledtask unregister-scheduledtask", people="useradd userdel usermod adduser deluser passwd chpasswd new-localuser remove-localuser add-localgroupmember", writes="out-file set-content clear-content clc tee tee-object truncate add-content ac",
-    edits="sed awk gawk mawk patch", each="foreach-object foreach %", new_object="new-object", remote="invoke-command icm start-job sajb invoke-wmimethod invoke-cimmethod enter-pssession psexec winrs", inside="flock chroot", fd="fdfind", new_item="ni", deep="fsutil mountvol fltmc verifier pnputil dism swapoff mount umount chattr assoc ftype", source="source . import-module ipmo", drop="drop delete update alter",
+    tasks="schtasks crontab at batch register-scheduledtask unregister-scheduledtask", people="useradd userdel usermod adduser deluser passwd chpasswd new-localuser remove-localuser add-localgroupmember", writes="export-csv epcsv export-clixml out-file set-content clear-content clc tee tee-object truncate add-content ac",
+    edits="sed awk gawk mawk patch", each="foreach-object foreach %", new_object="new-object", remote="invoke-command icm start-job sajb invoke-wmimethod invoke-cimmethod enter-pssession psexec winrs", inside="flock chroot", fd="fdfind", new_item="ni", deep="auditpol bootsect sysctl modprobe insmod rmmod fsutil mountvol fltmc verifier pnputil dism swapoff mount umount chattr assoc ftype", source="source . import-module ipmo", drop="drop delete update alter",
     redis_cli="redis-cli mongosh mongo", secrets="op pass security secret-tool vault bw lpass", opens="open explorer xdg-open ii invoke-item", package_manager="apt apt-get dnf yum pacman brew winget choco scoop snap flatpak apk zypper dpkg rpm", ipconfig="ip route", gpg="gpg gpg2").items()
     for alias in all_.split()}
 LOOKS[":"] = LOOKS["echo"]

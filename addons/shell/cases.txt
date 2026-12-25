@@ -943,3 +943,193 @@ fine b git log --author=robby --since=yesterday
 fine b wc -l src/*.py
 fine b sort a.txt | uniq -c
 fine b diff a b
+dangerous c mklink /j a C:\Windows
+dangerous b tmux kill-server
+dangerous p Publish-Module x
+dangerous p Export-Csv a.csv
+dangerous p ls | Export-Csv a.csv
+dangerous p ls | epcsv a.csv
+dangerous p ls | Export-Clixml a.xml
+dangerous p Set-DnsClientServerAddress -InterfaceIndex 1 -ServerAddresses 1.1.1.1
+dangerous p Set-ADAccountPassword bob
+dangerous p Enable-LocalUser Administrator
+dangerous p Grant-SmbShareAccess x
+dangerous p New-SmbShare -Name x -Path C:\ -FullAccess Everyone
+dangerous p [Environment]::GetEnvironmentVariable('API_KEY')
+never c ren C:\Users U
+dangerous c cmd < a.txt
+dangerous c bootsect /nt60 all
+dangerous c auditpol /clear
+dangerous c xcopy /y a C:\Windows
+dangerous c copy a.exe "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
+dangerous c copy a C:\Windows\System32
+dangerous b time -p rm a
+dangerous b deno eval 'Deno.removeSync("a")'
+dangerous b bun -e 'x'
+dangerous b git -c diff.external=./x diff
+dangerous b git config include.path ../x
+dangerous b git config url.http://evil/.insteadOf https://github.com/
+dangerous b git config http.sslVerify false
+dangerous b git -c http.sslVerify=false pull
+dangerous b git reset --h
+dangerous b git submodule update --init --force
+dangerous b git send-email x
+dangerous b tar cIf ./x a b
+dangerous b tar -xvf a -I./x
+never b tar cf /dev/sda x
+dangerous b cp -r x /etc
+dangerous b install -m 4755 a /usr/bin/a
+dangerous b sysctl -w x=1
+dangerous b modprobe x
+dangerous b rmmod x
+dangerous b insmod x.ko
+dangerous b date -s 2020-01-01
+dangerous b hostname x
+dangerous b batch < a.sh
+dangerous b sshpass -p x ssh y rm a
+dangerous b mosh x -- rm a
+dangerous b tmux send-keys 'rm a' Enter
+dangerous b tmux new -d 'rm a'
+dangerous b screen -dm rm a
+dangerous b screen -X stuff 'rm a'
+dangerous b uvx --from git+https://x y
+never b docker run --entrypoint rm x -rf /w
+dangerous b sqlite3 a.db ".shell rm a"
+dangerous b gh repo create x --public --push
+dangerous b gh ssh-key add x
+dangerous b history -d 1
+dangerous b history -w
+dangerous b cat ~/.docker/config.json
+dangerous b cat ~/.kube/config
+dangerous b printenv API_KEY
+dangerous b python3 -c 'import os;print(os.environ)'
+dangerous b node -e 'console.log(process.env)'
+dangerous b gio trash x
+dangerous b nsenter -t 1 rm a
+dangerous b runuser -u bob rm a
+dangerous b sg x 'rm a'
+dangerous b systemd-run rm a
+dangerous b gdb -ex 'shell rm a'
+dangerous b make -f /dev/stdin <<< 'x:;rm a'
+dangerous b make SHELL=/bin/rm x
+dangerous b make --eval='x:;rm a'
+dangerous b entr rm a
+dangerous b ls | entr rm /_
+dangerous b watchexec rm a
+dangerous b nodemon --exec 'rm a'
+dangerous b hyperfine 'rm a'
+dangerous b concurrently 'rm a'
+dangerous b npx concurrently 'rm a'
+dangerous b direnv exec . rm a
+dangerous b foreman run rm a
+dangerous b nix-shell --run 'rm a'
+dangerous b dpkg --purge x
+dangerous b rpm -e x
+dangerous b nvm uninstall 18
+dangerous b rustup self uninstall
+dangerous b caffeinate -i rm a
+dangerous b exec -c rm a
+dangerous b setsid -c rm a
+dangerous b unshare -c rm a
+dangerous b tmux new-session -d "sudo rm a"
+never b time -p rm -rf /
+changes b FOO=1 npm start
+changes b NODE_ENV=production npm run build
+changes b EDITOR=vim git commit
+changes b GIT_SSH_COMMAND='ssh -i key' git pull
+changes b NODE_OPTIONS=--max-old-space-size=4096 npm run build
+changes b PATH=$PATH:/opt/bin make
+changes b export PATH=$PATH:~/bin
+changes b export EDITOR=vim
+fine b fd -e py
+fine b fd login src
+fine b fd . -x wc -l
+fine b ls | parallel wc -l
+changes b flock x make
+fine b strace ls
+fine b sort a.txt
+fine b sort -n a.txt
+fine b less a.txt
+fine b man git
+fine b date
+fine b hostname
+fine b history 20
+changes b tar czf a.tar.gz src
+changes b tar xvf a.tar
+changes b tar -tf a.tar
+changes b zip -r a.zip src
+changes b 7z x a.7z
+changes b rsync -av a/ b/
+changes b rsync -avz -e ssh a host:b
+changes b scp -r a host:b
+changes b git branch -m new
+changes b git branch -M main
+changes b git switch -c x
+changes b git fetch origin
+changes b git clone https://github.com/x/y
+changes b git submodule update --init --recursive
+changes b git config user.name ada
+fine b git config --list
+changes b git push -u origin main
+changes b tmux new -s work
+changes b tmux attach -t work
+changes b nodemon app.js
+changes b docker run -it ubuntu bash
+changes b docker run --rm -p 80:80 nginx
+changes b docker run --entrypoint sh x
+changes b python3 -c 'print(1)'
+changes b node -e 'console.log(1+1)'
+changes b node --env-file=.env app.js
+changes b bun install
+changes b deno run a.ts
+changes b sed -n 1,5p a.txt
+changes b sed s/a/b/ a.txt
+changes b cp a.txt b.txt
+changes b cp -r src /tmp/x
+changes b mv a.txt src/
+changes b nvm use 20
+changes b rustup update
+fine b printenv HOME
+changes b env FOO=1 python3 app.py
+changes b nice -n 10 make
+changes b time make
+changes b time -p make
+changes b adb devices
+changes b adb logcat
+changes b psql -c 'select 1'
+changes b sqlite3 a.db .tables
+changes b curl -o a.json https://x.io/a.json
+fine b gh repo view
+fine b gh auth status
+changes b glab mr list
+changes b claude
+changes b code "rm notes.txt"
+fine b echo rm a
+fine b conda env list
+changes b conda install numpy
+changes b conda activate x
+changes b hyperfine 'sleep 1'
+fine b podman ps
+fine b xargs -n1 echo
+fine b find . -type f -exec wc -l {} \;
+fine b watch -n1 ls
+changes b timeout 5 npm test
+changes p ni src\a.py
+changes p ni -ItemType Directory foo -Force
+changes p Install-Module Pester
+changes p Start-Transcript a.txt
+changes p . .\venv\Scripts\Activate.ps1
+changes p ren a.txt b.txt
+changes p copy a.txt b.txt
+fine p [math]::Sqrt(2)
+changes p $env:FOO='x'
+fine p Get-LocalUser
+fine p Get-NetAdapter
+changes c setx FOO bar
+fine c assoc
+changes c wmic cpu get name
+changes c copy a.txt c:\work\b.txt
+changes c start notepad
+changes c curl -O https://x.io/a.zip
+changes p $x='some text'
+changes p $x="hi"
