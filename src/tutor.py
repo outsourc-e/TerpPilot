@@ -25,15 +25,17 @@ LEAD = re.compile(r"(?:(?:hey|ok|okay|alright|all right|please|so|well|um|uh|now
 TAIL = re.compile(r"(?: (?:please|now|thanks|thank you|terp ?pilot|terp|for me|right now))+$")
 DANGLES = set("to the a an my for with of um uh and or called named is as it".split())       # he is not done talking
 
+PROMISE = re.compile(r"(?: and)? (?:i'll|i will|i'm going to|i'm gonna|let me) (?:tell|give|say|read)(?: to)?(?: you)? (?:the|all the|its) steps?(?: to you)?(?: (?:one by one|step by step|one at a time))?$")        # "..., I'll tell you the steps" is no part of the name
+
 # ---- how it begins -----------------------------------------------------------
 KIND = r"(?:routine|macro)"
 NAME = r"(?: (?:(?:and )?(?:it's |it is |that's |which is )?(?:called|named)|(?:and )?(?:call|name) it) (?P<name>.+))?"
 I = r"(?:(?:let me|i'll|i will|i'm going to|i'm gonna|i want to|i wanna|i'd like to|i would like to|can i|may i|let's|i need to) )"
 BEGIN = [re.compile(x) for x in (
-    rf"{I}?teach you (?:(?:a|the|this|another|one more|my) )?(?:new |whole )?{KIND}(?: (?:by voice|step by step))?(?:{NAME}| for (?:(?:my|the|a) )?(?P<of>.+))",
+    rf"{I}?teach you (?:(?:a|the|this|another|one more|my) )?(?:new |whole )?{KIND}(?: (?:by voice|step by step))?(?: please)?(?:{NAME}| for (?:(?:my|the|a) )?(?P<of>.+))",
     rf"{I}?teach you (?:(?:a|the|my) )?(?:new )?(?P<of>(?!how )\w+(?: \w+){{0,3}}? mode|(?!how |new |another )\w+(?: \w+){{0,2}}(?= {KIND}))(?: {KIND})?",
-    rf"(?:(?:i want you to|you should|can you|could you|you can|i'd like you to) )?learn (?:a|another|one more) (?:new )?{KIND}{NAME}",
-    rf"(?:{I}|can you |could you |we can )?(?:make|create|build|add|set up|start) (?:me )?(?:(?:a|another) )(?:new )?{KIND}(?: (?:by voice|step by step|together))?{NAME}",
+    rf"(?:(?:i want you to|you should|can you|could you|you can|i'd like you to) )?learn (?:a|another|one more) (?:new )?{KIND}(?: please)?{NAME}",
+    rf"(?:{I}|can you |could you |we can )?(?:make|create|build|add|set up|start) (?:me )?(?:(?:a|another) )(?:new )?{KIND}(?: (?:by voice|step by step|together))?(?: please)?{NAME}",
     rf"(?:a )?new {KIND}(?: (?:by voice|step by step))?{NAME}",
     rf"(?:{I})?(?:start|begin) (?:a |the )?(?:new )?{KIND} lesson{NAME}",
     rf"{I}(?:tell|give|say) (?:you )?the steps (?:of|for) (?:a |my |the )?(?:new )?{KIND}{NAME}")]
@@ -44,27 +46,32 @@ MORE = re.compile(r"\b(?:that|which|where|when|whenever|if|then|with|every|using
 # ---- while it goes on --------------------------------------------------------
 THE = r"(?:the|this|that|my|our)"
 IT = r"(?:routine|lesson|macro)"
-DONE = re.compile(rf"(?:(?:i'm|im|i am|we're|we are|that's|thats|that is|it's|and|all) )*(?:done|finished|complete)(?: (?:teaching(?: you)?|with (?:it|{THE} {IT})|with {THE} steps))?|(?:that's|thats|that is|that was|and that's|and that was) (?:it|all|everything|all of it)"
+DONE = re.compile(rf"(?:(?:i'm|im|i am|we're|we are|that's|thats|that is|it's|and|all) )*(?:done|finished|complete)(?: (?:here|teaching(?: you)?|with (?:it|{THE} {IT})|with {THE} steps))?|(?:that's|thats|that is|that was|and that's|and that was) (?:it|all|everything|all of it)"
                   rf"(?: for {THE} {IT})?|(?:that's|thats|that is|that was) (?:the (?:whole|entire|complete) {IT}|the last (?:step|one)|all (?:of )?the steps|the end of {THE} {IT})|(?:finish|end|complete|save|store|keep|stop|wrap up) {THE} {IT}|(?:end|stop) (?:of (?:the )?{IT}|teaching)|no more steps|{IT} (?:done|finished|over)")
 SAVE = re.compile(r"(?:save|keep|store) (?:it|this|that) (?:as|under(?: the name)?) (?P<it>.+)")
 SAVES = re.compile(rf"(?:save|keep|store) {THE} {IT} (?:as|under(?: the name)?) (?P<it>.+)")
 NAMED = re.compile(r"(?:call|name) it (?P<it>.+)|(?:it's|it is|it should be) (?:called|named) (?P<it2>.+)")
 NAMES = re.compile(rf"(?:call|name|rename) {THE} {IT} (?:to )?(?P<it>.+)|{THE} {IT} (?:is|should be) (?:called|named) (?P<it2>.+)|(?:the name (?:of {THE} {IT} )?is|its name is) (?P<it3>.+)")
-ENDS = re.compile(r"(?:(?:i'm|we're|that's|all) )*(?:done|finished|it|all)(?: and)? (?=(?:save|keep|store|call|name|it's called)\b)")
+ENDS = re.compile(r"(?:(?:i'm|we're|that's|that was|all) )*(?:done|finished|it|all|everything|the last (?:step|one))(?: (?:so|and|now|please|you can|you may|can you|go ahead and))* (?=(?:save|keep|store|call|name|it's called)\b)")
+KEEPS = re.compile(rf"(?:save|keep|store) (?:it|this|that|{THE} {IT})")          # after "that's everything". By itself "save it" is about a file
+LETS = re.compile(r"(?:let's|let us|i want to|i'd like to|we can|you can) (?=(?:call|name|rename)\b)")
+NOT = r"(?:(?:no|not that|not that one|not that step|not this one) )*"           # "Not that one, remove that step"
 OFF = r"(?:ignore|scratch|strike|forget)"
-UNDO = re.compile(rf"(?:no )?(?:{OFF} (?:that|that last|this) (?:one|step)|(?:ignore|scratch|strike) that|that (?:one |step )?was (?:wrong|a mistake|an accident)|(?:don't|do not) (?:note|count|include|keep|add) (?:that|that one|it|that step)|"
+UNDO = re.compile(rf"{NOT}(?:{OFF} (?:that|that last|this) (?:one|step)|(?:ignore|scratch|strike) that|that (?:one |step )?was (?:wrong|a mistake|an accident)|(?:don't|do not) (?:note|count|include|keep|add) (?:that|that one|it|that step)|"
                   r"(?:leave|take) that (?:one |step )?(?:out|off)(?: again)?|that (?:one )?(?:doesn't|does not|shouldn't) count|that(?:'s| is| was) not (?:a step|part of it|part of the routine))")
-LAST = re.compile(rf"(?:no )?(?:{OFF} the last (?:one|step)|(?:remove|delete|drop|undo|skip|take out|take off|take away|leave out) (?:the last|that|that last) step|(?:take|leave) the last (?:one|step) (?:out|off|away)(?: again)?|the last (?:one|step) was (?:wrong|a mistake))")
-DROP = re.compile(rf"(?:never ?mind|forget(?: about)?|cancel|abandon|scrap|discard|throw away) (?:{THE} (?:whole |entire )?{IT}|the whole thing)|(?:throw {THE} (?:whole )?{IT} away)|(?:don't|do not) (?:save|keep|store) {THE} (?:whole )?{IT}")
+LAST = re.compile(rf"{NOT}(?:{OFF} the last (?:one|step)|(?:remove|delete|drop|undo|skip|take out|take off|take away|leave out) (?:the last|that|that last) step|(?:take|leave) the last (?:one|step) (?:out|off|away)(?: again)?|the last (?:one|step) was (?:wrong|a mistake))")
+DROP = re.compile(rf"(?:(?:no|never ?mind|actually) )*(?:(?:never ?mind|forget(?: about)?|cancel|abandon|scrap|discard|throw away) (?:{THE} (?:whole |entire )?{IT}|the whole thing)|(?:throw {THE} (?:whole )?{IT} away)|(?:don't|do not) (?:save|keep|store) {THE} (?:whole )?{IT})")
 GONE = re.compile(r"never ?mind|forget (?:it|about it)|cancel(?: it)?|(?:don't|do not) (?:save|keep|store) (?:it|that)|throw (?:it|that) away|no (?:never ?mind|don't save it|forget it)")       # only while he is asked for a name
-TOLD = re.compile(rf"what (?:have you|did you) (?:noted?|got)(?: down)?|what (?:do you|have you|do we|have we|have i|did you|did i|did we) (?:have|got|note|noted|taught you|teach you)(?: down)?(?: (?:so|this) far| until now)|what(?:'s| is| are) (?:the steps|in {THE} {IT}|the {IT})(?: (?:so far|until now|right now))?|"
-                  rf"(?:read|tell|give|show)(?: me| back)? (?:the steps|{THE} {IT})(?: back)?(?: to me)?(?: (?:so far|until now))?|(?:which|what|how many) steps (?:do you have|have you got|have you noted|do we have|are there|have we got|is that)(?: (?:so far|until now))?|where are we (?:with|in) {THE} {IT}")
+FAR = r"(?:(?:so|this) far|up (?:until|till|to)(?: now)?|(?:until|till)(?: now)?|right now|by now)"
+TOLD = re.compile(rf"what (?:have you|did you) (?:noted?|got)(?: down)?|what (?:do you|have you|do we|have we|have i|did you|did i|did we) (?:have|got|note|noted|taught you|teach you)(?: down)?(?: {FAR})|what(?:'s| is| are) (?:the steps|in {THE} {IT}|the {IT})(?: {FAR})?|"
+                  rf"(?:read|tell|give|show)(?: me| back)? (?:the steps|{THE} {IT})(?: back)?(?: to me)?(?: {FAR})?|(?:which|what|how many) steps (?:do you have|have you got|have you noted|do we have|are there|have we got|is that)(?: {FAR})?|where are we (?:with|in) {THE} {IT}")
 KEEP = re.compile(r"(?:note|count|add|keep|include) (?:it|that|that one|this one)(?: down)? (?:anyway|too|as well|as a step)|(?:make|count) that (?:one )?(?:as )?(?:a|the next) step(?: (?:too|as well|anyway))?|that(?:'s| is| was) (?:a step|part of it|part of the routine)(?: (?:too|as well))?")
 GOES_ON = re.compile(r"(?:no )?(?:wait )?(?:(?:there's|there is|i have) )?(?:one|another) more(?: step| thing)?|(?:no )?(?:i'm|we're|i am) not (?:done|finished)(?: yet)?|(?:no )?not (?:done|finished) yet")       # after "what should I call it?"
 
 # "Just note it, don't do it: open Twitch". From his own words with their capitals and signs, because the rest of it becomes the step.
 NOT_DONE = r"(?:don['\u2019]t|do not) (?:do|run) (?:it|this|that)(?: one)?(?: (?:yet|now|though))?"
 NOTED = r"(?:note|write|put|add|remember) (?:it|this|that)(?: one)?(?: down)?(?: as a step)?|note(?: down)?"
+ALL = re.compile(r"(?:just |only )?(?:note|write|put|take)(?: down)? (?:the|these|all the|my) steps(?: down)?(?: and)? (?:don't|do not) (?:do|run) (?:them|any of them|any)(?: yet| now)?|(?:don't|do not) (?:do|run) (?:the steps|them)(?: and)? (?:just|only) (?:note|write) (?:the steps|them)(?: down)?")          # he means every one from here on
 SIGN = r"\s*[:,.;\u2013\u2014-]+\s*"
 SPACE = r"[\s:,.;\u2013\u2014-]+"
 ONLY = [re.compile(x, re.I | re.S) for x in (
@@ -87,6 +94,7 @@ UNDOES = re.compile(r"(?:undo|redo|take (?:that|it) back|put (?:that|it) back)\b
 ABOUT = {"teach", "lesson", "tutor"}                                    # add-ons that are about showing things
 KEPT = {"routine", "add", "drop", "delete", "keep", "list", "unwatch", "unschedule"}       # changing his routines is no step of one. Starting one is
 FILE = re.compile(r"\b(?:pdf|docx?|xlsx?|pptx?|csv|txt|png|jpe?g|gif|mp[34]|html?|zip|file|copy|draft|template|picture|image)$|\b(?:in|on|to|into) (?:(?:my|the|this) |(?:desktop|documents|downloads|onedrive|dropbox|drive)\b)")
+NO_NAME = re.compile(r"a (?:day|night)|quits|even|that|this|it|off|back|again|up|in|out|over|later")       # "call it off", "call it a night"
 COUNTS = "One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve".split()
 
 
@@ -117,12 +125,12 @@ def fits(name):
     """Can a routine be called that? The same rules as in habits.store, so that what is ready can also be stored."""
     said = key(name)
     parts = said.split()
-    return bool(parts) and len(parts) <= WORDS and parts[-1] not in DANGLES and said not in ("a day", "quits", "that", "this", "it") and not (words.is_stop(said) or words.is_goodbye(said)) and words.verdict(said) is None
+    return bool(parts) and len(parts) <= WORDS and parts[-1] not in DANGLES and not NO_NAME.fullmatch(said) and not (words.is_stop(said) or words.is_goodbye(said)) and words.verdict(said) is None
 
 
 def start(said, raw=""):
     """He wants to say the steps of a new routine one by one. Not when he says in the same breath what it does: the planner can save that at once."""
-    said = bare(said)
+    said = bare(PROMISE.sub("", bare(said)))
     if len(said.split()) > 20 or SHOWS.search(said):
         return None
     m = next((m for rule in BEGIN if (m := rule.fullmatch(said))), None)
@@ -154,10 +162,12 @@ class Lesson:
 
     def end(self):
         """Nothing is being taught, or not any more."""
-        self.name, self.noted, self.state, self.why, self.last, self.missed, self.at = "", [], "", "", False, "", 0.0
-        # last: was the request that finished last noted? missed: that request, if it was not
+        self.name, self.noted, self.state, self.why, self.last, self.missed, self.at, self.asked = "", [], "", "", False, "", 0.0, False
+        # last: was the request that finished last noted? missed: that request, if it was not. asked: did it end with a question to him?
 
     def begin(self, name="", now=None):
+        if self.open(now) and self.noted:           # what he has said so far must not be gone without a word
+            return f"I am still noting {self.name or 'a routine'}, with {len(self.noted)} step{'s' * (len(self.noted) != 1)}. Say save the routine, or forget the routine. Then we make the next one."
         self.end()
         self.name, self.state, self.at = one(name), "on", now or time.time()
         return f"Okay, {'let us make ' + self.name if self.name else 'a new routine'}. Tell me the first step. I do each one and note it. Say done when that is all."
@@ -202,9 +212,12 @@ class Lesson:
             return False
         said, result, text = key(request), result or {}, tidy(request)
         did = [s for s in result.get("steps") or [] if isinstance(s, dict)]
-        if not said or self.take(said, request, now) or GOES_ON.fullmatch(bare(said)) or start(said, request) or any(s.get("do") in ABOUT or s.get("do") == "habit" and s.get("act") in KEPT for s in did):
+        if not said or self.take(said, request, now) or GOES_ON.fullmatch(bare(said)) or start(said, request) or any(s.get("do") in ABOUT or s.get("do") == "habit" and (s.get("act") in KEPT or s.get("act") == "timers" and not s.get("cancel")) for s in did):
             return False                        # about the lesson, or another one: "ignore that" still means the step before
         self.last, self.missed, status = False, "", result.get("status")
+        answers, self.asked = self.asked and not (words.has_order(said) or reflex.shaped(said)), status == "ask"
+        if words.is_stop(said) or words.is_goodbye(said):
+            return False                        # "stop" ends what is going on, and in the routine it would end that
         if any(s.get("do") == "numbers" and s.get("act") in ("press", "fill") for s in did):       # as in habits.keep
             self.why = "I did not note that, because next time the number can be on something else. Say it with the name of the button."
         elif bad := self.bad(text):
@@ -213,9 +226,11 @@ class Lesson:
             self.why = "I did not note that. If the last step should go as well, say take off the last step."
         elif status == "done" and CORRECTS.match(key(text)):
             self.why = "I did not note that, because by itself it says nothing next time. Say the whole step in one sentence."
+        elif status == "done" and answers:
+            self.why = "I did not note that, because it was only the answer to my question. Say the whole step in one sentence."
         elif status != "done":
             self.missed = text
-            self.why = "" if status in ("answer", "stopped", "turn") else "I could not see whether that worked, so I did not note it. Say note it anyway if it is a step." if status in ("unproven", "unverified") else "That did not work, so I did not note it."
+            self.why = "" if status in ("answer", "ask", "stopped", "turn") else "I could not see whether that worked, so I did not note it. Say note it anyway if it is a step." if status in ("unproven", "unverified") else "That did not work, so I did not note it."
         else:
             self.note(text, now)
             return True
@@ -229,12 +244,15 @@ class Lesson:
         whole, said, asks = said, bare(said), self.state == "asks"
         if not said:
             return None
+        if ALL.fullmatch(said):
+            return dict(act="only", what="", every=True)
         if got := self.only(one(raw) or whole):
             return got
+        said = LETS.sub("", said, count=1)
         rest = ENDS.sub("", said, count=1) if ENDS.match(said) else ""
         if DROP.fullmatch(said) or asks and GONE.fullmatch(said):
             return dict(act="drop")
-        if DONE.fullmatch(said):
+        if DONE.fullmatch(said) or KEEPS.fullmatch(rest):
             return dict(act="done")
         if asks and GOES_ON.fullmatch(said):
             return dict(act="more")
@@ -318,6 +336,8 @@ class Lesson:
         if act == "more":
             self.state = "on"
             return "Okay, go on."
+        if edit.get("every"):
+            return "Then say it with each step. For example: just note it, don't do it: open Twitch."
         if act in ("only", "keep"):
             text = one(edit.get("what")) or self.missed
             if not text:

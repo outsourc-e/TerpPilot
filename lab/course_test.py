@@ -1,9 +1,9 @@
 """A run of a routine that stopped midway: what is still to do, what he says about it, and what the file may do to it.
 
-    python lab/course_test.py [part ...]      parts: writing plans taking damaged says leaves going telling cost
+    python lab/course_test.py [part ...]      parts: writing plans taking random damaged says leaves going telling cost
 """
 from here import LAB, ROOT
-import copy, json, sys, time
+import copy, json, random, sys, time
 sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
 import course, words
 
@@ -116,6 +116,73 @@ def test_taking():
     was = at(); run = copy.deepcopy(was); refused(course.take, run, "from", 77); ok("what cannot be done changes nothing", run == was)
 
 
+def test_random():
+    """Every order of what he and the program may do, against a plain account of what was done. A step that is done is only done again if he asks for that one, or for all from there."""
+    dice, wrong, runs = random.Random(7), {}, 0
+    for turn in range(4000):
+        size = dice.randint(1, 6)
+        run, truth, log = course.new("x", ["step"] * size), [N] * size, []
+        todo, act, step = list(range(size)), "over", None
+        def note(what):
+            wrong.setdefault(what, (truth[:], run["state"], run["at"], run["how"], log[-6:]))
+        for _ in range(8):
+            runs += 1
+            ended = "finished"
+            for i in todo:
+                if dice.random() < .1:
+                    course.stop(run, i, ended := dice.choice(["paused", "stopped", "closed"])); break
+                if truth[i] == D:
+                    note(f"{act} did a done step again")
+                course.mark(run, i, N)
+                if dice.random() < .1:                  # he stopped it in the middle, or the PC went off
+                    ended = "cut"
+                    if dice.random() < .5: course.stop(run, i, "stopped")
+                    break
+                if dice.random() < .7:
+                    course.mark(run, i, D); truth[i] = D
+                    if dice.random() < .05: ended = "cut"; break
+                    if dice.random() < .05: course.stop(run, i, "stopped"); ended = "cut"; break
+                else:
+                    course.mark(run, i, F, "no"); truth[i] = F
+                    if dice.random() < .5: course.stop(run, i, ended := dice.choice(["failed", "late"]), "no"); break
+            if ended == "finished" and todo: course.stop(run, size - 1, "finished")
+            run = json.loads(json.dumps(run))
+            log.append((act, step, todo, ended))
+            s = course.look(run)
+            if s["state"] != truth and [(a, b) for a, b in zip(s["state"], truth) if a != b and (a, b) != (N, F)]: note("the run and what was done differ")
+            if N in truth and s["how"] == "finished": note("finished, and a step had no turn")
+            if set(truth) <= {D, S} and course.open(run): note("open, and nothing is left")
+            act, step = dice.choice(["resume", "resume", "skip", "skip", "again", "again", "from", "over"]), None
+            if act == "from" or act in ("skip", "again") and dice.random() < .4: step = dice.randrange(size)
+            before, was = truth[:], copy.deepcopy(run)
+            try: todo = course.take(run, act, step)
+            except ValueError:
+                if run != was: note("refused, and changed")
+                if act == "resume" and set(truth) & {N, F}: note("resume refused, and something is left")
+                if act == "skip" and N in truth and step is None: note("skip refused, and something is left")
+                todo = []; continue
+            if len(set(todo)) != len(todo): note("one step twice")
+            if act in ("resume", "skip"):
+                if any(truth[i] in (D, S) for i in todo): note(f"{act} plans a done one")
+                gone = [step if step is not None else s["at"]] if act == "skip" else []
+                if any(x == N and i not in todo + gone for i, x in enumerate(truth)): note(f"{act} loses one that had no turn")
+                if s["at"] not in todo + gone and s["how"] != "finished" and truth[s["at"]] in (N, F): note(f"{act} loses the one it stopped at")
+                for i in gone: truth[i] = S
+            if act == "again" and step is None and any(truth[i] in (D, S) for i in todo): note("again plans a done one")
+            if act == "from":
+                for i in range(step):
+                    if truth[i] in (N, F): truth[i] = S
+            for i in todo: truth[i] = N
+    ok(f"{runs} runs in any order", not wrong, wrong)
+    run = at(); course.take(run, "again", 0); course.mark(run, 0, D); course.stop(run, 0, "finished")
+    ok("a step done again: the one it broke off at still waits", course.plan(run, "resume") == [2, 3, 4], run)
+    run = at("stopped", (D, N, N, N, N), 1); course.take(run, "again", 4); course.stop(run, 4, "stopped")
+    ok("a later one done first and stopped: go on and skip keep the others", course.plan(run, "resume") == [4, 1, 2, 3] and course.plan(run, "skip") == [1, 2, 3], run)
+    ok("the next step, with a done one behind it: that one stays done", says(run := at(state=(D, F, D, D, N), n=1), "go on with the next step") == dict(act="skip") and course.plan(run, "skip") == [4])
+    run = at(state=(None, D, F, N, N)); course.take(run, "skip"); [course.mark(run, i, D) for i in (3, 4)]; course.stop(run, 4, "finished")
+    ok("a lost state before it: never done again", run["how"] == "finished" and refused(course.plan, run, "resume"), run)
+
+
 def test_damaged():
     good = at()
     junk = [None, [], "x", 5, True, {}, dict(steps=[]), dict(steps="open OBS", state=["done"], at=0), dict(steps=[1, 2], state=["", ""]), dict(steps=[None], at=0), dict(steps=["a", " "], at=1), dict(steps=["a", "b"]), dict(steps={"0": "a"}, at=0),
@@ -158,7 +225,11 @@ def test_says():
         again: try the ones that failed again | redo what failed
         from 5: skip to the last step | jump to step five
         from 2: go back to step two
-        from 4: go on with the next step
+        skip: go on with the next step | never mind that one, do the next step | skip that and move on to the next one
+        over: start the whole thing again from the beginning | start the whole thing over | do everything again from the top
+        from 3: go from step two, no wait, step three | go from step two, sorry, three
+        where: what still needs doing
+        forget: don't bother with the rest
     """)
     old = """
         resume: carry on with stream mode | go on with the routine | resume the routine | continue stream mode | Finish stream mode, please | finish the routine | do the rest of stream mode | pick stream mode up again | carry on with the stream mode routine | go ahead with stream mode | continue where you left off with stream mode
@@ -166,7 +237,10 @@ def test_says():
         from 3: go on from step three | go on from step 3 | continue with the third step | carry on from the Twitch step | go on with step number three | start again from step three | go on with step 3 of stream mode | run stream mode from step three | carry on with the routine from step three
         from 2: go on with the recording step | continue from the recording step | go on from step two | go on from step to | start with the 2nd step
         from 4: go on from step for | carry on from the step with Discord | carry on with the mute step | start stream mode from the step where you mute discord
-        from 5: go on with the last step | go on from step five
+        from 5: go on with the last step | go on from step five | go on from step three, I mean step five of the routine
+        resume: can you finish the routine from before
+        where: what still needs doing in stream mode
+        forget: never mind the routine, forget it | don't bother finishing stream mode | never mind stream mode
         skip 3: skip step three | skip the twitch step | leave out step three | leave the Twitch step out | go on without step three | skip that step and go on
         skip 4: skip step four of the routine | go on with stream mode without step four
         again 1: do step one again | try the obs step once more | redo only step one
@@ -192,7 +266,8 @@ go on YouTube | go on Twitch | go on with the music | resume the video | resume 
 try again tomorrow | try again with Firefox | try it in Chrome | skip it if it is long | go on and open Spotify | continue and then close Chrome | carry on writing the report | what is left in the fridge | what's left on my calendar today | how long is left | where did you stop the car | where is stream mode
 forget it | forget stream mode | forget the routine | delete the routine | forget what I said | never mind | leave it | drop it | cancel it | cancel stream mode | rename the routine | add mute Discord to stream mode | change step three to open Firefox | remove step three | read step three | what is step three | go to step three | click step 3 | repeat step three
 swap step two and three | when I say go on open Twitch | write go on | type continue | click continue | press skip | press try again | click on try again | say go on | the step after that | go on from step three on the page | go on with the green step | go on with the open step | don't skip it | don't try again | tell Sam to go on | do step three | step three | skip step three of the guide
-go on from step | go on from step zero | skip the routine check in my calendar | what did I do wrong | what does continue mean | how do I go on | should I continue | did you continue | resume Discord | finish my homework | the routine | stream mode | pause stream mode | pause the routine | pause | mute it"""
+go on from step | go on from step zero | skip the routine check in my calendar | what did I do wrong | what does continue mean | how do I go on | should I continue | did you continue | resume Discord | finish my homework | the routine | stream mode | pause stream mode | pause the routine | pause | mute it
+go from step two to the next page | go from here | go on from step two, no wait | skip step two, not step three of the guide | go on from step two no more | never mind that | never mind the music | don't bother | don't bother with the music | do the next step | never mind that one, do the next song | hold on | start the whole thing | pause the video there"""
 
 
 def test_leaves():
@@ -211,13 +286,14 @@ def test_leaves():
     for name, text in (("music", "go on with the music"), ("music", "resume music"), ("discord", "restart discord"), ("discord", "resume discord"), ("recording", "carry on with the recording"), ("the video", "continue the video"), ("work call", "go on with the work call")):
         got = says(at(name=name), text); ok(f"a routine called {name}: {text!r} is left alone", got is None, got)
     ok("the last step: of all, or the one just now?", says(at(), "try the last step again") is None and says(at(state=(D, D, D, D, F), n=4), "try the last step again") == dict(act="resume"))
-    ok("the next step after one that was stopped: which?", says(at("stopped", (D, N, N), 1), "go on with the next step") is None and says(at("paused", (D, N, N), 1), "go on with the next step") == dict(act="from", step=1))
+    ok("the next step after one that was stopped: which?", says(at("stopped", (D, N, N), 1), "go on with the next step") is None and says(at("paused", (D, N, N), 1), "go on with the next step") == dict(act="resume"))
 
 
 def test_going():
     run = at("", (D, D, N, N, N), 2, why="")
     want(run, """
         pause: pause the routine | pause stream mode | stop the routine | hold the routine for a moment | stop after this step | pause after this step | pause stream mode after this step | forget the rest | cancel the rest of the routine
+        pause: hold on, pause stream mode for a sec | can you pause the routine there please | pause the routine for a bit
         where: where is this | x""".replace("where: where is this | x", "where: which step are you on | what step is this | what's left | how far are you | how far is stream mode | how many steps are left | is the routine done") + """
         skip 3: skip this step
         skip 4: skip step four | skip the discord step | leave out the next step
@@ -258,7 +334,7 @@ def test_cost():
     ok("long sentences cost nothing", worst[0] < .05, worst)
 
 
-for name in "writing plans taking damaged says leaves going telling cost".split():
+for name in "writing plans taking random damaged says leaves going telling cost".split():
     if not PARTS or name in PARTS:
         print(f"-- {name}")
         try: globals()["test_" + name]()

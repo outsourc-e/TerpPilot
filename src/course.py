@@ -45,14 +45,23 @@ def look(run):
     here = type(at) is int and 0 <= at < n
     if not here and not (whole and len(state) == n):
         return None                             # nobody knows any more how far it got
-    state = [x if isinstance(x, str) and x in ("done", "failed", "skipped") else "" for x in (state if whole else [])][:n]
-    state += [""] * (n - len(state))
+    state = [x if isinstance(x, str) and x in ("", "done", "failed", "skipped") else None for x in (state if whole else [])][:n]
+    state += [None] * (n - len(state))
+    if not here and None in state:
+        return None
+    state = ["done" if x is None and i < at else x or "" for i, x in enumerate(state)]        # one before it that is lost had its turn: better left out than done twice
     text = lambda x: run[x] if isinstance(run.get(x), str) else ""
     at, how = at if here else 0, text("how") if text("how") in HOWS else ""
     if not here or how != "finished" and state[at] not in OPEN:         # it was between two steps
-        at = next((i for i in range(at, n) if state[i] in OPEN), at if here else n - 1)
+        at = onward(state, at) if here else next((i for i in range(n) if state[i] in OPEN), n - 1)
     return dict(run, name=text("name"), what=run.get("what") or "", steps=list(steps), state=state, at=at, why=text("why"), how=how,
                 when=since if type(since) in (int, float) and 0 <= since < 1e11 else 0)
+
+
+def onward(state, n):
+    """Step n has had its turn: which one is next. One that waits before it counts too, he may have had a later one done first."""
+    waits = [i for i, x in enumerate(state) if not x]
+    return next((i for i in waits if i > n), waits[0] if waits else next((i for i in range(n, len(state)) if state[i] == "failed"), n))
 
 
 def mark(run, n, state, why=""):
@@ -61,8 +70,7 @@ def mark(run, n, state, why=""):
     if not s or not 0 <= n < len(s["steps"]):
         return
     s["state"][n] = state
-    after = [i for i in range(n + 1, len(s["steps"])) if s["state"][i] in OPEN]
-    s.update(at=after[0] if state in ("done", "skipped") and after else n, when=time.time())
+    s.update(at=onward(s["state"], n) if state in ("done", "skipped") else n, when=time.time())
     if why or "failed" not in s["state"]:
         s["why"] = str(why or "")
     run.update(s)
@@ -106,8 +114,9 @@ def open(run, now=None):
 
 
 def rest(s):
-    """What "go on" does. Nothing if it ran to its end."""
-    return [i for i in range(s["at"], len(s["steps"])) if s["state"][i] in OPEN] if s["how"] != "finished" else []
+    """What "go on" does: from where it stands, then those before it that had no turn. Nothing if it ran to its end."""
+    at, state = s["at"], s["state"]
+    return [i for i in range(at, len(state)) if state[i] in OPEN] + [i for i in range(at) if not state[i]] if s["how"] != "finished" else []
 
 
 def plan(run, act, step=None):
@@ -148,6 +157,8 @@ def take(run, act, step=None):
     for i in over:
         if s["state"][i] in OPEN:
             s["state"][i] = "skipped"
+    if act == "again" and s["at"] in rest(s) and s["at"] not in todo:
+        s["state"][s["at"]] = ""                # the one it broke off at still waits, and "go on" comes back to it
     for i in todo:
         s["state"][i] = ""
     s.update(at=todo[0] if todo else len(s["steps"]) - 1, how="" if todo else "finished", why="", when=time.time())
@@ -227,7 +238,7 @@ def tell(run, going=False):
 # ---- understanding him -----------------------------------------------------
 # These are the music, a video or a page before they are a routine
 MEDIA = set("the my a music song songs video videos movie film show series episode podcast playlist album track radio stream game timer alarm recording record call meeting download upload page tab reading book audiobook story slides slideshow presentation dictation window mail work".split())
-HEAD = re.compile(r"(?:(?:uh|um|hey|oh|well|ok|okay|alright|all right|right|so|and|now|then|just|please|yes|yeah|yep|no|actually|terp ?pilot|terp|can you|could you|would you|will you|you can|you could|let's|lets|let us|i want you to|i'd like you to|go ahead and) )+")
+HEAD = re.compile(r"(?:(?:uh|um|hey|oh|well|ok|okay|alright|all right|right|so|and|now|then|just|please|yes|yeah|yep|no wait|no|actually|hold on|hang on|terp ?pilot|terp|can you|could you|would you|will you|you can|you could|let's|lets|let us|i want you to|i'd like you to|go ahead and) )+")
 TAIL = re.compile(r"(?: (?:please|now|then|thanks|thank you|for me|terp ?pilot|terp))+$")
 NUMBERS = {w: i for i, w in enumerate("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(), 1)} | {f"twenty {w}": 20 + i for i, w in enumerate("one two three four five".split(), 1)}
 HEARD = {"to": 2, "too": 2, "for": 4}           # "step for", as speech recognition writes it
@@ -240,31 +251,35 @@ S = r"((?:the )?step [a-z0-9' ]{1,60}|(?:the |my |this |that )?[^\W_][\w' ]{0,60
 OF = r"(?: (?:of|in) @)?"
 BAD = r"(?:the (?:(?:ones?|steps?) that (?:failed|did not work|didn't work)|failed (?:ones?|steps?))|what (?:failed|did not work|didn't work))"
 IT = r"(?:it|that|this|that one|this one)"
+ALL = r"(?:it|that|this|that one|this one|everything|the whole thing|the entire thing|all of it)"
+NEXT = r"the next (?:one|step)"
+BREAK = r"for (?:now|(?:a|one) (?:moment|minute|min|second|sec|bit|while))"
 # @ stands for his name for it, or for "the routine". With that in it, a sentence counts for twelve hours. "step" does the same as long as something is left to do.
 # Everything else is only for the first minutes after it stopped, and so are the ones marked near.
 RULES = [(act, near, re.compile(x)) for act, near, x in (
     ("forget", 0, r"(?:forget|drop|discard)(?: about)? (?:that|this|the)(?: last)? run"),
-    ("forget", 1, r"(?:forget|drop|cancel|skip|leave) the rest|never ?mind the rest|(?:don't|do not) (?:go on|carry on|continue)|i (?:don't|do not) need the rest"),
-    ("forget", 0, r"(?:forget|forget about|drop|discard|cancel|skip|leave) the (?:rest|last run) of @|(?:don't|do not) (?:go on with|carry on with|continue(?: with)?|finish|resume) @|give up on @"),
-    ("pause", 0, r"(?:pause|hold|stop|halt|interrupt) @(?: (?:after this (?:step|one)|for (?:now|a (?:moment|minute|second))|here))?|(?:pause|stop|wait|hold) after (?:this|that) (?:step|one)"),
+    ("forget", 1, r"(?:forget|drop|cancel|skip|leave) the rest|never ?mind the rest|(?:don't|do not) (?:go on|carry on|continue)|i (?:don't|do not) need the rest|(?:don't|do not) bother (?:with|doing|finishing) the rest"),
+    ("forget", 0, r"(?:forget|forget about|drop|discard|cancel|skip|leave) the (?:rest|last run) of @|(?:don't|do not) (?:go on with|carry on with|continue(?: with)?|finish|resume) @|give up on @|"
+                  r"(?:don't|do not) bother (?:finishing|resuming|continuing(?: with)?|going on with|carrying on with|with) (?:the rest of )?@|never ?mind @(?: (?:just )?(?:forget (?:about )?it|drop it|leave it))?"),
+    ("pause", 0, rf"(?:pause|hold|stop|halt|interrupt) @(?: (?:after this (?:step|one)|{BREAK}|here|there)(?: {BREAK})?)?|(?:pause|stop|wait|hold) after (?:this|that) (?:step|one)"),
     ("resume", 1, rf"{GO}(?: from there| {WHERE})?|(?:go on|carry on|continue) with (?:it|that|the rest)|(?:continue|resume) it|do the rest|pick (?:it )?(?:back )?up(?: again)? {WHERE}|pick it (?:back )?up again|start again {WHERE}"),
-    ("resume", 0, rf"(?:(?:{GO}|go ahead)(?: with)?|finish) (?:the rest of )?@(?: {WHERE}| from there)?|do the rest of @|pick @ (?:back )?up(?: again)?(?: {WHERE})?|pick up @(?: again)?(?: {WHERE})?|{GO} {WHERE} (?:with|in) @"),
-    ("skip", 1, rf"skip {IT}(?: and {GO})?|{GO} without {IT}|leave {IT} out and {GO}"),
+    ("resume", 0, rf"(?:(?:{GO}|go ahead)(?: with)?|finish) (?:the rest of )?@(?: {WHERE}| from (?:there|before|earlier))?|do the rest of @|pick @ (?:back )?up(?: again)?(?: {WHERE})?|pick up @(?: again)?(?: {WHERE})?|{GO} {WHERE} (?:with|in) @"),
+    ("skip", 1, rf"skip {IT}(?: and {GO})?|{GO} without {IT}|leave {IT} out and {GO}|(?:never ?mind|forget|skip|leave) {IT} (?:and )?(?:just )?(?:do|try|start|{GO} with|(?:go|move) on to) {NEXT}"),
     ("from", 1, rf"(?:jump|skip|go back|go straight|jump ahead|skip ahead|jump back) to {S}"),
     ("from", 0, rf"(?:jump|skip|go back|go straight|jump ahead|skip ahead|jump back) to {S} (?:of|in) @"),
-    ("from", 0, rf"(?:{GO}|start|start again|start over|begin|begin again|pick (?:it )?up|do it again) (?:with|from|at) {S}{OF}|{GO} {S}{OF}|(?:(?:{GO}|go ahead)(?: with)?|start|run|do|redo|restart|begin|pick up) @ (?:again |over )?(?:with|from|at) {S}"),
+    ("from", 0, rf"(?:{GO}|go(?= from )|start|start again|start over|begin|begin again|pick (?:it )?up|do it again) (?:with|from|at) {S}{OF}|{GO} {S}{OF}|(?:(?:{GO}|go ahead)(?: with)?|start|run|do|redo|restart|begin|pick up) @ (?:again |over )?(?:with|from|at) {S}"),
     ("again", 1, rf"(?:try|do|run) {BAD} {MORE}|(?:redo|retry) {BAD}"),
     ("again", 0, rf"(?:try|do|run) {BAD} (?:of|in) @ {MORE}|(?:redo|retry) {BAD} (?:of|in) @"),
     ("only", 0, rf"(?:(?:only|just) )?(?:try|do|run) (?:only |just )?{S}{OF} {MORE}|(?:only )?(?:redo|retry) (?:only |just )?{S}{OF}"),
     ("leave", 0, rf"(?:skip|skip over|leave out) {S}{OF}(?: and {GO})?|leave {S}{OF} out(?: and {GO})?|{GO}(?: with @)? without {S}"),
     ("try", 1, rf"try(?: {IT})? (?:{MORE}|another time)|retry(?: {IT})?|give {IT} another (?:try|go|shot)|have another go(?: at {IT})?"),
     ("try", 0, rf"try @ {MORE}|retry @|give @ another (?:try|go|shot)"),
-    ("over", 1, rf"start (?:{IT} |everything )?(?:all )?over(?: again)?|start again|begin again|(?:start (?:{IT} |everything )?(?:again |over )?)?{TOP}(?: again)?|do (?:it all|all of it|everything|the whole thing) (?:again|over)(?: again)?"),
+    ("over", 1, rf"start (?:{ALL} )?(?:all )?over(?: again)?|start again|start (?:everything|the whole thing|the entire thing|all of it) again|begin again|(?:(?:start|do|run) (?:{ALL} )?(?:again |over )?)?{TOP}(?: again)?|do (?:it all|all of it|everything|the whole thing) (?:again|over)(?: again)?"),
     ("over", 0, rf"(?:re ?start|redo|re ?run) @(?: {TOP})?|(?:start|run|do|begin) (?:all of )?@ (?:(?:all )?over(?: again)?|{MORE}|(?:again )?{TOP}|over {TOP})(?: again)?|start (?:over|again) with @"),
-    ("where", 1, r"where did (?:you|we|it) (?:stop|leave off|get to|get stuck)|where were we|how far (?:did (?:you|we|it) get|(?:along )?are you|(?:along )?were you)|what(?:'s| is) (?:still )?left(?: to do)?|what(?:'s| is) still to do|why did (?:you|it) stop|what (?:failed|went wrong|did not work|didn't work)|"
+    ("where", 1, r"where did (?:you|we|it) (?:stop|leave off|get to|get stuck)|where were we|how far (?:did (?:you|we|it) get|(?:along )?are you|(?:along )?were you)|what(?:'s| is) (?:still )?left(?: to do)?|what(?:'s| is) still to do|what (?:still )?needs (?:doing|to be done)|why did (?:you|it) stop|what (?:failed|went wrong|did not work|didn't work)|"
                  r"(?:what|which) step (?:are (?:you|we) (?:at|on)|is (?:this|next))"),
     ("where", 0, r"(?:at )?(?:what|which) step (?:did (?:you|we|it) (?:stop|fail|get stuck|get to)(?: at| on)?|failed|went wrong|did not work|didn't work)|(?:what|which) steps (?:are (?:still )?left|failed|did not work|didn't work|are still to do)|how many steps (?:are (?:there )?left|are still to do|to go|failed)"),
-    ("where", 0, r"where did (?:you|we) (?:stop|leave off|get to|get stuck) (?:with|in|on) @|where did @ (?:stop|get stuck|end)|how far (?:did (?:you|we) get|(?:along )?(?:are|were) you) (?:with|in|on) @|how far (?:did @ get|(?:along )?is @)|what(?:'s| is) (?:still )?(?:left|to do|left to do) (?:of|in|on|from|for|with) @|"
+    ("where", 0, r"where did (?:you|we) (?:stop|leave off|get to|get stuck) (?:with|in|on) @|where did @ (?:stop|get stuck|end)|how far (?:did (?:you|we) get|(?:along )?(?:are|were) you) (?:with|in|on) @|how far (?:did @ get|(?:along )?is @)|what(?:'s| is) (?:still )?(?:left|to do|left to do) (?:of|in|on|from|for|with) @|what (?:still )?needs (?:doing|to be done) (?:in|for|with|on) @|"
                  r"why did @ (?:stop|fail)|what (?:failed|went wrong|did not work|didn't work|happened) (?:in|with|to) @|did @ (?:finish|work|get done)|is @ (?:done|finished|through)|(?:what(?:'s| is) )?the status of @|(?:what|which) steps? of @ (?:failed|did not work|didn't work|are left)|(?:what|which) step is @ (?:at|on)"),
 )]
 
@@ -300,6 +315,15 @@ def place(text, s, act, going):
     return hits[0] if len(hits) == 1 else None
 
 
+FIX = re.compile(r"\bstep ((?:number )?[a-z0-9]+|twenty [a-z]+)((?: (?:oh|no|nope|wait|sorry|actually|i mean|i meant|make that|make it|or rather|scratch that))+) (?:(?:from|to|with|at) )?(?:the )?(?:step )?(?=((?:number )?[a-z0-9]+))")
+
+
+def meant(said):
+    """ "go from step two, no wait, step three" is step three."""
+    m = FIX.search(said)
+    return said[:m.start()] + "step " + said[m.end():] if m and (number(m[1]) or m[1] in HEARD) and number(m[3]) else said
+
+
 def swapped(rule, said):
     """@ in the last place that fits: "go on with go on"."""
     hits = list(re.finditer(rf"(?<!\S){rule}(?!\S)", said))
@@ -327,6 +351,7 @@ def quick(said, run, going=False):
     if not s or not isinstance(said, str) or len(said) > 400:
         return None
     said, old, some = TAIL.sub("", HEAD.sub("", said, count=1) if HEAD.match(said) else said), age(s), rest(s)
+    said = meant(said)
     if not going and old >= LONG:
         return None
     left_, fresh = bool(set(s["state"]) & set(OPEN)), going or old < SOON
@@ -340,6 +365,8 @@ def quick(said, run, going=False):
             if act == "resume" and not named and not some:
                 continue                        # it ran to its end, so "go on" is about something else
             if which := next(filter(None, m.groups()), None):
+                if act == "from" and not going and s["how"] in ("paused", "failed", "late") and some and re.fullmatch("(?:the )?next step", which):
+                    return dict(act="resume" if s["how"] == "paused" else "skip")          # not "from": what is done behind it stays done
                 step = place(which, s, act, going)
                 if step is None or step < 0 or step >= len(s["steps"]) and not (fresh or named):
                     continue

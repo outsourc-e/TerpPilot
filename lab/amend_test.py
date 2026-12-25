@@ -118,6 +118,48 @@ becomes("Take the second Discord step out of gaming", "open Steam", "mute Discor
 becomes("Remove step 3", O, D, T, recent="stream mode")
 becomes("take step to out of stream mode", O, V, T)
 
+print("-- he corrects himself")
+becomes("Add open Slack, no sorry, open Teams to the end of stream mode", O, D, V, T, "open Teams")
+becomes("add open Slack no wait open Teams to stream mode", O, D, V, T, "open Teams")
+becomes("Add open Slack, no, Teams to stream mode", O, D, V, T, "open Teams")
+becomes("Add open Slack, no, open Teams, no, open Zoom to stream mode", O, D, V, T, "open Zoom")
+becomes("Add open Slack, scratch that, add open Teams to stream mode", O, D, V, T, "open Teams")
+becomes("Add open Slack to gaming, I mean stream mode", O, D, V, T, "open Slack")
+becomes("Remove step two from stream mode, no wait, step three", O, D, T)
+becomes("remove step two no sorry three from stream mode", O, D, T)
+becomes("Remove the OBS step, I mean the Discord step, from stream mode", O, V, T)
+becomes("Remove step two from stream mode, no, remove step one", D, V, T)
+becomes("Remove step nine, I mean step two", O, V, T, recent="stream mode")
+becomes("Move step one after step two, I mean step three in stream mode", D, V, O, T)
+becomes("Add open Slack after step two, no, before step two in stream mode", O, "open Slack", D, V, T)
+becomes("Change step two of stream mode to open Kick, no, to open Slack", O, "open Slack", V, T)
+becomes("Add turn the volume to 40, no, 50 to stream mode", O, D, V, T, "turn the volume to 50")
+is_("Rename stream mode to go home, no wait, go online", "rename", new="go online")
+becomes("Um, can you uh remove the the Twitch step from stream mode", O, D, V)
+becomes("Add open Slack and wait ten seconds to stream mode", O, D, V, T, "open Slack", "wait ten seconds")
+becomes("Add say sorry to stream mode", O, D, V, T, "say sorry")
+becomes("Add turn on do not disturb to stream mode", O, D, V, T, "turn on do not disturb")
+for x in """add open Slack to stream mode, never mind|add open Slack to stream mode, no don't|add open Slack to stream mode, wait|remove step two from stream mode, scratch that|remove step two from stream mode no|remove step three, not step two, from stream mode
+add open Slack not Teams to stream mode|add open Microsoft Word, no, Excel to stream mode|add open Slack after step two, no wait, open Teams to stream mode|rename stream mode to big show no wait podcast|copy stream mode as late show, no, early show|add tell Sam sorry, running late to stream mode
+add tell Sam no worries to stream mode|delete, I mean, don't delete step two from stream mode|add open Slack instead of Discord to stream mode|remove step two from stream mode, wait, I'm not sure|add turn the lights off, I mean on to stream mode""".replace("\n", "|").split("|"):
+    ok("not certain: " + x, quick(x) is None, quick(x))
+
+print("-- said the other way round")
+becomes("Stream mode should also open Slack at the start", "open Slack", O, D, V, T)
+becomes("Stream mode should also open Slack after the OBS step", O, "open Slack", D, V, T)
+becomes("In stream mode Twitch should come before Discord", O, T, D, V)
+becomes("In stream mode the OBS step should be last", D, V, T, O)
+becomes("In stream mode, instead of open Twitch, open Kick", O, D, V, "open Kick")
+becomes("In stream mode open Kick instead of Twitch", O, D, V, "open Kick")
+becomes("Stream mode should turn the volume to 50 instead of 30", O, D, "turn the volume to 50", T)
+becomes("I don't want Discord in stream mode anymore", O, V, T)
+becomes("Stream mode doesn't need the Twitch step any more, take it out", O, D, V)
+becomes("Stream mode no longer needs the OBS step", D, V, T)
+is_("Which steps does stream mode have again?", "tell")
+is_("Tell me what's in stream mode", "tell")
+for x in "stream mode doesn't open Discord anymore|stream mode no longer opens Twitch|stream mode doesn't work anymore|stream mode doesn't need Discord|stream mode should also open Slack at nine|I don't want anything in stream mode anymore|Twitch should come before Discord|open Kick instead of Twitch|in stream mode open Slack instead of Spotify|in stream mode mute Slack instead of Twitch".split("|"):
+    ok("left alone: " + x, quick(x) is None, quick(x))
+
 print("-- names, copies, reading")
 is_("Rename stream mode to Go Live", "rename", new="Go Live")
 is_("Rename my notes routine to Scratch Pad", "rename", "notes", new="Scratch Pad")
@@ -195,7 +237,8 @@ ok("read out, one step", amend.told("go live", ["open OBS."]) == "Go live has on
 ok("read out, with blanks", amend.told("x", ["message {who}", "open {it}"]) == "X has 2 steps. One, message who. Two, open something.")
 ok("read out, many", "Twenty one, a." in amend.told("x", ["a"] * 25) and "Ten, a." in amend.told("x", ["a"] * 25))
 t = time.perf_counter()
-for x in ("add " + "open spotify after step two and " * 160 + "to stream mode", "add " + "before after the first step to " * 18 + "stream mode", "move " + "step two to " * 35 + "stream mode", "swap " + "the first and " * 35 + "last step in stream mode"):
+for x in ("add " + "open spotify after step two and " * 160 + "to stream mode", "add " + "before after the first step to " * 18 + "stream mode", "move " + "step two to " * 35 + "stream mode", "swap " + "the first and " * 35 + "last step in stream mode",
+          "add " + "open Slack, no sorry, " * 28 + "open Teams to stream mode", "in stream mode " + "the um step " * 30 + "should come before step two", "in stream mode " + "open Slack instead " * 30 + "of Discord", "remove " + "the first no the " * 28 + "step from stream mode"):
     quick(x)
 took = time.perf_counter() - t
 ok("long sentences are quick", took < 1, f"{took:.2f} s")

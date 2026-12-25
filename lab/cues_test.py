@@ -5,7 +5,7 @@
 from here import ROOT
 import sys, time
 sys.path.insert(0, ROOT); sys.stdout.reconfigure(encoding="utf-8")
-import cues
+
 from cues import flatten, holds, parse
 
 count, NAMES = [0, 0], ["stream mode", "Podcast Setup", "focus", "mute discord"]
@@ -54,6 +54,11 @@ ARE = [
     ("stream mode", run("stream mode")), ("Run podcast setup", run("Podcast Setup")), ("then start the stream mode routine", run("stream mode")), ("run focus", run("focus")), ("start the focus routine", run("focus")), ("start podcast setup", run("Podcast Setup")), ("do my podcast setup.", run("Podcast Setup")),
     ("say we are live", say("we are live")), ("say \"we are live\"", say("we are live")), ("Say: good luck, everyone!", say("good luck, everyone")), ("say out loud recording started", say("recording started")), ("say the stream is live", say("the stream is live")),
     ("say good morning", say("good morning")), ("say we are live in five minutes", say("we are live in five minutes")), ("say it's time", say("it's time")), ("say {it} is ready", say("{it} is ready")), ("say hello", say("hello")),
+    ("just wait like 20 seconds", wait(20)), ("wait roughly a minute", wait(60)), ("ask me first if the mic is on", ask("Is the mic on?")), ("ask me first whether {who} is ready", ask("Is {who} ready?")), ("ask me first: \"Camera on?\"", ask("Camera on?")),
+    ("tell me the recording has started", say("the recording has started")), ("tell me we're live", say("we're live")), ("tell me that the {topic} is ready", say("the {topic} is ready")),
+    ("click Later if it says Update available", when("click Later", shows="Update available")), ("close Discord if OBS is open", when("close Discord", open="OBS")), ("open OBS unless OBS is running", when("", "open OBS", open="OBS")),
+    ("open Spotify if Spotify is not open", when("", "open Spotify", open="Spotify")), ("click Later if you see Update available, otherwise press Escape", when("click Later", "press Escape", shows="Update available")), ("press \"What if\" if it says Ready", when("press \"What if\"", shows="Ready")),
+    ("if {who} is open, close it", when("close {who}", open="{who}")), ("if it says {topic}, open {it}, otherwise message {who}", when("open {it}", "message {who}", shows="{topic}")), ("wait until it says {last name}", until("{last name}")), ("wait until the {title} button appears", until("{title}")),
 ]
 ARE_NOT = """open OBS|go on|skip|pause|next|wait|stop|repeat|again|say|if|ask|pause the music|pause the video for ten seconds|hold shift for two seconds|wait ten seconds and open OBS|wait ten seconds, then open Twitch|wait ten|wait for 10|wait zero seconds|wait two days|wait 90 hours|sleep for ten minutes|set a timer for ten minutes|after ten seconds open Twitch
 wait for Sam|wait for the word document to open|wait for the text from Sam|wait until the text message from Sam appears|wait until Sam's message appears|wait until new message appears|wait for messages to appear|wait until it says less than 5 minutes|wait for Sam's message and read it|wait for the download|wait until the download is done|wait until the page has loaded|wait until the spinner disappears|wait until it appears|wait until it shows up|wait until Sam shows up|wait until Sam says hi|wait until OBS says Ready|wait until OBS is open|wait until the music stops|wait until nine|wait until it says Ready and open Twitch|wait until it says Ready, then open Twitch|wait until it says something|wait until it says who won|wait until it says done or failed|wait until it says Ready before opening Discord|wait until it says Ready for ten seconds|wait until it says "Ready" and click it|wait until I finish typing|wait until I'm live
@@ -62,7 +67,9 @@ if you can, open Spotify|if possible, open Spotify|if it rains, remind me to tak
 repeat the song|repeat play three times|repeat the song three times|repeat that|repeat the last step|repeat after me|repeat after me three times|repeat this twice|put the song on repeat|turn on repeat|scroll down three times|press down twice|scroll down twice|repeat 50 times: press refresh|repeat zero times: press refresh|repeat press refresh every five minutes|play it three times|remind me three times a day: drink water|search for three times a lady
 ask Sam if the mic is on|ask ChatGPT if it is ready|ask me what the title should be|ask me before you open OBS|ask me for the title|ask me if I'm ready and then open OBS|ask me something|wait for Sam to say go
 run the tests|start the stream|run OBS|focus|mute discord on my phone|start recording|start focus|turn on focus|run the podcast routine|stream mode for Sam|open stream mode
-say hi to Sam in Discord|say hi to Sam|say hello in Discord|say "hi" to Sam|say thanks to everyone on Slack|say yes|say 3 times: hello|say no|say okay|say "yes"|say: yes|say stop|say something|say the time|say what the weather is|say what time it is|say the weather in Berlin|say my appointments|say today's date|say it again|say that again|say hello and open OBS|say hello, then open OBS|say hello three times|say when it is done|say how many mails there are|say the title of this page|say my name|tell me the time|read the page|type say hello|write hello|what does it say|what does it say if I click it?|say hello?""".replace("\n", "|").split("|")
+say hi to Sam in Discord|say hi to Sam|say hello in Discord|say "hi" to Sam|say thanks to everyone on Slack|say yes|say 3 times: hello|say no|say okay|say "yes"|say: yes|say stop|say something|say the time|say what the weather is|say what time it is|say the weather in Berlin|say my appointments|say today's date|say it again|say that again|say hello and open OBS|say hello, then open OBS|say hello three times|say when it is done|say how many mails there are|say the title of this page|say my name|tell me the time|read the page|type say hello|write hello|what does it say|what does it say if I click it?|say hello?
+type yes if it says Ready|tell me if it says Error|ask Sam if OBS is open|see if OBS is open|open it if it says Ready|close that if OBS is open|click Next if you can|press Enter if Sam writes|open the file and close OBS if OBS is open|search for what if OBS is open|open Spotify if it is running|write to Sam if Discord is open|let me know if OBS is closed|play Even If it says Ready|tell Sam to press Skip if it says Skip|press Skip if it says
+tell me the time it is in Berlin|tell me the time|tell me the weather is|tell me my mails are in|tell me when the stream is ready|tell me the song is called what|tell me what the time is|tell me the stream is ready and open OBS|tell me the stream is ready when it says Live|tell me the best is what|tell Sam the stream is ready|wait like Sam|ask me first about the title""".replace("\n", "|").split("|")
 
 for text, want in ARE:
     got = parse(text, NAMES)
@@ -120,6 +127,30 @@ bomb = {f"part number {i}": [f"run part number {i + 1} 20 times"] * 5 for i in r
 ok("a bomb of repeats ends at once", "more than 60" in fails(["run part number 1"], bomb | {"part number 9": ["open OBS"]}) and flatten(["run part number 1"], bomb) == [] and time.perf_counter() - start < 1)
 ok("what an if can do counts too", "more than" in fails(["if it says Live, run big one"] * 3, {"big one": ["press F5"] * 30}))
 ok("a routine with a blank", "what for" in fails(["run send update"], {"send update": ["message {it}"]}) and flatten(["open {it}", "run send update"], {"send update": ["message {it}"]}) == ["open {it}", "message {it}"])
+
+# ---- as a run needs it -------------------------------------------------------
+from cues import tree
+KINDS = ["wait ten seconds", "wait until it says {word}", "ask me if {who} is ready", "say {topic} is ready", "open OBS"]
+ok("every kind comes with its step", tree(KINDS, {}) == list(zip(KINDS, [wait(10), until("{word}"), ask("Is {who} ready?"), say("{topic} is ready"), None])), tree(KINDS, {}))
+LIVE = "if it says Live, press F5"
+ok("an if inside a repeat", tree([f"repeat twice: {LIVE}"], {}) == [(LIVE, when([("press F5", None)], [], shows="Live"))] * 2, tree([f"repeat twice: {LIVE}"], {}))
+ok("a repeat inside an if", tree(["if it says Live, repeat twice: press F5"], {})[0][1]["then"] == [("press F5", None)] * 2)
+ok("a nested routine inside an if", tree(["if it says Live, run lights"], R)[0][1]["then"] == [(x, None) for x in FULL[2:]])
+ok("and by its name alone", tree(["if it says Live, stream mode, otherwise wait ten seconds"], R)[0][1] == when([("open OBS", None), ("wait ten seconds", wait(10))] + [(x, None) for x in FULL[2:]], [("wait ten seconds", wait(10))], shows="Live"))
+MUTE = ["if OBS is open, mute Discord"]
+ok("an if around the thing the routine is called after", tree(MUTE, {"mute discord": MUTE}) == [(MUTE[0], when([("mute Discord", None)], [], open="OBS"))])
+ok("a blank of his in a routine inside an if", tree(["open {it}", "if it says Live, run send update"], {"send update": ["message {it}"]})[1][1]["then"] == [("message {it}", None)])
+ok("a blank of three words nobody fills", "what for" in fails(["run send update"], {"send update": ["message {last name}"]}))
+def shown_by_hand(steps, routines={}):
+    try: tree(steps, routines, shown=["my clicks"])
+    except ValueError as e: return "shown by hand" in str(e)
+ok("one shown by hand is no step, wherever it stands", all(map(shown_by_hand, (["run my clicks"], ["run my clicks twice"], ["if it says Live, my clicks"]))) and shown_by_hand(["run b b"], {"b b": ["my clicks"]}) and not shown_by_hand(["open OBS"]))
+import fields
+def filled(pairs, values):
+    put = lambda text: fields.fill([text], values)[0] if fields.names([text]) else text
+    return [(put(x), c and {k: filled(v, values) if k in ("then", "other") else put(v) if isinstance(v, str) and k != "kind" else v for k, v in c.items()}) for x, c in pairs]
+ODD = "Now, then what, otherwise open Discord"
+ok("a value with then and otherwise in it changes nothing", filled(tree(["if it says {topic}, message {who}"], {}), dict(topic=ODD, who="Sam, otherwise close OBS")) == [(f"if it says {ODD}, message Sam, otherwise close OBS", when([("message Sam, otherwise close OBS", None)], [], shows=ODD))])
 
 # ---- is it so ---------------------------------------------------------------
 shows = lambda x, text: holds(dict(kind="until", shows=x, most=1), text)

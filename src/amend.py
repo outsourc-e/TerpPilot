@@ -9,6 +9,8 @@ An edit is a dict with "act" and "name". Steps count from 0:
     insert at, steps | move step, to (its place afterwards) | swap step, to | replace step, steps | remove step | rename new | copy new | tell
     which choices, edits, say            more than one step fits: say asks him, edits has the finished edit for each choice
 
+He may correct himself: "remove step two, no wait, step three, from stream mode" is step three. What he took back is never done: if it is not clear what the new words replace, the model decides.
+
 recent is the routine that was talked about last. With it "remove step two" is enough, but the word "step" or "routine" has to be there.
 Nothing is saved here, and what he adds goes through the same door as every request when the routine runs.
 """
@@ -21,7 +23,7 @@ import words
 MOST = 25                       # steps in a routine, as in habits.py
 LONG = 120                      # words in a sentence. A longer one is no order to change a step
 LEAD = re.compile(r"(?:(?:hey|hi|ok|okay|alright|please|terp ?pilot|terp|now|and|also|then|so|actually|just|can you|could you|would you|will you|i want you to|i need you to|i'd like you to|go ahead and|let's|lets) )+")
-TAIL = re.compile(r"(?: (?:please|thanks|thank you|for me|terp ?pilot|terp))+$")
+TAIL = re.compile(r"(?: (?:please|thanks|thank you|for me|real quick|if you can|if you could|terp ?pilot|terp))+$")
 # Things have names like these as well: "add call Sam to my notes" is about his notes, also when a routine has that name. "The notes routine" is one
 PLACES = set("list lists note notes calendar agenda schedule tasks task todo todos reminder reminders cart basket playlist queue favorites favourites bookmarks inbox shopping groceries document doc page sheet spreadsheet table file files folder folders "
              "downloads desktop documents pictures startup start menu taskbar tray chat channel server group team meeting call project board report slides presentation email mail message contacts clipboard home library wishlist "
@@ -58,16 +60,32 @@ NUDGE = re.compile(r"(?:(?:one|a) (?:step |place |spot )?)?(?P<d>up|down)(?: (?:
 ANOTHER = re.compile(r"\b(?:steps?|before|after)\b")
 AND_THEN = re.compile(rf"(?:^|(?<= ))(?:and then|and|then) (?:also )?(?=(?:{when.any_of(VERBS)}) \S)")
 
+# He corrects himself. "No" and "sorry" can also be something that is written or played, so not every one of them counts: see slip()
+SLIP = re.compile(r"(?:^|(?<= ))(?:(?:oh|ah|and|but|well) (?!wait ))?(?:(?:no(?! longer\b)|nope|nah|sorry|wait|actually|oops|whoops|correction|my bad|my mistake|hold on|hang on|or rather|i mean|i meant|i mean to say|i meant to say|scratch that|strike that|make that|not that|excuse me|pardon)(?: |$))+")
+GONE = re.compile(r"\b(?:never ?mind|forget (?:it|that|about it)|cancel (?:it|that)|don't do (?:it|that)|(?<!do )(?<!is )(?<!are )(?<!does )(?<!if )not)\b|\b(?:don't|do not|dont)$")
+UMS = set("um umm uhm uh uhh erm hmm hm mhm".split())
+TWICE = set("the a my in from of add remove delete move step swap replace rename insert".split())        # said twice by accident. "To to" is "two to", and "bye bye" is a song
+EDITS = set("add insert put include append remove delete drop take move shift swap switch exchange replace change rename copy duplicate edit update get".split())
+EDGES = r"the (?:very )?(?:beginning|start|top|front|end|bottom|back)"
+KINDS = dict(step=rf"(?:the |my )?(?:{NTH.pattern.replace('?P<', '?P<_')}|(?!step )(?:(?!(?:to|and|before|after|in|from|step) )[^ ]+ ){{1,4}}step)|the (?:{ORD}|last)", edge=EDGES, place=rf"(?:at|to) {EDGES}|(?:before|after|behind|between) .+|as .+|to (?:step|position|place|spot|slot|number) .+",
+             number=rf"(?:{CARD})(?: percent| seconds| minutes)?", order=ORD, thing=r"(?:the|my) (?:(?!(?:to|and|before|after|in|from|step|at) )[^ ]+ ?){1,4}")
+PLACED = re.compile(rf" (?:(?:at|to) {EDGES}|before|after|behind|between|as)\b")
+
 END = r"(?: (?:from now on|instead|now))?"
 RENAME = [re.compile(x) for x in (rf"(?:re ?name|retitle) @ (?:to|as|into) (?P<new>.+?){END}", rf"change the name of @ (?:to|into) (?P<new>.+?){END}", rf"change @'s name (?:to|into) (?P<new>.+?){END}", rf"(?:re ?name) @'s name to (?P<new>.+?){END}",
                                   r"call @ (?P<new>.+?) (?:from now on|instead)", rf"@ should (?:now )?be (?:called|named|renamed to) (?P<new>.+?){END}", r"give @ the name (?P<new>.+)")]
 NAMED = r"(?:called|named|and (?:call|name) (?:it|that|the copy)|under the name(?: of)?)"
 COPY = [re.compile(x) for x in (rf"(?:copy|duplicate|clone) @ (?:as|{NAMED}|(?:to|into|as) (?:a|another) (?:new )?(?:routine|one) {NAMED}) (?P<new>.+)", rf"(?:make|create|save|give me) (?:a|another) (?:copy|duplicate) of @ (?:as|{NAMED}) (?P<new>.+)",
                                 rf"(?:make|create) (?:a|another) (?:new )?routine {NAMED} (?P<new>.+) (?:from|as a copy of|based on) @")]
+TIMED = re.compile(rf" (?:at (?:(?:{CARD})\b.*|noon|midnight)|every .+|tomorrow|tonight|daily)$")
+OFF = r"(?P<more> any ?more| any longer| now)?(?P<out> (?:so |and |please )?(?:take|remove|delete|drop|leave|cut|get rid of) (?:it|that)(?: out| away)?)?"
+NO_MORE = re.compile(rf"i (?:don't|dont|do not|no longer) (?:want|need) (?:you to |it to )?(?P<a>.+?) (?:in|from|as part of) @{OFF}")
+# "It doesn't open Discord anymore" is a complaint: something is broken. Only "need" and "should" are about the list
+NOT_IN = re.compile(rf"@ (?:(?P<not>doesn't|doesnt|does not|no longer) needs? (?:to )?|(?:shouldn't|shouldnt|should not) (?:have (?:to )?|include )?)(?P<a>.+?){OFF}")
 STEPS = r"(?:(?:all|all of|the|every|each) ){0,3}steps?"
 OUT = r"(?: (?:out loud|out|aloud|back|to me|again))*"
-TELL = [re.compile(x) for x in (r"(?:what's|what is|whats|what are) (?:all )?(?:in|inside|part of) @", rf"(?:what's|what is|whats|what are) {STEPS} (?:in|of|for|from) @", r"(?:what's|what is|whats) (?P<ref>.+) (?:in|of) @", r"(?:what's|what is|whats) (?P<ref2>.+)",
-                                r"what (?:does|will|would) @ do(?: again| exactly)?", r"(?:what|which|how many) steps (?:does|do|has) @ (?:have|got|contain|include|do)", r"(?:what|which|how many) steps (?:are|are there|do i have) in @", r"what (?:does|do) @ (?:contain|include|consist of)",
+TELL = [re.compile(x) for x in (r"(?:what's|what is|whats|what are) (?:all )?(?:in|inside|part of) @", r"what @ (?:does|has|contains)(?: again)?", rf"(?:what's|what is|whats|what are) {STEPS} (?:in|of|for|from) @", r"(?:what's|what is|whats) (?P<ref>.+) (?:in|of) @", r"(?:what's|what is|whats) (?P<ref2>.+)",
+                                r"what (?:does|will|would) @ do(?: again| exactly)?", r"(?:what|which|how many) steps (?:does|do|has) @ (?:have|got|contain|include|do)(?: in it)?(?: again)?", r"(?:what|which|how many) steps (?:are|are there|do i have) in @(?: again)?", r"what (?:does|do) @ (?:contain|include|consist of)",
                                 rf"(?:read|tell|give|show|list)(?: me)?(?: out)? {STEPS} (?:in|of|for|from) @{OUT}", rf"(?:read|tell|give|show|list)(?: me)?(?: out)? @'s steps{OUT}", rf"(?:read|recite)(?: me)?(?: out)? @{OUT}", r"(?:what are|list|read|show me|read me) @'s steps", r"(?:walk|take) me through @", r"describe @")]
 
 
@@ -247,7 +265,7 @@ def requests(part, names, step=False, does=False):
     """The steps he says, in his spelling, or nothing if this is no request. step: he called it a step. does: "that opens Spotify"."""
     part = part.cut(0, len(re.sub(r"(?: (?:instead|too|as well|also))+$", "", part.said).split()))
     said = part.said
-    if not said or not part.text() or ANOTHER.search(said):
+    if not said or not part.text() or ANOTHER.search(said) or part.words[0] not in TEXTY and re.search(r" (?:instead of|rather than) ", said):
         return []
     forms = {**(DOING if step else {}), **(DOES if does else {})}
     first = forms.get(part.words[0], part.words[0])
@@ -320,6 +338,13 @@ def insert(name, steps, part, names, how, sure, virtual):
 
 
 def move(name, steps, part, how, virtual):
+    if (x := re.search(r" (?:should|has to|needs to|must) (?:come|go|be|happen|run) (?=(?:right |just |directly )?(?:before|after|at the|the (?:very )?(?:first|last)|first|last)\b)", part.said)) and how in ("", "in", "of"):
+        body, a = part.said[:x.start()], part.said[x.end():]           # "mute Discord should come before the recording"
+        to = re.sub(r"^the (?:very )?(first|last)(?: (?:step|one|thing))?$", r"\1", a)
+        r, spot = ref(body, steps, not virtual), ([0 if to == "first" else len(steps)], [], True) if to in ("first", "last") else where(to, steps, not virtual)
+        if not r or not spot or len(r[0]) > 1 or len(spot[0]) > 1 or spot[1] and spot[1][0] == r[0][0]:
+            return None
+        return dict(act="move", name=name, step=r[0][0], to=spot[0][0] - (r[0][0] < spot[0][0]))
     m = MOVE.match(part.said)
     if not m or how and how not in ("in", "of", "inside", "within"):
         return None
@@ -418,8 +443,9 @@ def named(name, whole, routines):
                 if not new or len(part.words) > 6 or re.search(r"\.\w{2,4}$|[/\\]", new) or re.match(r"(?:something|anything|it|that|this|these|those|a different|another|whatever|what|the (?:desktop|clipboard|folder))\b", part.said) or first == "a" or AND_THEN.search(part.said) or part.said in (name_key(name), "routine"):
                     return None
                 return dict(act=act, name=name, new=new)
+    asking = re.sub(r"^(?:tell|remind) me (?=(?:what|which|how many)\b)", "", whole.said)
     for rule in TELL:
-        if m := rule.fullmatch(whole.said):
+        if m := rule.fullmatch(asking):
             asked = m.groupdict()
             r = asked.get("ref") and ref(asked["ref"], routines[name], False)
             if "ref" in asked and not r or "ref2" in asked and not ((x := re.fullmatch(r"@'s (.+)", asked["ref2"])) and ref(x[1], routines[name], False)):
@@ -430,6 +456,149 @@ def named(name, whole, routines):
 
 def name_key(name):
     return " ".join(words.clean(str(name)))
+
+
+def otherwise(name, steps, part, names):
+    """"Mute Slack instead of Discord", "instead of the news, tell me the weather"."""
+    found = []
+    if part.said.startswith("instead of "):
+        body = part.cut(2)
+        found = [(body.cut(0, j), body.cut(j), body.comma(j)) for j in range(1, len(body.words)) if body.words[j] in VERBS]
+        found = [x for x in found if x[2]] or found
+    elif part.said.count(" instead of ") == 1:
+        j = len(part.said.split(" instead of ")[0].split())
+        found = [(part.cut(j + 2), part.cut(0, j), True)]
+    out = []
+    for old, new, _ in found:
+        if (r := ref(old.said, steps)) and (got := requests(new, names)):
+            # "open Slack instead of Discord" says nothing about "mute Discord"
+            hits = [n for n in r[0] if r[1] or " ".join(words.clean(steps[n])) == old.said or words.clean(steps[n])[:1] == new.words[:1]]
+            if hits:
+                out.append(asks(name, steps, hits, lambda n, got=got: dict(act="replace", name=name, step=n, steps=got)))
+    return out[0] if len(out) == 1 else None
+
+
+def unwanted(name, steps, whole):
+    """"I don't want the news in it anymore", "it doesn't need the chat step any more, take it out"."""
+    m = NO_MORE.fullmatch(whole.said) or NOT_IN.fullmatch(whole.said)
+    if not m:
+        return None
+    a = m["a"]
+    if "not" in m.re.groupindex and not (m["more"] or m["out"] or m["not"] == "no longer" or re.search(r"\bstep\b", a)):
+        return None                             # "stream mode doesn't need Discord" only says so
+    r = ref(a, steps)
+    if not r or not r[1] and any(re.search(r",|\b(?:and|then)\b", steps[n]) and " ".join(words.clean(steps[n])) != a for n in r[0]):
+        return None
+    return asks(name, steps, r[0], lambda n: dict(act="remove", name=name, step=n))
+
+
+# ---- he corrects himself -----------------------------------------------------
+def slip(line, a, b):
+    """Where he takes something back, from a to b: (first word of "no, sorry", the word behind it). Nothing if he does not."""
+    here = line.words[a:b]
+    for m in SLIP.finditer(" ".join(here)):
+        i = len(" ".join(here)[:m.start()].split())
+        j = i + len(m[0].split())
+        comma = line.at and re.search(r"[,;.\u2013\u2014-]", line.raw[line.at[a + i - 1][1]:line.at[a + i][0]]) if i else None
+        if j - i == 1 and not comma:
+            if here[i] == "wait" and (here[i - 1:i] and here[i - 1] in EDITS | {"and", "then", "to", "with", "also", "should"} or here[j:] and here[j] not in VERBS):
+                continue                        # "add wait ten seconds"
+            if here[i] in ("no", "sorry", "actually") and i and here[i - 1] in TEXTY | {"play", "answer", "press", "click"}:
+                continue                        # "add say sorry", "add play Sorry"
+        if here[i] == "wait" and j - i == 1 and (re.match(rf"(?:{CARD}|a|for|until|till|another|some)\b", " ".join(here[j:])) or i and here[i - 1] in ("and", "then")):
+            continue                            # "add open OBS, wait 5 seconds and open Twitch"
+        return a + i, a + j
+    return None
+
+
+def kind(said, whole=True):
+    return {k for k, x in KINDS.items() if (re.fullmatch(x, said) if whole else re.match(rf"(?:{x})(?= |$)", said))}
+
+
+def mended(line, a, i, j, b, routines, recent):
+    """The sentence as he wants it, or nothing if it is not clear which words the new ones replace. a to i: before "no, sorry". j to b: behind it."""
+    w, text = line.words, lambda *spans: " ".join(line.text(x, y) for x, y in spans if x < y)
+    if w[j:j + 1] == ["and"]:
+        return ""
+    j += len(m[0].split()) if (m := LEAD.match(" ".join(w[j:b]) + " ")) else 0
+    if i <= a or j >= b:
+        return ""
+    old, new = mentions(w[a:i], routines, recent), mentions(w[j:b], routines, recent)
+    if len(old) > 1 or len(new) > 1:
+        return ""
+    if new and new[0][1] == b - j and new[0][0] <= 1 and (not new[0][0] or w[j] in ("to", "in", "from", "of")) and old:
+        return text((a, a + old[0][0]), (j + new[0][0], b), (a + old[0][1], i))         # "to stream mode, I mean morning check"
+    if new and not new[0][0] and old and old[0][1] == i - a:
+        return text((a, a + old[0][0]), (j, b))                 # "rename stream mode, I mean gaming, to game night"
+    if (told := set(w[a + 1:i]) & TEXTY) and w[j] not in told | EDITS:
+        return ""                               # "tell Sam sorry, running late" is what Sam gets
+    end = i                                     # "remove step two from stream mode, no, step three": the routine stays
+    if old and old[0][1] == i - a:
+        end = a + old[0][0]
+        while end > a and w[end - 1] in ("to", "in", "into", "from", "of", "out", "inside", "within"):
+            end -= 1
+        if end == a:
+            return ""
+    rest, first, behind = (i, i) if new else (end, i), w[j], " ".join(w[j:b])
+    cut = None
+    asked = [n for n in range(a + 1, end) if w[n] in VERBS and w[n - 1] in ("add", "insert", "put", "include", "append", "to", "with", "by", "into", "and", "then", "also", "mode")]
+    verb = next((n for n in range(a, end) if w[n] in EDITS), None)
+    if first in EDITS and not any(w[n] == first and n != verb for n in asked):
+        if verb is None or old and not new and old[0][0] + a < verb and verb != a + old[0][1]:
+            return ""
+        if PLACED.search(" " + " ".join(w[verb:end])) and not PLACED.search(" " + behind) and first in ("add", "insert", "put", "include", "append"):
+            return ""                           # is it still "after step two"?
+        return text((verb if new else a, verb), (j, b), rest)
+    if new and old and end == i:
+        return ""
+    if w[a] == "rename" and "to" in w[a:end]:
+        n = a + w[a:end].index("to") + 1
+        if new or n >= end or end - n > 1 and first != w[n]:
+            return ""
+        return text((a, n), (j, b), rest)
+    if first in VERBS and asked:
+        cut = asked[-1]
+        tail = " ".join(w[cut:end])
+        if PLACED.search(tail) or ANOTHER.search(tail) or AND_THEN.search(tail) or " and " in tail or first in w[a:cut] and first != w[cut]:
+            return ""
+        return text((a, cut), (j, b), rest)
+    if first == "to" and w[j + 1:j + 2] and w[j + 1] in VERBS and asked and w[asked[-1] - 1] == "to" and not PLACED.search(" " + " ".join(w[asked[-1]:end])):
+        return text((a, asked[-1] - 1), (j, b), rest)
+    said = kind(behind, False)
+    for n in range(end - 1, a, -1):
+        tail = " ".join(w[n:end])
+        same = kind(tail) & said
+        if same and (w[n] == first or not same <= {"thing"}):
+            if n - 1 > a and w[n - 1] in ("the", "very") and first != "the" and "step" in same:
+                continue                        # all of "the second step"
+            cut = n
+            if same & {"number", "order", "edge", "thing"} or w[n] == first or "place" in same:
+                break
+            if w[n - 1] in ("the", "my"):
+                continue
+            break
+    if cut is None and end - a > 1 and w[end - 2] in VERBS | EDITS and w[end - 1] not in SMALL | VERBS and first not in SMALL | VERBS and not said and not PLACED.search(" " + behind):
+        cut = end - 1                           # "open Teams, no, Slack"
+    return text((a, cut), (j, b), rest) if cut else ""
+
+
+def smooth(line):
+    """His words without "um" and without a word that he said twice, or nothing if there is none of that."""
+    w, keep = line.words, []
+    for n, x in enumerate(w):
+        if not (x in UMS and not (w[n + 1:n + 2] == ["oh"] or set(w[:n]) & TEXTY) or x in TWICE and keep and w[keep[-1]] == x and not set(w[:n]) & TEXTY):
+            keep.append(n)
+    if len(keep) == len(w):
+        return ""
+    if line.at is None:
+        return " ".join(w[n] for n in keep)
+    out, start = [], 0
+    for n in range(1, len(keep) + 1):           # what stays together keeps its commas
+        if n == len(keep) or keep[n] != keep[n - 1] + 1:
+            if keep:
+                out.append(line.text(keep[start], keep[n - 1] + 1))
+            start = n
+    return " ".join(out)
 
 
 # ---- the sentence ------------------------------------------------------------
@@ -481,8 +650,18 @@ def read(line, at, routines, names, virtual, i=0, j=0, name="", sure="", own=Fal
             return got
         if weak and not by_step:
             return None
+        if got := unwanted(name, steps, whole):
+            return got
+        if (m := re.fullmatch(r"@ should (?P<x>.+ instead of .+)", whole.said)) or (m := re.fullmatch(r"(?:in|for) @ (?P<x>(?:.+ )?instead of .+)", whole.said)) or (m := re.fullmatch(r"(?P<x>(?:.+ )?instead of .+) (?:in|for) @", whole.said)):
+            return otherwise(name, steps, whole.inside(m, "x"), names)
         if m := re.fullmatch(r"(?:@ should also|make @ also|have @ also) (?P<x>(?P<v>\w+) (?!(?:at|on|when|every|in|if|by|for|after|before|up|faster|automatically)\b).+)", whole.said):
-            new = requests(whole.inside(m, "x"), names)
+            body = whole.inside(m, "x")
+            if TIMED.search(body.said):
+                return None                     # that is a schedule
+            for k in range(1, len(body.words)):
+                if (spot := where(" ".join(body.words[k:]), steps)) and (new := requests(body.cut(0, k), names)):
+                    return asks(name, steps, spot[1] or [0], lambda n: dict(act="insert", name=name, at=spot[0][spot[1].index(n) if spot[1] else 0], steps=new))
+            new = requests(body, names)
             return dict(act="insert", name=name, at=len(steps), steps=new) if new else None
         if own:
             how, part = "of", Part(line, head + [None] + tail)
@@ -499,7 +678,7 @@ def read(line, at, routines, names, virtual, i=0, j=0, name="", sure="", own=Fal
             or remove(name, steps, part, how, virtual) or insert(name, steps, part, names, how, sure, virtual))
 
 
-def quick(said, routines, raw="", recent=""):
+def quick(said, routines, raw="", recent="", again=3):
     """said: habits.key() of his words, raw: his words. routines: {name: [step, ...]}."""
     said = " ".join(x.strip("'") for x in said.split() if x.strip("'"))        # "add 'open OBS' to ..."
     if not routines or not 2 <= len(said.split()) <= LONG:
@@ -507,6 +686,13 @@ def quick(said, routines, raw="", recent=""):
     line = Line(said, raw or said)
     a = len(said[:m.end()].split()) if (m := LEAD.match(said)) else 0
     b = len(TAIL.sub("", said).split())
+    if again and (new := smooth(line)):
+        return quick(" ".join(words.clean(new)), routines, new, recent, again - 1)
+    if GONE.search(" ".join(line.words[a:b])):
+        return None
+    if cut := slip(line, a, b):                 # never as it stands: a part of it is taken back
+        new = again and mended(line, a, *cut, b, routines, recent)
+        return quick(" ".join(words.clean(new)), routines, new, recent, again - 1) if new else None
     at, names = list(range(a, b)), {name_key(x) for x in routines}
     here = line.words[a:b]
     found = mentions(here, routines, recent)

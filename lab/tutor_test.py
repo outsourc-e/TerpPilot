@@ -142,6 +142,23 @@ x, heard = whole(("New routine", None), ("Start focus", DONE), ("Save it as focu
 x.ask("That is taken."); ok("habits.py would not have the name: the steps stay", x.state == "asks" and x.steps() == ["Start focus"] and said(x, "quiet hour") == dict(act="done", name="quiet hour"))
 x = on("open OBS"); ok("'ignore that' twice takes one off, 'the last step' the next", x.undo(False) == "open OBS" and x.undo(False) == "" and on("a b", "c d").undo() == "c d")
 
+print("-- also said like this")
+for raw, name in {"Okay, let's create a new routine called Work Day, I'll tell you the steps": "Work Day", "Teach you a new routine please, call it focus time": "focus time", "New routine, I'll give you the steps one by one": ""}.items():
+    ok(raw, begins(raw) == dict(name=name), begins(raw))
+for act, all_ in {"done": ["we're done here, thanks", "That's everything, you can save it", "done, save it", "that's it, now save the routine"], "drop": ["never mind, forget the whole thing", "no, cancel the lesson"], "undo": ["not that one, remove that step", "no, not that, scratch that"], "told": ["what are the steps up to now"],
+                  "name": ["let's call this routine work day"], "only": ["only write the steps down, don't do them"]}.items():
+    for raw in all_:
+        got = said(on("open OBS", "open Discord"), raw); ok(f"{act}: {raw}", (got or {}).get("act") == act, got)
+for raw in ("call it a night", "call it off", "let's call it off", "let's call Sam", "save it", "not that one", "never mind that", "that's everything I need from the store", "write the steps down", "we're done here, close Word", "done, save it as a PDF", "that's all, call Sam"):
+    got = said(on("open OBS"), raw); ok(f"a request: {raw}", got is None, got)
+x = on(); x.add("Open the chat", dict(status="failed")); got = x.do(said(x, "only write the steps down, don't do them")); ok("'the steps' does not note the one that failed", not x.steps() and "each step" in got, got)
+x = on("open OBS"); x.add("message Sam", dict(status="ask")); had = x.why; got = x.add("Sam Lee", DONE); ok("the answer to a question is no step", had == "" and not got and "answer" in x.why and x.steps() == ["open OBS"] and x.add("Sam Lee", DONE), (had, x.why, x.steps()))
+x = on("open OBS"); x.add("message Sam", dict(status="ask")); ok("but a whole step after a question is one", x.add("open the chat with Sam Lee", DONE), x.why)
+x = on("open OBS"); ok("'stop' is no step", not x.add("stop", DONE) and not x.why and x.add("stop the recording", DONE), x.steps())
+x = on("open OBS", name="one"); got = x.begin("two"); ok("a second lesson does not wipe the first", (x.name, x.steps()) == ("one", ["open OBS"]) and "still noting one, with 1 step." in got, got)
+x = on(name="one"); x.begin("two"); ok("one with nothing in it gives way", x.name == "two" and not x.steps())
+ok("asking what is left on a timer is no step", not on().add("how long is left on the timer", dict(status="done", steps=[dict(do="habit", act="timers", what="")])))
+
 print("-- time")
 x = Lesson(); x.begin("x ray", now=1000); ok("14 minutes later it still goes on", x.add("open OBS", DONE, now=1000 + 14 * 60) and x.open(now=1000 + 28 * 60))
 ok("15 minutes without a step end it", not x.open(now=1000 + 30 * 60) and not x.steps() and not x.add("open Discord", DONE, now=1000 + 30 * 60) and x.take("done", "Done", now=1000 + 30 * 60) is None)

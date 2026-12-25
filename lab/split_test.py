@@ -22,10 +22,10 @@ first open obs then start recording then open twitch and finally mute discord | 
 Can you open OBS, start the recording, open Twitch and mute Discord? | open OBS / start the recording / open Twitch / mute Discord
 1. Open Slack 2. Turn on dark mode 3. Close Steam | Open Slack / Turn on dark mode / Close Steam
 One, open Slack, two, turn on dark mode, three, close Steam | open Slack / turn on dark mode / close Steam
-Open the report and send it to Sam, then mute Discord and open Spotify | Open the report and send it to Sam / mute Discord / open Spotify
-open the report and send it to sam then mute discord then open spotify | open the report and send it to sam / mute discord / open spotify
-open youtube then search for lofi then mute discord then turn the volume down | open youtube then search for lofi / mute discord / turn the volume down
-Open Steam, then search for cozy, open world games, then close Discord, then mute Slack | Open Steam, then search for cozy, open world games / close Discord / mute Slack
+Open the report and send it to Sam, then mute Discord and open Spotify | Open the report / send it to Sam / mute Discord / open Spotify
+open the report and send it to sam then mute discord then open spotify | open the report / send it to sam / mute discord / open spotify
+open youtube then search for lofi then mute discord then turn the volume down | open youtube / search for lofi / mute discord / turn the volume down
+Open Steam, then search for cozy, open world games, then close Discord, then mute Slack | Open Steam / search for cozy, open world games / close Discord / mute Slack
 open discord next open steam next open obs | open discord / open steam / open obs
 Open Slack. Close Steam. Turn the volume to 30. Thanks! | Open Slack / Close Steam / Turn the volume to 30
 Open notepad, then open Paint, then text mom I'm late | Open notepad / open Paint / text mom I'm late
@@ -33,25 +33,25 @@ Do three things: open Slack, close Steam and turn the lights off | open Slack / 
 open disney plus then mute discord then close steam | open disney plus / mute discord / close steam
 First open Discord, Slack and Teams, then close Steam, and then turn on dark mode | open Discord, Slack and Teams / close Steam / turn on dark mode
 Hey Terp, please open Chrome, then close Slack, then set the volume to 40 please | open Chrome / close Slack / set the volume to 40
-Take a screenshot, then open Paint and paste it there, then mute Discord, then open Spotify | Take a screenshot, then open Paint and paste it there / mute Discord / open Spotify
-Open Gmail and tell me what it says, then open Slack, then mute Discord | Open Gmail and tell me what it says / open Slack / mute Discord
+Take a screenshot, then open Paint and paste it there, then mute Discord, then open Spotify | Take a screenshot / open Paint / paste it there / mute Discord / open Spotify
+Open Gmail and tell me what it says, then open Slack, then mute Discord | Open Gmail / tell me what it says / open Slack / mute Discord
 Open Notepad and type "first we go, then we stop", then open Discord, then mute Slack | Open Notepad and type "first we go, then we stop" / open Discord / mute Slack
-Open Spotify, play some jazz, then open Word, and then turn on do not disturb | Open Spotify, play some jazz / open Word / turn on do not disturb
-Open Spotify, play some jazz, then open Word, and then turn off the lights | Open Spotify, play some jazz / open Word / turn off the lights
+Open Spotify, play some jazz, then open Word, and then turn on do not disturb | Open Spotify / play some jazz / open Word / turn on do not disturb
+Open Spotify, play some jazz, then open Word, and then turn off the lights | Open Spotify / play some jazz / open Word / turn off the lights
 search for salt and pepper on amazon then open discord then close steam | search for salt and pepper on amazon / open discord / close steam
 search youtube for drag and drop tutorials, then open Figma, then mute Teams | search youtube for drag and drop tutorials / open Figma / mute Teams
 Open Google Docs, Google Drive and Notion, then close Discord, then turn the volume down | Open Google Docs, Google Drive and Notion / close Discord / turn the volume down
 um first open obs, uh, then start recording, then, um, open twitch | open obs / start recording / open twitch
 I want you to do three things. Open Chrome, close Steam, and mute Discord. | Open Chrome / close Steam / mute Discord
 okay so open the budget spreadsheet then open the invoice folder then close outlook | open the budget spreadsheet / open the invoice folder / close outlook
-Open Slack, then go to the general channel, then mute Discord, then close Steam | Open Slack, then go to the general channel / mute Discord / close Steam
+Open Slack, then go to the general channel, then mute Discord, then close Steam | Open Slack / go to the general channel / mute Discord / close Steam
 Open Chrome, go to github.com, mute Discord and turn off the lights | Open Chrome / go to github.com / mute Discord / turn off the lights
 open chrome and go to youtube then close discord and finally launch obs | open chrome / go to youtube / close discord / launch obs
 Close everything, then open Visual Studio, and after that open Spotify | Close everything / open Visual Studio / open Spotify
 Turn down the brightness, turn on night light, mute the speakers, and open Netflix | Turn down the brightness / turn on night light / mute the speakers / open Netflix
 Open Discord first, then open Steam, then launch Rocket League | Open Discord / open Steam / launch Rocket League
 Open OBS; start streaming; mute Slack; close Outlook | Open OBS / start streaming / mute Slack / close Outlook
-Create a folder called Taxes, then move the invoice to the folder, then open Slack, then mute Discord | Create a folder called Taxes, then move the invoice to the folder / open Slack / mute Discord
+Create a folder called Taxes, then move the invoice to the folder, then open Slack, then mute Discord | Create a folder called Taxes / move the invoice to the folder / open Slack / mute Discord
 Set the volume to 30. Close Steam. Open Outlook. | Set the volume to 30 / Close Steam / Open Outlook
 Pause the music, open Zoom, mute Discord, and turn off the lights | Pause the music / open Zoom / mute Discord / turn off the lights
 Open Zoom, then wait ten seconds, then open OBS, then start the recording | Open Zoom / wait ten seconds / open OBS / start the recording
@@ -61,8 +61,8 @@ Empty the recycle bin, then lock the taskbar, then restart Explorer | Empty the 
 Launch Steam, then launch Discord, then launch OBS, then mute Slack, then close Chrome, then turn the volume up | Launch Steam / launch Discord / launch OBS / mute Slack / close Chrome / turn the volume up
 could you please open word and then open excel and then open powerpoint | open word / open excel / open powerpoint
 Send the invoice to Anna, then open Slack, then close Outlook | Send the invoice to Anna / open Slack / close Outlook
-Mute Discord, open Steam, then open Notepad and type hello and press enter | Mute Discord / open Steam / open Notepad and type hello and press enter
-Open Word, make a new document, then open Spotify, then mute Slack | Open Word, make a new document / open Spotify / mute Slack
+Mute Discord, open Steam, then open Notepad and type hello and press enter | Mute Discord / open Steam / open Notepad and type hello / press enter
+Open Word, make a new document, then open Spotify, then mute Slack | Open Word / make a new document / open Spotify / mute Slack
 Open Twitch, then turn on the lights, then start the stream, and lastly close Discord | Open Twitch / turn on the lights / start the stream / close Discord
 Launch Blender, launch Photoshop, launch Figma | Launch Blender / launch Photoshop / launch Figma
 Open Reddit, and also open Hacker News, and also open GitHub | Open Reddit / open Hacker News / open GitHub
@@ -70,13 +70,13 @@ First of all open Teams. Second, mute Slack. Third, open the budget spreadsheet.
 Open Teams. Then mute Slack. After that, close Steam. Finally, turn the volume to 50. | Open Teams / mute Slack / close Steam / turn the volume to 50
 minimize chrome then maximize word then open the budget folder | minimize chrome / maximize word / open the budget folder
 Open Steam, then find the invoice in my downloads, then mute Discord | Open Steam / find the invoice in my downloads / mute Discord
-Find the invoice in my downloads and email it to Anna, then open Slack, then close Steam | Find the invoice in my downloads and email it to Anna / open Slack / close Steam
+Find the invoice in my downloads and email it to Anna, then open Slack, then close Steam | Find the invoice in my downloads / email it to Anna / open Slack / close Steam
 Play lofi on YouTube, then open Word, then mute Discord | Play lofi on YouTube / open Word / mute Discord
 Open Slack, please, then close Steam, please, then open OBS, please. | Open Slack / close Steam / open OBS
-Hey, open Discord, then mute it, then open Steam, then open OBS | open Discord, then mute it / open Steam / open OBS
+Hey, open Discord, then mute it, then open Steam, then open OBS | open Discord / mute it / open Steam / open OBS
 Turn the volume up, turn the brightness down, open Netflix, thank you | Turn the volume up / turn the brightness down / open Netflix
 google best pizza in berlin then open spotify then close steam | google best pizza in berlin / open spotify / close steam
-Open Excel, open the budget, then make the title bold, then open Slack, then mute Teams | Open Excel / open the budget, then make the title bold / open Slack / mute Teams
+Open Excel, open the budget, then make the title bold, then open Slack, then mute Teams | Open Excel / open the budget / make the title bold / open Slack / mute Teams
 Let's open OBS, then open Twitch, then mute Discord | open OBS / open Twitch / mute Discord
 Turn on the lights and open Spotify and mute Discord and close Steam | Turn on the lights / open Spotify / mute Discord / close Steam
 Close Chrome, Steam and Discord, then open Word, then turn on focus mode | Close Chrome, Steam and Discord / open Word / turn on focus mode
@@ -84,16 +84,38 @@ Open “Rise and Shine”, then open Steam, then mute Discord | Open “Rise and
 open whatsapp then open telegram then open signal then mute teams | open whatsapp / open telegram / open signal / mute teams
 Open Figma, close Notion, quit Photoshop, then restart Chrome | Open Figma / close Notion / quit Photoshop / restart Chrome
 Record the screen, open Paint, close Outlook, then mute Teams | Record the screen / open Paint / close Outlook / mute Teams
-Open Chrome, then open a new tab, then go to reddit.com, then mute Discord, then open Steam | Open Chrome, then open a new tab / go to reddit.com / mute Discord / open Steam
+Open Chrome, then open a new tab, then go to reddit.com, then mute Discord, then open Steam | Open Chrome / open a new tab / go to reddit.com / mute Discord / open Steam
 Mute my microphone, turn my camera off, then open Zoom | Mute my microphone / turn my camera off / open Zoom
 Turn the volume up, open Discord, turn it down, mute Slack, open Steam | Turn the volume up, open Discord, turn it down / mute Slack / open Steam
-Zip the photos folder, send it to Anna, open Slack, mute Discord | Zip the photos folder, send it to Anna / open Slack / mute Discord
+Zip the photos folder, send it to Anna, open Slack, mute Discord | Zip the photos folder / send it to Anna / open Slack / mute Discord
 Take a screenshot, open Discord, send it to Sam, mute Slack, open Steam | Take a screenshot, open Discord, send it to Sam / mute Slack / open Steam
 Open Photos, Play Store, and Maps, then mute Discord, then close Steam | Open Photos, Play Store, and Maps / mute Discord / close Steam
-Open Discord. Join the gaming channel. Mute my mic. Open Steam. Launch Rust. | Open Discord. Join the gaming channel / Mute my mic / Open Steam / Launch Rust
-Open Word, open the letter, print it, close Word, open Slack | Open Word / open the letter, print it / close Word / open Slack
+Open Discord. Join the gaming channel. Mute my mic. Open Steam. Launch Rust. | Open Discord / Join the gaming channel / Mute my mic / Open Steam / Launch Rust
+Open Word, open the letter, print it, close Word, open Slack | Open Word / open the letter / print it / close Word / open Slack
 Open Slack, then close Steam, then open Word on the left and Excel on the right | Open Slack / close Steam / open Word on the left and Excel on the right
 Close Chrome, open Slack, close Steam, thanks for the help | Close Chrome / open Slack / close Steam
+Open Word, make a new document, and then type my address at the top | Open Word / make a new document / type my address at the top
+Copy the address, then open Notepad, then paste it, then close Chrome, then open Steam | Copy the address / open Notepad / paste it / close Chrome / open Steam
+Open the report, make the title bold, then send it to Sam | Open the report / make the title bold / send it to Sam
+Close this tab, then open Steam, then mute Discord | Close this tab / open Steam / mute Discord
+Go to the settings, click privacy, then turn off the camera switch, then save | Go to the settings / click privacy / turn off the camera switch / save
+open obs start the recording open twitch mute discord | open obs / start the recording / open twitch / mute discord
+open steam mute discord and then turn the volume up | open steam / mute discord / turn the volume up
+first mute slack second open zoom third start recording | mute slack / open zoom / start recording
+open the second window then open slack then close steam | open the second window / open slack / close steam
+press control and enter then open slack then close steam | press control and enter / open slack / close steam
+open the drag and drop editor then open slack then close steam | open the drag and drop editor / open slack / close steam
+Open the report, open Outlook, attach it, then mute Slack, then open Steam | Open the report, open Outlook, attach it / mute Slack / open Steam
+Find my photos, select all the pictures, copy them to my desktop | Find my photos / select all the pictures / copy them to my desktop
+Open Amazon, search for a desk, sort it by price, click the first one | Open Amazon / search for a desk / sort it by price / click the first one
+Open YouTube, search for lofi, click the first video, make it full screen and turn it up | Open YouTube / search for lofi / click the first video / make it full screen / turn it up
+Open Excel, open Word, put them side by side | Open Excel / open Word / put them side by side
+Turn off bluetooth, wait five seconds, turn it back on | Turn off bluetooth / wait five seconds / turn it back on
+Start by closing Steam, then open Zoom, then mute my mic | close Steam / open Zoom / mute my mic
+Copy this, open Notepad, paste it, and save it as ideas | Copy this / open Notepad / paste it / save it as ideas
+Close Steam, then empty the recycle bin, then restart the PC | Close Steam / empty the recycle bin / restart the PC
+Open maps, look up the way to the station, then send it to Anna | Open maps / look up the way to the station / send it to Anna
+Open Gmail, find the invoice, delete it, open Slack, close Steam | Open Gmail / find the invoice, delete it / open Slack / close Steam
 """
 # Each of these has to give []: a wrong cut does half a sentence.
 WHOLE = """
@@ -103,19 +125,15 @@ Open Discord
 Open OBS and start recording
 Open the report and send it to Sam
 Copy that, then paste it there
-Copy the address, then open Notepad, then paste it, then close Chrome, then open Steam
-Open the report, make the title bold, then send it to Sam
 Search for salt and pepper and vinegar and oil and bread
 Open Discord, Slack, Teams, Zoom and Steam
 Open Discord then Slack then Teams then Zoom
 Open Notepad and type hello and press enter
 Create a document, then open Discord, then rename the document
 Close it, then open Steam, then open Discord
-Close this tab, then open Steam, then mute Discord
 Open the report, mute Discord, open Slack, and send it to Sam
 Open the report, then open the invoice, then open Slack, then send them to Sam
 Open Discord, then open Discord, then open Discord
-Go to the settings, click privacy, then turn off the camera switch, then save
 # dictation
 Write: first we go, then open the door, then close the window
 Type first open the door then close the window then turn off the lights
@@ -220,6 +238,139 @@ Play music, open Discord, start recording but mute Slack
 Open Steam then Discord then open OBS then mute Slack then close Word
 Send an email to Anna that the invoice is late, then open Slack, then mute Discord
 Open Chrome, search for how to cook rice, then open Spotify, then mute Discord
+# more dictation
+Dictate open the window, then close the curtains, then call the landlord
+Type open Slack, close Steam, mute Discord
+Write down open the shop, then count the money, then close the shop
+Reply open the attachment first, then read the summary, then call me
+Post open the stream, then mute the chat, then start the giveaway
+Tweet open source is great, then close the tab, then go outside
+Text Sam open the garage, turn off the lights, then lock the gate
+Email Anna open the file, check the numbers, then send it back
+Message the team mute your mics, then open the deck, then start the call
+Tell mom to open the mail, then print the form, then sign it
+Say to Sam open the door, close the window, turn off the heating
+Note open the savings account, close the old card, then pay the rent
+Write a prompt that says open the file, then run the tests, then close it
+Open notepad type open the door then close the window then mute the phone
+Open Notepad and write open the door, then close the window, then lock the car
+Open Discord, message Sam open the door, then close the window, then mute the call
+Draft a letter, open with a joke, then close with thanks, then sign it
+Comment open the pull request, then run the tests, then close the issue
+Answer him open the app, then click play, then turn up the volume
+Create a note open the bank, close the account, call the lawyer
+Put open Slack, close Steam and mute Discord on my list
+Translate this: open the box, take the cable, close the box
+Type dear Anna, open the invoice, then pay it, then send me the receipt
+Make a reminder open the shutters, then turn off the heating, then lock the door
+Ask Sam to open the ticket, then assign it to me, then close the old one
+# more recipes and things done by hand
+Open the oven, take the cake out, then close the oven
+Turn on the oven, put the pan in, then set the timer
+Open the can, add the milk, then mix the eggs
+Cut the onions, add the garlic, then turn down the heat
+Fill the pot, add the salt, then turn on the stove
+Take the dough, cut it in half, then put it in the fridge
+Close the lid, wait ten minutes, then open the lid
+Clear the table, make the bed, then take a shower with the lights off when done
+Open the hood, check the oil, then start the engine
+Remove the wheel, turn the screws, then install the new tire
+Close your eyes, take a deep breath, then open your eyes
+Put the kettle on, open the milk, then take a cup
+Open the curtains, make the bed, then turn off the lights
+Add the flour, add the sugar, then add the butter
+Take the trash out, close the gate, then lock the car
+Raise your arms, lower your arms, then take a breath
+Open the envelope, read the letter, then close the envelope
+Turn the valve, open the faucet, then fill the bucket
+Put on your shoes, take your coat, then close the door
+Take two eggs, add a cup of milk, then set the bowl aside
+# more stories
+Then she opened the door, closed the window and turned off the lights
+So he goes open the door, then close the window, then turn off the lights
+The knight says open the gate, then close the gate, then start the fight
+We open the shop, then turn on the lights, then start the music
+They open the box, then take the ring, then close the box
+My boss told me to open the report, then close the ticket, then send it
+Open the treasure, take the gold, then run
+Close the castle, wake the dragon, then start the war
+In the movie they open the door, then turn off the lights, then start the car
+I always open Slack, then open Outlook, then start the music
+Sam said open Discord, then mute the chat, then start the stream
+Usually I open Chrome, then open Gmail, then close Slack
+You have to open OBS, then start the recording, then open Twitch
+It opens OBS, then starts the recording, then opens Twitch
+There's a button, open it, then click save, then close it
+# more questions
+Why open OBS, then start recording, then open Twitch?
+What if I open OBS, then start recording, then open Twitch
+Is it better to open OBS, then start recording, then open Twitch
+Which one do I open first, then close, then mute
+Do I open OBS, then start recording, then open Twitch
+Have you opened Slack, closed Steam and muted Discord
+Would it help to open Slack, then close Steam, then mute Discord
+Explain how to open the case, then remove the fan, then close the case
+Look up how to open a safe, then close it, then lock it
+Who can open the door, close the window and turn off the lights
+Tell me what happens if I open OBS, then start recording, then open Twitch
+Find out whether to open Slack, then close Steam, then mute Discord
+What's the shortcut to open Slack, close Steam and mute Discord
+Can I open OBS and start recording and close Slack
+Restart the PC, then open Steam, then mute Discord
+Open Slack, then close Steam, then what?
+# more routines
+Create a routine that opens OBS, then starts recording, then mutes Discord
+My morning routine is open Slack, then open Outlook, then play the news
+New routine: open Slack, then open Outlook, then play the news
+Whenever I say good night, turn off the lights, close everything and lock the PC
+Learn this, open OBS, then open Twitch, then mute Discord
+Remember these steps, open OBS, then open Twitch, then mute Discord
+Good night means turn off the lights, then close Steam, then lock the PC
+Add a step to stream mode, open Slack, then close Steam, then mute Discord
+Change stream mode to open OBS, then open Twitch, then mute Discord
+Focus mode is close Slack, then mute Discord, then turn on do not disturb
+Open OBS, then open Twitch, then mute Discord, then save it as stream mode
+Open Slack, close Steam, mute Discord, and name it work time
+Let me teach you, open OBS, then open Twitch, then mute Discord
+Save this as a macro, open OBS, then open Twitch, then mute Discord
+Each time I start work open Slack, open Outlook and mute Discord
+# more schedules
+At noon open Slack, then close Steam, then mute Discord
+Open Slack, then close Steam, then mute Discord at midnight
+Tonight turn off the lights, close Steam and lock the PC
+Open Slack in five minutes, then close Steam, then mute Discord
+Every Friday open the report, then print it, then close Word
+Daily open Outlook, then open Slack, then read me the news
+On Monday open Slack, then open Outlook, then open Teams
+Open Slack around nine, then open Outlook, then open Teams
+After lunch open Slack, then open Outlook, then open Teams
+Open Slack, close Steam, then two hours later mute Discord
+Next week open the report, then send it to Sam, then close Outlook
+Before the meeting open Zoom, then mute Discord, then close Steam
+Until six mute Discord, then open Steam, then open Spotify
+Open Slack, then close Steam, then shut down the PC by 10 pm
+In an hour close Steam, then open Word, then mute Discord
+# without a word between them, and not clear where
+Open the report send it to Sam then mute Discord then open Steam then close Word
+Play some jazz mute Discord then open Steam then open OBS then close Word
+Open Notepad type hello then open Discord then mute Slack then close Steam
+Search for lofi open Discord then open Steam then mute Slack then close Word
+# what "it" is has gone
+Open the report, mute Discord, then send it to Sam
+Open the report, close Word, then print it
+Close Steam, then send them to Sam, then open Slack
+Mute it, then open Steam, then open Discord
+Open Slack, open Steam, close both
+Press control and enter, then save
+Play Shake It Off, Enter Sandman and Turn the Page
+Play Take On Me and Save It for Later and Run the World
+Look up drag and drop, copy and paste, and find and replace
+Open the store, buy milk, buy bread, close the store
+Take a break, open the window, make some coffee
+Stop, open Slack, close Steam, mute Discord
+Select all the files, open Slack, delete them, open Steam
+Open Chrome, close Discord, delete it
+Delete the old files, empty the recycle bin and shut down the PC at ten
 """
 
 for line in CUT.strip().splitlines():
@@ -232,7 +383,7 @@ for line in CUT.strip().splitlines():
         there &= at >= 0
         at += len(one)
     if not there:
-        ok("his own words: " + said, "uh" in said or "um" in said.split(), got)
+        ok("his own words: " + said, said.startswith("Start by") or "uh" in said or "um" in said.split(), got)
 for line in WHOLE.strip().splitlines():
     if line[0] != "#":
         got = split.steps(line)

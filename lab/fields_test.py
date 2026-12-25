@@ -57,6 +57,10 @@ YES = [
     ("trip", TRIP, "trip to Rome", dict(city="Rome")),
     ("trip", TRIP, "trip for three", dict(nights="three")),
     ("new playlist", PLAY, "new playlist for Sam called Road Trip to Hell", dict(friend="Sam", title="Road Trip to Hell")),
+    ("trip", TRIP, "trip to Rome for three nights", dict(city="Rome", nights="three")),
+    ("quick note", ["open the chat with {who}", "type {text}"], "quick note to Sam saying call me when you're up please", dict(who="Sam", text="call me when you're up please")),
+    ("plan trip", ["go to {place} on the map", "tell me how long it takes from {start}"], "plan trip to New York from Boston", dict(place="New York", start="Boston")),
+    ("make invoice", ["open the invoice for {who}", "type {amount}"], "make invoice for Sam over 200 dollars", dict(who="Sam", amount="200 dollars")),
     ("new playlist", PLAY, "new playlist called Road Trip", dict(title="Road Trip")),
     ("new meeting", MEET, "new meeting with Sam on Friday about the budget", dict(who="Sam", day="Friday", topic="the budget")),
     ("new meeting", MEET, "new meeting to Sam on Friday", dict(who="Sam", day="Friday")),
@@ -106,6 +110,17 @@ NO = [
     ("two", ["fly from {a} to {b}", "drive to {c}"], "two to Rome", "b or c"),
     ("two", ODD, "two for salt", "tool or thing"),
     ("trip", TRIP, "trip to Rome to Paris", ""),
+    ("trip", TRIP, "trip to New York from Boston for three", "no blank for where from"),
+    ("trip", TRIP, "trip to Rome for Sam", "Sam is no number"),
+    ("make invoice", ["open the invoice for {who}", "type {total}"], "make invoice for Sam over the summer", ""),
+    ("send update", UPDATE, "send update for Friday about lunch", "nobody is called Friday"),
+    ("send update", UPDATE, "send update to Sam no sorry about lunch", "he corrects himself"),
+    ("share file", ["open {file}", "send it to {who}"], "share file to Sam with Priya", "Priya is no file"),
+    ("play request", ["play {song} by {artist}"], "play request Yellow by Coldplay and Halo by Beyonce", "two songs"),
+    ("play request", ["play {song} by {artist}"], "play request from Sam by mail", ""),
+    ("quick note", ["open the chat with {who}", "type {text}"], "quick note to Sam saying hi. Open Discord.", "two requests"),
+    ("book meeting", ["invite {who}", "write about {topic}", "set it to {time}"], "book meeting with Sam about plans for tomorrow at nine", "plans for tomorrow?"),
+    ("check mail", ["show mail from {who}", "look for {topic}"], "check mail to Sam about lunch", "from, not to"),
     ("note", ["write about {topic}", "file it for {project}"], "note for Apollo about fuel", "Apollo about fuel can be one thing"),
     ("order", ["find {dish}", "send it to {address}"], "order on Discord", "no sign that it is the dish"),
     ("research mode", IT, "research mode", ""),
@@ -118,10 +133,83 @@ for name, steps, text, want in YES:
 for name, steps, text, why in NO:
     got = heard(key(text), name, steps, text)
     ok("not: " + text[:52], got is None, got or why)
+# Fifteen more routines, ten sentences each. None: the model decides.
+MANY = [
+    ("book table", ["open the page of {place}", "reserve a table for {guests} guests", "set the time to {time}"], [
+        ("book table at Luigi's for four at eight", dict(place="Luigi's", guests="four", time="eight")),
+        ("Book table for 4 guests at Luigi's at 8:30 pm", dict(place="Luigi's", guests="4", time="8:30 pm")),
+        ("could you book table at half past seven at the Golden Lion for two please", dict(place="the Golden Lion", guests="two", time="half past seven")),
+        ("book table at Nobu for six tomorrow at nine", dict(place="Nobu", guests="six", time="tomorrow at nine")),
+        ("book table at Nobu for Sam at nine", None), ("book table at Nobu or Luigi's for two at nine", None), ("book table tennis for two at nine", None),
+        ("book table at Nobu for two at nine and message Sam", None), ("book table at nine", dict(time="nine")), ("book table at it for two at nine", None)]),
+    ("translate this", ["translate {text} into {language}"], [
+        ("translate this good morning into French", dict(text="good morning", language="French")), ("um translate this where is the station into Italian", dict(text="where is the station", language="Italian")),
+        ("translate this see you at the bar into Spanish please", dict(text="see you at the bar", language="Spanish")), ("translate this into French", dict(language="French")),
+        ("translate this", None), ("translate this page", None), ("translate this it into French", None), ("translate this is broken into French", None),
+        ("translate this letter from Sam into German", dict(text="letter from Sam", language="German")), ("translate this I went into town into Dutch", None)]),
+    ("log expense", ["open the sheet", "add {amount} for {thing}", "set the day to {date}"], [
+        ("log expense of 20 dollars for lunch on Friday", dict(amount="20 dollars", thing="lunch", date="Friday")), ("log expense of $1,200.50 for the new laptop on the 5th of May", dict(amount="$1,200.50", thing="the new laptop", date="the 5th of May")),
+        ("log expense for lunch over 20 euros on Monday", None), ("log expense for lunch on March 3rd of twelve pounds", dict(amount="twelve pounds", thing="lunch", date="March 3rd")),
+        ("log expense for two hundred and fifty dollars for shoes on May 5", None), ("log expense for lunch", dict(thing="lunch")), ("log expense of lunch on Friday", None),
+        ("log expense of 20 dollars for lunch at nine", None), ("log expense over 5 people for lunch on Friday", None), ("log expense report on Friday", None)]),
+    ("find mail", ["open my mail", "search for mail from {sender} about {subject}"], [
+        ("find mail from Sam about the lease", dict(sender="Sam", subject="the lease")), ("Find mail from Dr. Miller about blood tests", dict(sender="Dr. Miller", subject="blood tests")),
+        ("find mail about the lease", dict(subject="the lease")), ("find mail about the letter from Sam", None), ("find mail from Sam to Priya about lunch", None), ("find mail from him about lunch", None),
+        ("find mail to Sam about lunch", None), ("please find mail from my landlord about the rent", dict(sender="my landlord", subject="the rent")), ("find mailbox from Sam about lunch", None), ("find mail from Sam", dict(sender="Sam"))]),
+    ("set reminder", ["open the clock", "remind me about {topic} at {time}"], [
+        ("set reminder about the laundry at six", dict(topic="the laundry", time="six")), ("set reminder at 6:15 about the laundry", dict(topic="the laundry", time="6:15")), ("set reminder at quarter to ten about the call with Sam", dict(topic="the call with Sam", time="quarter to ten")),
+        ("set reminder for noon about lunch", dict(topic="lunch", time="noon")), ("set reminder about lunch tomorrow at noon", dict(topic="lunch", time="tomorrow at noon")), ("set reminder about the party on Friday at nine", dict(topic="the party", time="Friday at nine")),
+        ("set reminder about Black Friday at nine", None), ("set reminder about nine", None), ("set reminder about lunch at the office", None), ("set reminder about lunch in ten minutes", None)]),
+    ("new song", ["open the editor", "make a project named {title}", "set the tempo to {tempo}"], [
+        ("new song named Night Drive", dict(title="Night Drive")), ("new song called Night Drive", dict(title="Night Drive")), ("new song named Friday to 120", None), ("new song to 120", dict(tempo="120")), ("new song to 120 named Night Drive", None),
+        ("new song by Coldplay", None), ("new song", None), ("new song named", None), ("new song is out", None), ("play a new song named Night Drive", None)]),
+    ("read book", ["open {title} by {author}", "set the font to {size}"], [
+        ("read book called Dune by Frank Herbert to 14", None), ("read book by Frank Herbert", dict(author="Frank Herbert")), ("read book called Stand by Me by Stephen King to 14", None),
+        ("read book called Emma by Jane Austen", None), ("read book Emma by Jane Austen", None), ("read book by him", None), ("read book by someone called Emma", None), ("read book by the sea at nine", None),
+        ("read book by Jane Austen called Emma", dict(title="Emma", author="Jane Austen")), ("read books by Jane Austen", None)]),
+    ("queue track", ["play {track} by {artist} on {device}"], [
+        ("queue track Halo by Beyonce on the kitchen speaker", dict(track="Halo", artist="Beyonce", device="the kitchen speaker")), ("queue track Stand by Me by Ben E King on my phone", dict(track="Stand by Me", artist="Ben E King", device="my phone")),
+        ("Queue track Yesterday by The Beatles on the TV", dict(track="Yesterday", artist="The Beatles", device="the TV")), ("queue track On My Way by Alan Walker on my phone", None), ("queue track something by Beyonce on my phone", None),
+        ("queue track Halo on my phone", dict(track="Halo", device="my phone")), ("queue track Halo by Beyonce", dict(track="Halo", artist="Beyonce")), ("queue track Halo", None), ("queue track is broken by Sam on my phone", None), ("queue track Halo by Beyonce from the album on my phone", None)]),
+    ("send file", ["open {file}", "send it to {who}", "say {text}"], [
+        ("send file budget to Sam saying here you go", dict(file="budget", who="Sam", text="here you go")), ("send file budget to Sam saying are you okay with this?", dict(file="budget", who="Sam", text="are you okay with this?")),
+        ("send file budget to Sam saying no thanks", dict(file="budget", who="Sam", text="no thanks")), ("send file budget to Sam saying see you tomorrow at nine", dict(file="budget", who="Sam", text="see you tomorrow at nine")),
+        ("send file budget saying hi to Sam", None), ("send file budget for Q3 to Sam saying hi", None), ("send file budget to Sam sorry to Alex saying hi", None), ("send file budget to Sam from accounting saying hi", None),
+        ("send file budget to Sam or Priya saying hi", None), ("send file notes from Monday to Sam saying hi", dict(file="notes from Monday", who="Sam", text="hi"))]),
+    ("find train", ["open the railway page", "search from {start} to {city}", "leave at {when}"], [
+        ("find train from Berlin to New York at nine", dict(start="Berlin", city="New York", when="nine")), ("find train to Hamburg from Berlin tomorrow", dict(start="Berlin", city="Hamburg", when="tomorrow")), ("find train to Hamburg from Berlin next Friday at 7:45", dict(start="Berlin", city="Hamburg", when="next Friday at 7:45")),
+        ("find train on Sunday morning from home to the airport", dict(start="home", city="the airport", when="Sunday morning")), ("find train to Hamburg via Hanover from Berlin at nine", None), ("find train from Berlin to Hamburg for Sam at nine", None),
+        ("find train from Berlin to Hamburg to Kiel", None), ("find train to Hamburg", dict(city="Hamburg")), ("find train station from Berlin to Hamburg", None), ("find train from Berlin to Hamburg when Sam is ready", None)]),
+    ("pay bill", ["open the bank", "send {amount} to {who}", "write {reason}"], [
+        ("pay bill of 50 euros to Sam about the rent", dict(amount="50 euros", who="Sam", reason="the rent")), ("pay bill to Sam over two hundred and fifty dollars about the rent", dict(amount="two hundred and fifty dollars", who="Sam", reason="the rent")),
+        ("pay bill for 50 euros for Sam about the rent", dict(amount="50 euros", who="Sam", reason="the rent")), ("pay bill to 50 euros about the rent", None), ("pay bill of Sam to Priya about the rent", None), ("pay bill to Sam over the rent", None),
+        ("pay bill to Sam over 50 or 60 euros about the rent", None), ("pay bill now to Sam over 50 euros about the rent", None), ("don't pay bill to Sam over 50 euros about the rent", None), ("pay bill to Sam from Priya over 50 euros about the rent", None)]),
+    ("book room", ["open the hotel page", "search for a room in {city}", "stay for {nights} nights", "start on {date}"], [
+        ("book room in Rome for three nights on Friday", dict(city="Rome", nights="three", date="Friday")), ("book room in Rome for 1 night on June 3", dict(city="Rome", nights="1", date="June 3")), ("book room for two in Rome on Monday", dict(city="Rome", nights="two", date="Monday")),
+        ("book room in Rome for Sam on Friday", None), ("book room in Rome for three people on Friday", None), ("book room in Rome from Friday for three nights", None), ("book room on Friday at nine in Rome for two nights", dict(city="Rome", nights="two", date="Friday at nine")), ("book room in Rome", dict(city="Rome")),
+        ("book room service in Rome for two nights on Friday", None), ("book room in that for two nights on Friday", None)]),
+    ("call client", ["ring {client}", "open the notes on {subject}"], [
+        ("call client to Acme about the bill", dict(client="Acme", subject="the bill")), ("call client for Acme on the merger", dict(client="Acme", subject="the merger")), ("call client to Acme on Friday", None), ("call client to Acme about the bill on Friday", None),
+        ("call client Acme about the bill", None), ("call client at nine about the bill", None), ("call client to Acme at nine", None), ("call client about the bill", dict(subject="the bill")), ("call client to noon about the bill", None), ("call client back", None)]),
+    ("post photo", ["open Instagram", "upload {picture}", "write {caption}", "tag {person}"], [
+        ("post photo sunset with Sam saying what a night!", dict(picture="sunset", person="Sam", caption="what a night!")), ("post photo beach day to Priya saying miss you", dict(picture="beach day", person="Priya", caption="miss you")), ("post photo sunset for the win with Sam saying hi", None),
+        ("post photo of Sam", None), ("post photo again with Sam saying hi", None), ("post photo sunset with Sam saying it", None), ("post photo sunset saying hi", dict(picture="sunset", caption="hi")), ("post photo sunset", None),
+        ("post photo sunset with Sam saying hi and open Discord", None), ("post photo the red one with Sam saying hi", dict(picture="the red one", person="Sam", caption="hi"))]),
+    ("block time", ["put {title} in the calendar", "set the day to {day}", "set the time to {time}"], [
+        ("block time called Deep Work on Friday at nine", dict(title="Deep Work", day="Friday", time="nine")), ("block time on Friday at nine called Deep Work", dict(title="Deep Work", day="Friday", time="nine")), ("block time at 14:00 on Monday called Taxes", dict(title="Taxes", day="Monday", time="14:00")),
+        ("block time called Tonight on Friday at nine", None), ("block time tomorrow at nine called Taxes", dict(title="Taxes", day="tomorrow", time="nine")), ("block time on nine called Taxes", dict(title="Taxes", time="nine")), ("block time called Taxes on the roof at nine", None),
+        ("block time called Taxes every Friday at nine", None), ("block time on Friday at the office called Taxes", None), ("block time for Sam on Friday at nine", None)]),
+]
+for name, steps, lines in MANY:
+    for text, want in lines:
+        got = heard(key(text), name, steps, text)
+        ok(text[:58], got == want, f"{got}" + ("" if got == want else f"   wanted {want}"))
+
 ok("without the raw text: small letters", heard("send update to sam about lunch", "send update", UPDATE) == dict(who="sam", topic="lunch"))
 ok("a name was mended on the way", heard("send update to sam about obs", "send update", UPDATE, "Send update to Sam about O.B.S.") == dict(who="Sam", topic="obs"))
 
 ok("names, in order, once", names(["a {who} {Topic}", "{it} {who}", "{ } {} {1} {It}"]) == ["who", "topic", "it"], names(["a {who} {Topic}", "{it} {who}", "{ } {} {1} {It}"]))
+ok("hours of digits are quick to refuse", heard("send update to sam at " + "5 " * 50 + "about x", "send update", UPDATE + ["at {time}"]) is None)
 ok("filled", fill(UPDATE, dict(who="Sam", topic="the launch")) == ["message Sam", "say the launch is ready"])
 ok("in one go", fill(["{who} {topic}"], dict(who="{topic}", topic="{who} {topic} {")) == ["{topic} {who} {topic} {"])
 ok("signs of a regular expression", fill(["say {topic}"], dict(topic=r"\1 \g<0> $1")) == [r"say \1 \g<0> $1"])

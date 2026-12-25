@@ -1,7 +1,8 @@
 """Steps of a routine that are no request: "wait ten seconds", "wait until it says Ready", "if OBS is open, mute Discord, otherwise open OBS", "repeat three times: press refresh", "ask me if the mic is on", "run podcast setup", "say we are live".
 
     parse(step, names)       what the step is, or None for an ordinary request. In doubt it is one: the model decides then
-    flatten(steps, routines) the steps with other routines and repeats written out, so that a run is one plain list
+    tree(steps, routines)    [(step, what it is)] with other routines and repeats written out, and in an "if" both sides written out the same way: this is what a run needs
+    flatten(steps, routines) only the steps of that, one plain list
     holds(cue, text, programs)   is it so now, by the text of the window and the programs that run
 
 What stands in a window only decides whether something is so. It never says what is done: that is in the step, in his words.
@@ -20,7 +21,7 @@ MOST_WAIT, PATIENCE, TIMES, DEEP = 86400, 600, 20, 20       # the longest wait; 
 QUOTED = re.compile("\"([^\"]+)\"|\u201c([^\u201c\u201d]+)\u201d|\u201e([^\u201c\u201d\u201e]+)[\u201c\u201d]|\u00ab([^\u00ab\u00bb]+)\u00bb|(?<!\\w)'([^']+)'(?!\\w)")
 Q = "\x02\\d+\x03"                              # a quoted text while the sentence around it is read, so that nothing in it is taken for the sentence
 LEAD = re.compile(r"(?i)^(?:(?:and|then|now|next|please|okay|ok|also|just|first|finally|after that|can you|could you),? )+")
-SPAN = r"(?:for |about |around |another )*(?P<span>[\w.]+(?: [\w.]+){0,9})(?: more| longer)?"
+SPAN = r"(?:for |about |around |another |like |roughly |some )*(?P<span>[\w.]+(?: [\w.]+){0,9})(?: more| longer)?"
 LOOSE = {"a moment": 3, "a few seconds": 3, "a couple of seconds": 2, "a couple seconds": 2, "a few minutes": 180, "a couple of minutes": 120, "a couple minutes": 120, "half a minute": 30, "a bit": 5, "a little": 5, "a little bit": 5}
 WAIT = re.compile(rf"(?:wait|pause|hold on|give it) {SPAN}|(?:a |an )?(?P<front>[\w.]+(?: [\w.]+)?) (?P<unit>second|minute|hour) (?:wait|pause|break)")
 LIMIT = re.compile(r"(?i),? (?:but )?(?:for )?(?:at (?:the )?most|up to|(?:no|not) (?:longer|more) than|max(?:imum)?(?: of)?|(?:and |but )?(?:give up|stop waiting) after) (?=[\w. ]+$)")
@@ -49,15 +50,19 @@ MORE = re.compile(r"(?i)(?:start|stop|set|click|switch|go|wait|say|ask|read|chec
 AFTER = re.compile(r",? then,? |, |; ")
 BUILT = re.compile(r"(?i)(?:.*?(?:is|isn't|is not) (?:open|running|gone)|[^\x03]*\x03(?: (?:appears|disappears))?|.*? (?:appears|disappears)) ")
 ELSE = re.compile(r"(?i)(?:[,;.] (?:or )?(?:else|if not)|[,;.]? (?:and )?(?:otherwise|or else)|(?<!thing)(?<!one)(?<!body)(?<!what)(?<!who)(?<!where)(?<!how) else(?= \S+ \S)),? ")
+LAST = re.compile(r"(?i)(?!if |unless )(?P<then>.+?),? (?P<if>if|unless) (?P<so>.+)")
+DOES = re.compile(r"(?i)(?:press|click|hit|open|close|start|stop|quit|exit|restart|mute|unmute|pause|minimi[sz]e|maximi[sz]e|refresh|reload|launch)(?: on)? (?=\S)")
+LOOSELY = re.compile(r"(?i)\b(?:it|that|this|them|those|these|one|only|even|ask|what|as)\b")
 NOTHING = re.compile(r"(?i)(?:do nothing|nothing|(?:just )?(?:go on|carry on|continue|move on)|skip (?:it|this)|leave it)")
 COUNT = r"(?:(?P<n>[\w]+(?:[ -]\w+)?) times|(?P<word>once|twice|thrice))"
 REPEAT = [re.compile("(?i)" + x) for x in (rf"(?:(?:repeat|do|run)(?: (?:this|that|the following))? )?{COUNT}(?::| -) (?P<x>.+)", rf"(?:repeat|do)(?: (?:this|the following))? {COUNT}[:,]? (?P<x>.+)", rf"(?P<again>repeat) (?P<x>.+),? {COUNT}", rf"(?P<x>.+) {COUNT}")]
 GO_ON = r"(?:(?:go|going|carry|carrying|move|moving) on|continue|continuing|proceed|proceeding|the next (?:step|one)|you (?:go on|continue|do the rest))"
 ASK = re.compile(rf"(?:stop and |pause and |wait and )?(?:ask|check with) me(?: first| (?:first )?(?:before {GO_ON}|(?:if|whether) (?:you (?:should|can|may)|to) {GO_ON}|for (?:my )?(?:ok|okay|go ahead)|to confirm))?|(?:wait|pause|stop) (?:for (?:me|my (?:ok|okay|go|go ahead|signal|word))|(?:until|till) i (?:say (?:go|go on|so|okay|ok|continue)|tell you(?: to {GO_ON})?)|for me to (?:say (?:go|go on|so|okay|ok|continue)|{GO_ON}))|pause (?:the|this) routine")
-ASK_THIS = re.compile(rf"(?i)(?:(?:stop|pause|wait) and )?ask me(?:(?P<colon>:)? (?P<x>{Q})| ?: (?P<free>.+)| (?:if|whether) (?P<if>.+))")
+ASK_THIS = re.compile(rf"(?i)(?:(?:stop|pause|wait) and )?ask me(?: first(?= ?:| if | whether | \x02))?(?:(?P<colon>:)? (?P<x>{Q})| ?: (?P<free>.+)| (?:if|whether) (?P<if>.+))")
 TILL_I = re.compile(r"(?i)(?:wait|pause) (?:until|till) (?P<x>i(?:'m| am) (?:ready|done|finished|back|logged in|signed in|seated)|(?:i(?:'ve| have) (?:\w+ed|done|finished|put|set|made|chosen|got|read|found|written|sent)(?: (?!and |then |before )[\w']+){0,8}))")
 IS = re.compile(r"(?i)(?P<who>(?!and |or |then )[\w'{}]+(?: (?!and |or |then |if )[\w'{}]+){0,5}?) (?P<is>is|are|am|was|were|has|have|can|should|will|did) (?P<rest>.+)")
 
+TELL = re.compile(r"(?i)tell me (?:that )?(?=(?:we are|we're|(?:the|my|our) (?!(?:one|other|same|only|rest|best|most|first|last)\b)[\w{}]+ (?:is|are|has|have)) (?!(?:(?:called|named|in|at|from|by|for|of|about|to|worth|made|due|like)\b))\S)")          # "tell me the stream is ready", but not "tell me the time it is in Berlin"
 SAY = re.compile(r"(?i)say(?P<loud> out loud| aloud)?(?:(?P<colon>:)| the words?)? (?P<x>.+)")
 YES = {"yes", "no", "ok", "okay", "stop", "cancel", "go", "go on", "sure", "yep", "nope", "yeah", "continue", "please", "less", "more"}          # an answer to somebody, and never one that this gives
 AIMED = re.compile(r"(?i) (?:to|in|on|into|via|through|over|as|at|with)(?= (?!(?:a|an|one|two|three|five|ten|\d+) (?:\w+ )?(?:seconds?|minutes?|hours?)\b)\S)")
@@ -117,7 +122,7 @@ class Said:
             return got
         if m := LABEL.fullmatch(text):
             x = m["x"]
-            return self.quote(x) or (x if "\x02" not in x and all(w[0].isupper() or w[0].isdigit() for w in x.split()) and not JOINED.search(x) else "")
+            return self.quote(x) or (x if "\x02" not in x and all(w[0].isupper() or w[0].isdigit() for w in re.sub(r"\{\w+(?: \w+){0,2}\}", "1", x).split()) and not JOINED.search(x) else "")
         if loose or "\x02" in text or len(text) > 100 or len(text.split()) > 10 or VAGUE.match(text) or JOINED.search(text) or LASTS.search(text) or not re.search(r"\w", text):
             return ""
         return text
@@ -165,11 +170,21 @@ def until(said):
     return None
 
 
+def turned(text):
+    """"Press Skip if it says Skip intro" with the condition in front. Only where the order is a plain one: "type yes if it says so" may be all to type, and "it" may be anything."""
+    m = LAST.fullmatch(text)
+    if not m or JOINED.search(m["then"]) or LOOSELY.search(m["then"]) or not DOES.match(m["then"]):
+        return text
+    end = ELSE.search(m["so"])
+    return f"{m['if']} {m['so'][:end.start()] if end else m['so']}, {m['then']}{m['so'][end.start():] if end else ''}"
+
+
 def choice(said, names):
-    m = re.match(r"(?i)(if|unless) ", said.text)
+    text = turned(said.text)
+    m = re.match(r"(?i)(if|unless) ", text)
     if not m:
         return None
-    text = said.text[m.end():]
+    text = text[m.end():]
     cut = AFTER.search(text)
     so = said.so(text[:cut.start()]) if cut else None
     if not cut and (cut := BUILT.match(text)) and not re.match(r"(?i)(?:if|say|go|leave|end|focus)$", text[cut.end():]):       # "if OBS is open mute Discord": the condition itself says where it ends
@@ -235,14 +250,15 @@ def run(text, names):
     known = {plain(n): n for n in names}
     said = plain(LEAD.sub("", text)) if known else ""
     started = RUN.sub("", said, count=1) if RUN.match(said) else re.sub(r"^(?:the|my) (?=.* routine$)", "", said)
-    for want in dict.fromkeys((said, started, started.removesuffix(" routine"))):
+    bare = re.sub(r"^(?:start|run|do|launch|activate|begin)(?: up)? (?=(?:the|my) )", "", said)         # one can be called "my clicks"
+    for want in dict.fromkeys((said, bare, started, bare.removesuffix(" routine"), started.removesuffix(" routine"))):
         if want in known and (" " in want or SURE.match(said)):
             return dict(kind="run", name=known[want])
     return None
 
 
 def speech(said):
-    if not (m := SAY.fullmatch(said.text)):
+    if not (m := SAY.fullmatch(TELL.sub("say ", said.text, count=1))):
         return None
     x = m["x"].strip()
     if got := said.quote(x):
@@ -274,12 +290,15 @@ def parse(step, names=()):
 
 
 # ---- written out -----------------------------------------------------------
-def flatten(steps, routines, most=60):
-    """The steps with nested routines and repeats written out. What an "if" does stays in it, but a circle through it is found too. ValueError has a sentence for the user."""
+def tree(steps, routines, most=60, shown=()):
+    """[(step, cue or None)] with nested routines and repeats written out. "then" and "other" of an "if" are such lists too. The words still have their blanks.
+
+    shown: the names of routines that were shown by hand, which cannot be a step. ValueError has a sentence for the user, also for a circle through an "if".
+    """
     routines, done = {n: list(s) for n, s in dict(routines).items()}, {}
     steps = list(steps)
     top = next((n for n in routines if routines[n] == steps), None)
-    blanks = lambda some: set(re.findall(r"\{\w+\}", " ".join(map(str, some))))
+    known, blanks = [*routines, *shown], lambda some: set(re.findall(r"\{\w+(?: \w+){0,2}\}", " ".join(map(str, some)).casefold()))
 
     def many(n):
         if n > most:
@@ -292,28 +311,35 @@ def flatten(steps, routines, most=60):
             raise ValueError("Those routines are nested too deep for me.")
         out, weight = [], 0
         for step in some:
-            cue = parse(step, routines) or {}
+            cue = parse(step, known) or {}
             if cue.get("kind") == "run" and not (chain and cue["name"] == chain[-1] and not SURE.match(plain(LEAD.sub("", str(step))))):       # the step "mute Discord" in a routine of that name is the thing itself
                 name = cue["name"]
+                if name not in routines:
+                    raise ValueError(f"{name[:1].upper() + name[1:]} was shown by hand, and such a routine cannot be a step of another one yet.")
                 if name in chain:
                     raise ValueError(f"{name[:1].upper() + name[1:]} would start itself again and never end." if chain[-1] == name else f"{' and '.join(dict.fromkeys(chain[chain.index(name):]))} start each other, and that would never end.")
                 if name not in done:
                     done[name] = write(routines[name], chain + [name], deep + 1)
                 got, n = done[name]
-                if blanks(got) - blanks(steps):
+                if blanks(x for x, _ in got) - blanks(steps):
                     raise ValueError(f"{name[:1].upper() + name[1:]} needs to know what for, so I can't run it inside another routine like that.")
             elif cue.get("kind") == "repeat":
                 got, n = write([cue["what"]], chain, deep + 1)
                 many(n * cue["times"])
                 got, n = got * cue["times"], n * cue["times"]
             elif cue.get("kind") == "if":
-                got, n = [step], 1 + max(write([x], chain, deep + 1)[1] if x else 0 for x in (cue["then"], cue["other"]))
+                (then, a), (other, b) = (write([x], chain, deep + 1) if x else ([], 0) for x in (cue["then"], cue["other"]))
+                got, n = [(step, dict(cue, then=then, other=other))], 1 + max(a, b)
             else:
-                got, n = [step], 1
+                got, n = [(step, None if cue.get("kind") == "run" else cue or None)], 1
             weight = many(weight + n)
             out += got
         return out, weight
     return list(write(steps, [top] if top else [], 0)[0])
+
+
+def flatten(steps, routines, most=60):
+    return [step for step, _ in tree(steps, routines, most)]
 
 
 # ---- is it so now ----------------------------------------------------------
