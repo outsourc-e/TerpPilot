@@ -1078,12 +1078,18 @@ class Session:
             return False                    # "hold on" while it works means stop
         if ask == "hold" and (thinks := door.ask(self.host, "quiz", "waits", text)) is not None:
             return thinks                   # a test waits for his answer: "give me a second" is for the question then
-        if ask in ("hush", "hold", "dictate") and ask != self.mode:
+        for_ = reflex.quiet_for(text) if ask == "hush" else None
+        if ask in ("hush", "hold", "dictate") and (ask != self.mode or for_):
             why = ask == "dictate" and (self.no_ears() or self.dictate())
             if why:
                 self.speak(tongue.say(why) + ".")
                 return True
-            self.set_mode(ask, dict(hush="Quiet. Still working", hold="On hold. Say \"I'm back\"", dictate="Dictating. Say \"done\" to end")[ask])
+            line = for_ and time.strftime("Quiet until %I:%M %p" if tongue.code == "en" else "Quiet until %H:%M", time.localtime(time.time() + for_)).replace(" 0", " ")
+            self.set_mode(ask, line or dict(hush="Quiet. Still working", hold="On hold. Say \"I'm back\"", dictate="Dictating. Say \"done\" to end")[ask])
+            if for_:
+                t = threading.Timer(for_, lambda at: self.mode == "hush" and self.turned == at and self.set_mode("", "Talking again"), (self.turned,))
+                t.daemon = True
+                t.start()
             if ask == "dictate" and (rest := words.behind(text)):       # "type what I say: dear Anna ..."
                 self.dictation.add(rest)
             return True

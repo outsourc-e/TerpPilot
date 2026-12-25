@@ -230,6 +230,8 @@ class Surf:
             self.show(page, hit)
             self.where = hit["label"][:80]
             return None
+        if set(want.split()) - reflex.SMALL <= reflex.MAIL:         # those words are on every page with a box for an address
+            raise Trouble("none of your tabs is your mail")
         # no name says it, so look into them, the ones he used last first
         rest = sorted((t for t in known if t is not here), key=lambda t: -seen_at.get(reflex.bare(t["label"]), 0))
         began, looked = time.perf_counter(), 0

@@ -2091,7 +2091,12 @@ More: screenshots, one app's sound, lock or restart the PC, tidy a folder, move,
         if move and far:
             if os.path.isdir(a):
                 raise Trouble("I copied the folder to the other drive and left the old one where it is")
-            os.remove(a)
+            try:
+                with contextlib.suppress(OSError):
+                    os.chmod(a, 0o666)          # one that is marked read-only cannot be removed. The new one has the mark
+                os.remove(a)
+            except OSError:
+                raise Trouble(f"I copied {os.path.basename(a)}, but the old one is in use and is still there")
         if move:
             self.found, self.every = ([b if x == a else x for x in y] for y in (self.found, self.whole()))
             if did is not None:

@@ -52,6 +52,11 @@ def words_alone():
     mail = [dict(label=x, id=n, selected=not n) for n, x in enumerate(("Weekly news", "Inbox (2) - me@example.com - Gmail", "Best email clients - PCMag", "Order 12 - ada@example.com - Gmail"))]; other = mail + [dict(label="Mail - Ada - Outlook", id=4, selected=False)]
     r = [(reflex.tab_with(*x) or {}).get("id") for x in (("mail", mail[:3]), ("my e mail", mail[:3]), ("my inbox", mail[:3]), ("mail about order 12", mail), ("mail", mail, {mail[3]["label"]: 9}), ("mail", other), ("mail", mail[::2]))]
     check("the tab with his mail, also when that is Gmail", r == [1, 1, 1, 3, 3, 4, None], r)
+    pressed = []; shop = types.SimpleNamespace(tabs=[mail[0], dict(label="Garden shop", id=8, selected=False)], glance=lambda: shop, at=dict(window_id=1), click=pressed.append); bare = surf.Surf(types.SimpleNamespace(desktop=types.SimpleNamespace(seen={}, elsewhere=lambda pick, here=None: None))); said = []
+    for x in ("my mail", "e-mail", "my inbox"):
+        try: bare.tab(x, shop)
+        except surf.Trouble as e: said.append(str(e))
+    check("no tab is his mail: it says so, and does not stop at a page that asks for an address", said == ["none of your tabs is your mail"] * 3 and not pressed, (said, pressed))
     x = types.SimpleNamespace(tap=1, tabs=[dict(t, role="TabItem") for t in tabs], body=[], at=dict(window_id=1)); r = reflex.find("go to the billing tab", x); check("go to the billing tab", bool(r) and r.kind == "tab" and r.value["id"] == 1)
 
 

@@ -30,6 +30,14 @@ def current():
         native.titles = lambda: [(n, 5, there[n]) for n in sorted(there, reverse=True)]; check("another one is on top: the list is new", at()[1] == 1)
         d.listed = *d.listed[:2], d.listed[2] - 2.1; check("after two seconds it is new in any case", at()[1] == 1)
         native.titles = lambda: []; d.windows(); check("a window that Windows does not name is never taken from the old list", at()[1] == 1)
+        began = []; launch, native.launch = native.launch, began.append
+        for only, want in ((None, ["https://example.org/"]), ({5}, [])):        # 2026-12-25: a music test lost its practice browser and opened its searches in the one of the person at this PC
+            began.clear(); e = desktop.Desktop(d.hands, only=only); e.watching = False
+            for do in (lambda: e.opener("https://example.org/"), lambda: e.folder("downloads"), lambda: e.go("example.org")) if only else (lambda: e.opener("https://example.org/"),):
+                try: do()
+                except desktop.Stop: pass
+            check(f"{'a test starts nothing outside its own windows' if only else 'an address goes to his browser'}", began == want, began)
+        native.launch = launch
         there.clear(); check("no window at all", at()[0] is None)
     finally:
         native.shape, native.titles, desktop.page.modern = was, titles, kind

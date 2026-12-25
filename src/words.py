@@ -174,7 +174,7 @@ GOODBYE = re.compile(r"^(?:(?:okay|ok|alright|all right|cool|great|perfect|thank
 
 START = r"^(?:(?:okay|ok|alright|all right|hey|yo|bro|dude|man|actually|now|and|so|please|well|terp ?pilot|terp|hang on|can you|could you|just|i need you to|i want you to|for now|oh|wait) )*"
 # He wants it to work on without talking.
-HUSH = re.compile(START + r"(?:(?:be|stay|keep) (?:quiet|silent)|(?:stop|quit|no more) talking|shut (?:up|the fuck up)|hush|quiet mode|silent mode|don't (?:talk|say anything)|mute yourself|talk less)\b(?! about)")
+HUSH = re.compile(START + r"(?:(?:be|stay|keep) (?:quiet|silent)|(?:stop|quit|no more) talking|shut (?:up|the fuck up)|hush|quiet mode|silent mode|don't (?:talk|say anything)|mute yourself|talk less)\b(?! (?:about|when(?:ever)?|if|as soon as|once|after|before|at (?!me|us|all)|every|unless)\b)")          # "when I'm in a game" is for later
 LOUD = re.compile(START + r"(?:(?:you can|start) (?:talk|speak|talking|speaking)(?: again)?|unmute yourself|talk to me(?: again)?|quiet mode off|(?:turn off|end|stop|leave) (?:quiet|silent) mode|you can unmute)\b")
 # He turns to somebody else for a moment.
 HOLD = re.compile(START + r"(?:(?:(?:hold on|hang on|give me)(?: (?:a|one|for a|for one|just a))? |(?:just )?(?:a|one) )(?:sec|second|minute|min|moment)|hold on|hang on|(?:stop|pause) listening(?: for)? (?:a|one) (?:sec|second|minute|min|moment|bit)|"

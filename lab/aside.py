@@ -49,6 +49,14 @@ def like_his():
     return c.byref(Rights(c.sizeof(Rights), sd, False))
 
 
+def unseen():
+    """Practice windows open on a desktop of their own. On the one somebody sits at they would take the mouse and the keyboard, so there a test stops before its first window. TERPPILOT_HERE=1 shows them all the same."""
+    name = c.create_unicode_buffer(99); u.GetThreadDesktop.restype = c.c_void_p
+    u.GetUserObjectInformationW(c.c_void_p(u.GetThreadDesktop(k.GetCurrentThreadId())), 2, name, c.sizeof(name), None)
+    if name.value == "Default" and not os.environ.get("GITHUB_ACTIONS") and not os.environ.get("TERPPILOT_HERE"):
+        sys.exit(f"This test opens windows. Start it with: python lab/aside.py lab/{os.path.basename(sys.argv[0])}")
+
+
 def alone(minutes=15):
     """A window station without a name is the same one for every test of this sign-in, clipboard and all. So those tests take turns. Given back when this process ends."""
     k.CreateMutexW.restype, k.CreateMutexW.argtypes = w.HANDLE, [c.c_void_p, w.BOOL, w.LPCWSTR]

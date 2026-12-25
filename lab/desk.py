@@ -1,13 +1,13 @@
 """Starts and stops one disposable Order Desk window. Only ever kills its own process."""
 from here import LAB, ROOT, SCRATCH
-import json, os, subprocess, time
+import aside, json, os, subprocess, time
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCRATCH = Path(SCRATCH)
 
 class Desk:
     def __init__(self, tag="desk", script="order_desk.ps1", plant=False):
-        SCRATCH.mkdir(parents=True, exist_ok=True)
+        aside.unseen(); SCRATCH.mkdir(parents=True, exist_ok=True)
         self.path = SCRATCH / f"{tag}-{os.getpid()}-{time.time_ns()}.json"
         self.p = subprocess.Popen(["pwsh", "-NoProfile", "-STA", "-File", str(HERE / script), "-State", str(self.path),
                                    "-X", "200", "-Y", "200"] + (["-Plant"] if plant else []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

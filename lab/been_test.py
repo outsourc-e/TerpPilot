@@ -76,7 +76,7 @@ L.steps, L.sound, L.window = [], (0, 0, 0), None
 
 
 # ---- "I'm back, open the calculator": on hold only this PC hears him, so the rest of the sentence has to come from here
-import app, time, words
+import app, reflex, time, words
 class Call(app.Session):
     narrate = None
     def __init__(s): s.mode, s.alone, s.rest, s.did, s.ears = "hold", False, None, [], NS(model=1)
@@ -86,6 +86,20 @@ def after(said, source="here"):
     c = Call(); done = c.moded(said, source); time.sleep(.05); return done, c.mode, c.did
 for said, want in (("I'm back, open the calculator.", ["open the calculator."]), ("Okay, I'm back. So what is on my calendar?", ["what is on my calendar?"]), ("Hey Terp, open the calculator", ["open the calculator"]), ("I'm back, go back.", ["go back."]), ("I'm back, louder", ["louder"]), ("I'm back.", []), ("I'm back, sorry about that.", []), ("Terp?", [])):
     check(f"back, and nothing he said is lost: {said}", after(said) == (True, "", want), after(said))
+for said, want in (("Be quiet.", "hush"), ("shut up and listen", "hush"), ("be quiet while I'm on the phone", "hush"), ("Stop talking at me", "hush"), ("be quiet when I'm in a game", None), ("Shut up when the movie starts", None), ("don't talk if somebody calls", None), ("be quiet at night", None)):
+    check(f"{'quiet now' if want else 'not now, that is for later'}: {said}", words.mode(said) == want, words.mode(said))
+for said, want in (("Be quiet for ten minutes.", 600), ("keep quiet for the next twenty minutes please", 1200), ("Shut up for an hour and a half", 5400), ("be quiet for a second", 1), ("be quiet for now", None), ("be quiet", None)):
+    check(f"for how long: {said}", reflex.quiet_for(said) == want, reflex.quiet_for(said))
+import tongue
+for code, said, want in (("de", "Sei zehn Minuten still.", 600), ("de", "Sei still für zwei Stunden", 7200), ("es", "Cállate durante una hora", 3600), ("fr", "Tais-toi pendant dix minutes.", 600), ("pt", "Fica quieto por dez minutos", 600), ("it", "Stai zitto per dieci minuti", 600), ("de", "Sei still", None)):
+    tongue.use(code); check(f"in the other languages as well: {said}", words.mode(said) == "hush" and reflex.quiet_for(said) == want, (words.mode(said), reflex.quiet_for(said)))
+tongue.use("en")
+c = Call(); c.mode, lines = "", []; c.silent_now = lambda t: False; c.active = c.pending = None; c.terppilot = NS(roll=NS(on=False)); c.host = NS(addons={})
+def moved(to, line="", sub=None): c.mode, c.turned = to, time.time(); lines.append((to, line))
+c.set_mode = moved; was, reflex.quiet_for = reflex.quiet_for, lambda t: .3 if "short" in t else .8 if "long" in t else None
+c.moded("be quiet for a short while", "here"); check("quiet for a while: the bar says until when", c.mode == "hush" and lines[0][1].startswith("Quiet until "), lines); time.sleep(.1); c.moded("be quiet for a long while", "here"); time.sleep(.45); check("asked for more: the first end is no end", c.mode == "hush", lines)
+time.sleep(.6); check("then it talks again by itself", c.mode == "" and lines[-1] == ("", "Talking again"), lines); c.moded("be quiet for a short while", "here"); c.moded("you can talk again", "here"); time.sleep(.05); c.moded("be quiet", "here"); time.sleep(.5); check("one that he ended himself ends nothing else", c.mode == "hush", lines)
+reflex.quiet_for = was
 check("he still talks to somebody else: nothing is passed on", after("open the window please, it is hot in here") == (True, "hold", []), after("open the window please, it is hot in here"))
 for said in ("Back when I was a kid we had no phones.", "Back in 2019 we went to the coast.", "Back to you, Marlo.", "Go ahead and take it, I don't need it.", "Go ahead.", "Go on, tell me what she said.", "Continue.", "You there?",
              "I'm here, what do you need?", "I'm back at work on Monday, so we can talk about the car then.", "We're back in town next week.", "You can talk to him again.", "Talk to me.", "You can talk."):

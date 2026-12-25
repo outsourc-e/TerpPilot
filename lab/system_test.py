@@ -245,6 +245,10 @@ try:
     check("what hangs on a file comes along, and its date: a file, and one in a folder", lambda: [S.carry(str(ring / "b.txt"), str(D / "Pictures/b.txt"), False), S.carry(str(ring), str(D / "Pictures/Ring 5"), False)] == [None, None] and there(D / "Pictures/b.txt") and there(D / "Pictures/Ring 5/b.txt"))
     with open(ring / "big.bin", "wb") as f: f.truncate(400 << 20)
     asked_ = []; check("a stop in the middle of one big file: it ends there, and nothing is left of it", lambda: refuses(lambda: S.carry(str(ring / "big.bin"), str(D / "Pictures/big.bin"), False, stopped=lambda: asked_.append(1) or len(asked_) > 5), says="stopped") and 5 < len(asked_) < 12 and not (D / "Pictures/big.bin").exists() and (ring / "big.bin").stat().st_size == 400 << 20); (ring / "big.bin").unlink()
+    only = D / "only.txt"; only.write_text("mine"); os.chmod(only, 0o444); there_ = D / "Pictures/only.txt"
+    check("a read-only file moves to another drive, and keeps the mark", lambda: S.carry(str(only), "\\\\?\\" + str(there_), True) or not only.exists() and there_.read_text() == "mine" and not os.access(there_, os.W_OK)); os.chmod(there_, 0o666)
+    only.write_text("mine"); there_.unlink(); held_ = open(only)
+    check("one that is in use: the copy is there, and he hears that the old one is, too", lambda: refuses(lambda: S.carry(str(only), "\\\\?\\" + str(there_), True), says="still there") and only.exists() and there_.read_text() == "mine"); held_.close()
     S.halt = True; check("a stop halfway takes away the half copy and nothing else", lambda: refuses(lambda: S.carry(str(down / "lease.txt"), str(D / "Pictures/half.txt"), False), says="stopped") and not (D / "Pictures/half.txt").exists() and (down / "lease.txt").exists()); S.halt = False
     os.rmdir(D / "linked"); [shutil.rmtree(p) if p.is_dir() else p.unlink() for x in ("lease*", "Site*") for d in (down, D / "Pictures") for p in d.glob(x)]; S.found, S.every = kept
     H.asked = []; check("replacing asks, and no keeps both", lambda: refuses(lambda: do("file", how="copy", to="pictures"), says="already exists") and H.asked == ["Replace New name.pdf in Pictures"])

@@ -77,6 +77,25 @@ The biggest step so far. It understands what you point at, speaks five more lang
 
 - [giBiLatoR](https://github.com/giBiLatoR) for measuring ten small local models, and for publishing the bad results as well.
 
+## 0.4.18
+
+What is yours is no longer looked for on websites, and quiet for ten minutes is ten minutes.
+
+### New
+
+- **"Be quiet for ten minutes" ends by itself.** Before, TerpPilot was quiet until you told it to talk again, however long you had said. The bar shows until when. It works in all six languages. Try this: "Be quiet for ten minutes."
+
+### Fixed
+
+- **"Search my files for the lease" is no longer typed into a website.** With a page open that has a search box, such as YouTube or X, your words went into that box, "my files for the lease" and all. What is yours, your files, mails, notes, a chat or a program on this PC, is now looked for there. And "search the web for ..." searches the web, not the site you are on.
+- **"Be quiet when I'm in a game"** made it quiet at once, and for good. When, if and after are for later now.
+- **"Go to the tab with my mail" when no mail is open.** TerpPilot looked into every tab and stopped at the first page that has a box for an e-mail address. Now it says that none of your tabs is your mail.
+- **Moving a read-only file to another drive** copied it and then ended with an error, because Windows does not remove a file with that mark. It moves now, as it does in Explorer. If the old file is in use, you hear that the copy is there and the old one still is, too.
+
+### Known gaps
+
+- Painted letters of 10 pixels on a dark background are still hard to read: about one in five is missed.
+
 ## 0.4.17
 
 Presses in small tools made with Python no longer get lost, a form is never sent with the choice of the row before, two videos no longer play at once, and TerpPilot sees when what you asked for was open already.

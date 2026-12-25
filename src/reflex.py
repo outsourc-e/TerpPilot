@@ -180,6 +180,12 @@ def seconds(span):
     return total
 
 
+def quiet_for(text):
+    """"Be quiet for ten minutes": how many seconds, or nothing."""
+    m = re.search(rf" for (?:(?:the next|the|about|around|like|just|another) )*{SPANS}(?: (?:please|or so|now|thanks))*$", " ".join(words.clean(tongue.en(text))))
+    return m and seconds(m[1])
+
+
 def clock(said):
     """"Set a ten minute timer for the pasta": how many seconds, and what for. Nothing unless every word of it is understood."""
     said = re.sub(r"(?<=\w)-(?=(?:hour|minute|min|second|sec))", " ", said)
@@ -569,6 +575,19 @@ COMMENTS = re.compile(r"(?:(?:scroll|go)(?: (?:all the way|right|on))?(?: down)?
 SECTION = re.compile(r"\s*(?:[\d.,][\d.,\s]*[kmb]?\s*)?comments(?:\s*[\d.,]+[kmb]?|\s+are turned off.*)?\s*", re.I)      # how that part of the page is headed. A video called "Reading your comments" is not it
 
 
+_MINE = r"(?:my|our|the|this|that|these|those|his|her|their|your)"
+_KEPT = (r"(?:files?|folders?|documents?|docs?|pdfs?|spreadsheets?|sheets?|downloads|desktop|computer|pc|laptop|(?:hard |usb |external )?(?:drives?|disks?)|e ?mails?|mails?|inbox|messages?|texts|dms?|chats?|conversations?|"
+         r"notes?|photos?|pictures?|screenshots?|recordings?|calendar|contacts|history|bookmarks|tabs?|code|repo|repository|project|page|clipboard)")
+# What is his, or here on this PC. In the search box of the site he happens to be on, his words would only be shown to strangers
+PRIVATE = re.compile(rf"(?:(?:all|through|in|inside|on|of) )*(?:{_MINE} (?:\w+ )?{_KEPT}|files|documents|downloads|messages|e ?mails?|mails) for .+|.+ (?:in|on|inside|from|under) (?:(?:all|of) )*(?:{_MINE} (?:\w+ )?{_KEPT}|documents|downloads)|"
+                     rf"(?:(?:an?|any|some|all|{_MINE}) )*(?:files?|folders?|documents?|e ?mails?|mails?|messages?) (?:called|named|from|to|i|we|that|with)\b.*|(?:my|our) (?:\w+ )?{_KEPT}\b.*|"
+                     r"my (?:own|name|address|favou?rite|last|latest|old|new|first|next|current|city|town|street|school|company)\b.*")
+
+# The same in the five other languages, where the words after "search for" stay as he said them. One of these is enough, and the brain looks at the rest
+THEIRS = re.compile(r"(?i)\b(?:mein(?:e[mnrs]?)?|unser(?:e[mnrs]?)?|datei(?:en)?|ordner|mis?|nuestr[oa]s?|archivos?|carpetas?|mon|ma|mes|nos|notre|fichiers?|dossiers?|meus?|minhas?|noss[oa]s?|arquivos?|ficheiros?|pastas?|"
+                    r"mi[oae]|miei|nostr[oaie]|file|cartell[ae])\b")
+
+
 def hunt(text, page, look, tabs, recent, desktop):
     """Search where he is, in the page's own box, or on the site he named."""
     text, exact = held(text)
@@ -578,6 +597,7 @@ def hunt(text, page, look, tabs, recent, desktop):
         look()                                  # the name of a tab is anybody's words. Which site it is, its address says
         if re.search(r"(?:^|\.)(?:youtube\.com|wikipedia\.org)$", urlsplit(getattr(page, "url", "") or "").hostname or ""):
             said = "search " + said[8:]         # on these two that is what it means. Elsewhere it can be a question to answer
+    said = re.sub(r"^(?:search|look)(?: (?:on|in|through))?(?: the)? (?:whole )?(?:web|internet|net) for ", "search google for ", said)
     m = HUNT.fullmatch(said)
     if not m or ODD.search(text) or len(parts(text)) > 1:
         return None
@@ -592,6 +612,10 @@ def hunt(text, page, look, tabs, recent, desktop):
         what = what.replace(HELD, exact)
     elif re.fullmatch(r"(?:(?:the|this|that) )?search (?:bar|box|field)", what) or words.QUESTION.match(what) or len(what.split()) > 12 or NO_SEARCH.fullmatch(what) or words.trails(what) or words.trails(text):
         return None                                 # he wants an answer, not a page of results
+    if not site and tongue.code != "en" and (web := re.fullmatch(r"(?:en|por|em|na|no|sur|dans|su|in) (?:la |le |l'|el )?(?:internet|web|red|rede|rete) (.+)", what)):
+        site, what = "google", web[1]               # "busca en internet un fontanero"
+    if not site and (PRIVATE.fullmatch(what) or tongue.code != "en" and THEIRS.search(what) or said.startswith("look for my ") or (at := re.match(r"(\w+(?: \w+)?) for \w", what)) and desktop is not None and desktop.has(at[1])):
+        return None                                 # that is for who can look there: "search my files for the lease", "search Discord for the address"
     address = ENGINES[site] + quote_plus(what) if site else None
     tab = tab_for(site, tabs, recent) if site and site in SITES else None
     if site and not (tab and tab["selected"]):

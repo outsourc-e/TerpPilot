@@ -57,7 +57,7 @@ def lab(url, hands=None):
         p, hwnd = lc.start(hands, url)
         time.sleep(3)
     else:
-        p, hwnd = subprocess.Popen([lc.CH, "--user-data-dir=" + lc.PROFILE, f"--remote-debugging-port={lc.PORT}", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--mute-audio", "--window-position=60,60",
+        lc.aside.unseen(); p, hwnd = subprocess.Popen([lc.CH, "--user-data-dir=" + lc.PROFILE, f"--remote-debugging-port={lc.PORT}", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--mute-audio", "--window-position=60,60",
                                     "--window-size=1400,1000", "--hide-crash-restore-bubble", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), None
         end = time.time() + 20
         while time.time() < end and not hwnd:

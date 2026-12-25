@@ -4,7 +4,7 @@ from here import LAB, ROOT, SCRATCH
 from pathlib import Path
 import ctypes,os,subprocess,sys,time,json,urllib.request,urllib.parse,threading,zlib; sys.path.insert(0,ROOT)
 from ctypes import wintypes as w
-import native
+import aside, native
 u=ctypes.windll.user32; u.GetForegroundWindow.restype=w.HWND
 CH=r'C:\Program Files\Google\Chrome\Application\chrome.exe'; LAB=os.environ.get('TERPPILOT_LAB',''); HOME=Path(SCRATCH + "/web"+LAB); HOME.mkdir(parents=True,exist_ok=True); PROFILE=str(HOME/'profile'); PORT=20000+zlib.crc32(str(HOME).lower().encode())%25000      # from the whole path: a sum of the letters gave two lanes the same one, and each then read the other's pages
 def port():
@@ -12,6 +12,7 @@ def port():
     import socket
     with socket.socket() as s: s.bind(('127.0.0.1',0)); return s.getsockname()[1]
 def start(hands,*urls):
+    aside.unseen()
     si=subprocess.STARTUPINFO(); si.dwFlags=1; si.wShowWindow=4; before=u.GetForegroundWindow(); q=w.DWORD(); native.u.GetWindowThreadProcessId(before,ctypes.byref(q)); lost=0
     p=subprocess.Popen([CH,'--user-data-dir='+PROFILE,f'--remote-debugging-port={PORT}','--no-first-run','--no-default-browser-check','--disable-sync','--mute-audio','--disable-features=CalculateNativeWinOcclusion,OptimizationHints,OptimizationGuideModelDownloading','--disable-component-update','--disable-default-apps','--disable-background-networking','--metrics-recording-only','--disk-cache-size=5000000','--window-position=60,60','--window-size=1400,1000','--hide-crash-restore-bubble',*urls],startupinfo=si,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     end=time.time()+15; h=None; settled=None
