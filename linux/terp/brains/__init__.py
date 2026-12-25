@@ -33,13 +33,14 @@ from .. import core
 from . import claude, codex, keys, program, web as net
 from .claude import ClaudeBrain
 from .codex import CodexBrain
-from .keys import key_drop as key_drop, key_get, key_set as key_set, key_where
-from .program import Refused as Refused
+from .keys import key_drop, key_get, key_set, key_where
+from .program import Refused
 from .web import AnthropicBrain, OpenBrain, models
 
 MODELS = dict(claude=("claude-sonnet-5-6", "claude-opus-5-6"), chatgpt=("gpt-6.2-sol", "gpt-6.3-astra"), anthropic=("claude-sonnet-5-6", "claude-opus-5-6"))        # who plans, who thinks
 OLLAMA = "http://127.0.0.1:11434/v1"
 ROLES = ("planner", "thinker")
+__all__ = ["AnthropicBrain", "ClaudeBrain", "CodexBrain", "OpenBrain", "Refused", "discover", "key_drop", "key_get", "key_set", "key_where", "models", "pick", "status"]
 
 
 def mind(settings: dict | None, role: str = "planner") -> dict:
