@@ -243,7 +243,7 @@ p = show(Pane(box(), "✳ Shop", on=claude))
 for text in NEVER:
     try:
         do("tell", text=text); bad = "went through"
-    except RuntimeError as e:
+    except RuntimeError:
         bad = ""
     check(f"never typed: {text[:40]!r}", not bad and not p.keys and not host.asked, bad)
 for text in ("also add a test", "Yes the login page needs a test too", "add a password field to the form", "Is the token stored in a cookie?", "one more thing, rename it", "no tests are needed for the readme", "use option names in capitals", "the password is not checked in the login form", "'quoted' words first"):
@@ -278,6 +278,51 @@ for kind in ("codex", "gemini", "aider"):
     except RuntimeError as e:
         got = str(e)
     check(f"{kind}: typed and sent", got.startswith("Sent to") and p.keys == ["also add a test", "enter"], got)
+
+# ---- what a second reader broke ---------------------------------------------------------------
+far = "● Hm.\n\n" + L + "\n Which one?\n\n   2. Delete it all\n ❯ 3. Keep it\n\n Enter to select · Esc to cancel · Tab to amend\n▓"
+show(Pane(far, "✳ Claude Code")); got = do(); check("choices keep the numbers they have on the screen", "2, Delete it all" in got and "3, Keep it" in got and "1, " not in got, got)
+for what, body, title in (("a list without numbers", f"● Hm.\n\n Run rm -rf build\n{L}\n❯ ▓Yes\n  No\n{L}\n  ? for shortcuts", "✳ Claude Code"), ("choices side by side", f"● Hm.\n\n Run rm -rf build\n{L}\n❯ ▓Allow   Deny\n{L}\n  ? for shortcuts", "✳ Claude Code"),
+                          ("a list of other words", f"● Hm.\n\n{L}\n❯ ▓Overwrite\n  Keep both\n{L}\n  ? for shortcuts", "✳ Claude Code"), ("the same in Codex", "• Hm.\n\n  Run rm -rf build\n\n› ▓Run it\n  Leave it\n\n  GPT-5.6-Sol default · /tmp/project", "codex"),
+                          ("letters asked for above the box", box("", "● Hm.\n\n  rm -rf build\n  Run it? (y/n)"), "✳ Claude Code"), ("yes and no above the box", box("", "● Hm.\n\n  rm -rf build\n  ❯ Yes\n    No"), "✳ Claude Code"), ("choices with another mark above the box", box("", "● Hm.\n\n  rm -rf build\n  → 1. Yes\n    2. No"), "✳ Claude Code"), ("and below it", box("", under=" → 1. Yes\n   2. No"), "✳ Claude Code"), ("a foot above the box", box("", "● Hm.\n\n  rm -rf build\n  Enter to confirm"), "✳ Claude Code")):
+    p = show(Pane(body, title, on=claude))
+    try:
+        do("tell", text="also add a test"); bad = "went through"
+    except RuntimeError:
+        bad = ""
+    check(f"no box, or not for certain: {what}", not bad and not p.keys and not host.asked, bad)
+show(Pane("● Hm.\n\n Something new\n  [ Go ]   [ Back ]\n▓", "✳ Claude Code")); fails("cannot see where to type", "tell", text="also add a test"); check("a screen nobody knows is not clear", "cannot tell" in do(), do())
+for shell in ("PS> ", "sqlite> ", "mysql> ", "node > "):
+    p = show(Pane(GOLD["aider_ready"][1].replace("app.py\n> ▓", shell + "▓"), "aider", on=claude))
+    try:
+        do("tell", text="also add a test"); bad = "went through"
+    except RuntimeError:
+        bad = ""
+    check(f"another prompt is not aider's: {shell}", not bad and not p.keys and not host.asked, bad)
+check("aider's own prompts are", all(scr.place([x + "> "], "aider") for x in ("", "ask", "architect", "ask multi", "multi", "editor-diff")))
+SAME = ["yes and don\u2019t ask again", "yes to all", "yes sir", "absolutely", "of course", "sounds good", "I agree", "you can do it", "you may", "five", "number seven", "1 and 2", "the 1st one", "b", "option b", "ja", "ja bitte", "oui", "s\u00ed", "si", "nein", "\uff59\uff45\uff53", "you\u2019re allowed to push", "don\u2019t ask me for permission", "let it"]
+for text in SAME:
+    p = show(Pane(box(), "✳ Shop", on=claude))
+    try:
+        do("tell", text=text); bad = "went through"
+    except RuntimeError:
+        bad = ""
+    check(f"never typed: {ascii(text)}", not bad and not p.keys and not host.asked, bad)
+for above in ("● Should I delete the old tables?", "● Should I delete the old tables? It cannot be undone."):
+    for text in ("yes, delete the old tables", "yeah the old ones", "run it", "delete them", "do it now"):
+        p = show(Pane(box("", above), "✳ Shop", on=claude))
+        try:
+            do("tell", text=text); bad = "went through"
+        except RuntimeError:
+            bad = ""
+        check(f"a yes to {above[-9:]!r}: {text}", not bad and not p.keys, bad)
+p = show(Pane(box("", "● Should I delete the old tables?"), "✳ Shop", on=claude)); check("another message after a question goes through", do("tell", text="also add a test").startswith("Sent"))
+p = show(Pane(box(), "✳ Shop", on=claude)); fails("would not hold", "tell", text="wait... then try again after 5 s"); check("what TerpPilot takes for a clock gets no Enter", "enter" not in p.keys and len(host.asked) < 2)
+picked = lambda p, step: setattr(p, "body", box("look at @f" if step["do"] == "type" else "look at @src/main.py "))
+p = show(Pane(box(), "✳ Shop", on=picked)); fails("still stand", "tell", text="look at @f")
+p = show(Pane(GOLD["claude_working"][1], "⠂ Shop", "WindowsTerminal.exe", on=claude)); fails("would not hold", "tell", text="also add a test"); check("a name that turns in Windows Terminal: not asked for nothing", not host.asked)
+for said in ("how's it going", "how is it going"):
+    check(f"only a greeting: {said}", a.quick(plain(said), gold("claude_ready").window().read()) is None)
 
 # ---- stop ------------------------------------------------------------------------------
 p = show(Pane(box("", "● Hello.\n\n✽ Pondering… (1s · esc to interrupt)"), "⠂ Shop", on=claude)); check("Escape stops it", do("stop") == "Claude Code has stopped." and p.keys == ["esc"], p.keys)

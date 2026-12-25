@@ -28,7 +28,7 @@ WRONG = re.compile(r"^\W*(?:API Error|(?:\[API )?Error:|stream disconnected|stre
 BROKE = re.compile(r"(?i)^\W*(?:interrupted(?: by user)?\b|conversation interrupted|request cancelled|\^C ?KeyboardInterrupt)")
 SHELL = re.compile(r"^(?:\([\w.-]+\) ?)?(?:PS )?[A-Za-z]:\\[^<>|*?\"]*>|^PS [~/][^>]*>|^[\w.-]+@[\w.-]+:.*[$#%]|^[$%➜] ?$")
 # With an exclamation mark there, what is typed runs as a command. So that is no box here.
-BOX = dict(claude=r"[❯>›]", codex=r"›", gemini=r"[>*]", copilot=r"[❯>›]", opencode=r"[❯>›]", aider=r"(?:[\w-]+ ?)?>")
+BOX = dict(claude=r"[❯>›]", codex=r"›", gemini=r"[>*]", copilot=r"[❯>›]", opencode=r"[❯>›]", aider=r"(?:(?:ask|architect|code|context|help|patch|whole|udiff(?:-simple)?|diff(?:-fenced)?|editor-[a-z-]+) ?)?(?:multi ?)?>")       # aider: not every name, or "PS>" and "sqlite>" of a program after it would be one
 HINT = re.compile(r"(?i)^(?:ask \w+ to do anyth|ask anything|type your message|type @|enter @|describe a task|try \"|use /\w+|message (?:codex|claude|copilot))|^press .* to edit queued")
 TOOL = re.compile(r"^(?:[A-Z][\w. -]{0,40}\(|(?:Bash|Explored|Exploring|Ran|Running|Edited|Added|Deleted|Called|Calling|Viewed|Queued|Searched|Searching|Read|Reading|Messages|Waited|Updated? (?:Plan|Todos)|Update|Write|Web Search|Listed|"
                   r"Questions \d|You (?:approved|denied)|Created|Tip:|Working)\b(?! (?:the|a|an|it|all|your|this|that|and|on)\b))")
@@ -86,7 +86,7 @@ def place(rows, who, at=None):
             under = [x for x in rows[last + 1:] if not nothing(x)]
             if who == "claude" and not (n and rule(rows[n - 1])):          # it always has a line over it. A lone ❯ is what he said before, or part of a question
                 return ()
-            if len(under) > 6 or any(OPTION.match(bare(x)) or WAITS.search(x) or TYPED.search(x) or re.search(r"(?i)allow (?:once|always)|\breject\b", x) or ASKED.search(x) and not FOOT.search(x) for x in under):
+            if len(under) > 6 or any(re.match(r"\W*\d{1,2}[.)]\s", x) or WAITS.search(x) or TYPED.search(x) or re.search(r"(?i)allow (?:once|always)|\breject\b", x) or ASKED.search(x) and not FOOT.search(x) for x in under):
                 return ()
             if who == "aider" and under:
                 return ()
@@ -145,7 +145,7 @@ def question(rows, first, picks, who):
     if what and q > 0 and not re.match(r"[A-Z\"'(]", what) and text:         # the question itself went over two lines
         what = f"{text.pop()} {what}"
     allows = bool(ASKED.search(what)) or sum(bool(YESNO.match(x)) for x in options) >= max(1, len(options) - 1)
-    return dict(kind="permission" if allows else "choice", what=what, body=text, options=options, cut=cut, odd=odd)
+    return dict(kind="permission" if allows else "choice", what=what, body=text, options=options, numbers=[int(OPTION.match(bare(rows[line]))["n"]) for line in picks], cut=cut or not picks or int(OPTION.match(bare(rows[picks[0]]))["n"]) != 1, odd=odd)
 
 
 def answer(rows, who, end):
@@ -224,7 +224,10 @@ def look(lines, title="", at=None, before="", known=None):
     seen.box = box
     seen.draft = " ".join(re.sub(rf"^{BOX[who]}\s?", "", bare(x)) if i == 0 else bare(x) for i, x in enumerate(rows[first:last + 1])).strip()
     seen.draft = "" if HINT.match(seen.draft) else seen.draft
-    seen.near = bool(picks) and all(nothing(x) or FOOT.search(x) or WAITS.search(x) for x in rows[picks[-1] + 1:first])
+    over = [bare(x) for x in rows[:first] if not nothing(x)][-5:]
+    yesno = [bool(YESNO.match(re.sub(r"^(?:[^\w\s]\s*)?(?:\d{1,2}[.)]\s*)?", "", x))) for x in over]
+    seen.near = (bool(picks) and all(nothing(x) or FOOT.search(x) or WAITS.search(x) for x in rows[picks[-1] + 1:first]) or
+                 any(TYPED.search(x) or WAITS.search(x) for x in over) or any(x and y for x, y in zip(yesno, yesno[1:])))
     seen.state = "ready"
     end = first
     if any(WORK.search(x) for x in rows[last + 1:]):
@@ -248,6 +251,12 @@ def look(lines, title="", at=None, before="", known=None):
 def ticks(sign):
     """Is a clock running in the lines that a yes would be about? Then none holds, because they are different ones a second later."""
     return any(WORK.search(x) and re.search(r"\b\d+ ?[ms]\b", x) for x in sign or ())
+
+
+def behind(term, seen):
+    """Is it a choice of a list that stands in what looks like the box? A pale hint behind the cursor is one line, and no yes or no."""
+    rest = [bare(term.lines[term.at][len(term.before):]), *map(bare, term.lines[term.at + 1:seen.box[1] + 1])]
+    return any(rest[1:]) or bool(YESNO.match(rest[0]))
 
 
 def guarded(term, seen):
@@ -325,5 +334,6 @@ def asks(seen):
     if a["odd"]:
         out += " Careful: the text in it looks like a question of its own, so read it on the screen."
     if a["options"]:
-        out += " The choices: " + "; ".join(f"{n}, {cutoff(safe(x), 90)}" for n, x in enumerate(a["options"][:6], 1)).rstrip(".") + "."
+        numbers = a.get("numbers") or range(1, len(a["options"]) + 1)        # those on the screen: the first one can be out of sight
+        out += " The choices: " + "; ".join(f"{n}, {cutoff(safe(x), 90)}" for n, x in list(zip(numbers, a["options"]))[:6]).rstrip(".") + "." + f" And {len(a['options']) - 6} more, on the screen." * (len(a["options"]) > 6)
     return out + " That is yours to answer, in its window."

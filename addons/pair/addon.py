@@ -11,7 +11,7 @@ import threading
 import time
 import unicodedata
 
-from .screens import NAMES, asks, cutoff, guarded, look, safe, short, sentences, spoken, there, ticks
+from .screens import NAMES, asks, behind, cutoff, guarded, look, safe, short, sentences, spoken, there, ticks
 
 # Windows whose text can be read: Windows Terminal, and a console, which goes by the name of the program that opened it.
 CONSOLES = {x + ".exe" for x in "windowsterminal windowsterminalpreview cmd powershell pwsh conhost openconsole bash wsl ubuntu node python py nu claude codex gemini copilot opencode aider uv bun deno npm".split()}
@@ -20,8 +20,12 @@ TABS = {"windowsterminal.exe", "windowsterminalpreview.exe"}
 CALLED = dict(claude=r"(?:claude|claud|clawed|cloud) ?code|claude", codex=r"codex|code ?x|codecs", gemini=r"gemini|jiminy|gemeni", copilot=r"(?:github |git ?hub )?co-?pilot", opencode=r"open ?code", aider=r"aider|eider|aidar")
 # Never typed for him, whatever else is going on: what gives a yes, a permission or a password.
 YES = set("""yes yeah yep yup y ok okay okey sure no nope nah n please just fine all right alright go ahead for it do that this approve approved accept accepted allow allowed always confirm confirmed granted agreed deny denied reject rejected cancel
-    never don't dont ask me again option number choice the a one two three four first second third last is thanks thank you""".split())
-ON = {"continue", "proceed", "carry", "keep", "going", "on"}          # an order as a rule. After a question of its own it is a yes
+    never don't dont ask me again option number choice the a one two three four first second third last is thanks thank you
+    and to too all both none everything sir absolutely definitely certainly of course affirmative negative correct sounds looks good great perfect i we can may agree let five six seven eight nine ten fourth fifth
+    ja nein bitte klar genau oui non si sí sim não da nej""".split())
+ON = set("continue proceed carry keep going on run execute start delete remove push merge commit deploy install send ship apply overwrite create use now then so them these those old new first here right away".split())       # an order as a rule. After a question of its own it is a yes
+CLOCK = re.compile(r"(?:…|\.\.\.).*\b\d+ ?m?s\b")        # as BUSY in src/terminal.py: such a line TerpPilot leaves out of what a yes is about
+like = lambda x: unicodedata.normalize("NFKC", x).replace("\u2019", "'").replace("\u2018", "'")      # the same words in other letters
 PERMIT = re.compile(r"(?i)\b(?:(?:you|it) (?:now )?(?:have|has|got)(?: got)? (?:my |full |the )?(?:permission|approval|consent)|permission (?:is )?granted|i (?:hereby )?(?:approve|authori[sz]e|permit|consent|allow you|give you (?:my )?(?:permission|approval|the ok))|you(?:'re| are) (?:allowed|permitted|authori[sz]ed|approved) to|"
                     r"(?:yes|yeah|ok|okay|sure),? (?:you (?:can|may)|go ahead|do it|run it|proceed|delete|push|allow)|always (?:allow|approve)|(?:skip|bypass|ignore|without asking for|do not ask(?: me)? for|don'?t ask(?: me)? for) (?:all |the |any |my )?(?:permissions?|approvals?))\b")
 PASSWORD = re.compile(r"(?i)\b(?:pass(?:word|phrase|code)|pin|(?:api|secret|private|access) key|(?:security|verification|one[- ]time|2fa) code|token)(?: (?:for|to|of) [\w ]{1,30}?)? ?(?:is|:|=) ?(?!\w*(?:ing|ed)\b|not |in |on |too |wrong|missing|empty|stored|saved)\S|\b(?:sk|pk|ghp|gho|xox[abp]|glpat|hf|npm)[-_][\w-]{12,}")
@@ -159,10 +163,17 @@ class Addon:
         return f"{seen.name} {'said so far' if seen.state == 'working' else 'said'}: {cutoff(out, 1200)}" + (f" And {len(more)} more sentence{'s' * (len(more) > 1)}, on the screen." if more else "")
 
     @staticmethod
+    def asked(seen):
+        """Did its answer end with a question to him, also with a sentence behind it? One that cannot be seen may have."""
+        return seen.cut or any("?" in x for x in sentences(spoken(seen.answer))[-3:])
+
+    @staticmethod
     def agrees(text, asked):
         """Is this only a yes, a no or the number of a choice? asked: did its last words end with a question."""
-        said = re.findall(r"[\w']+", text.casefold().replace("\u2019", "'"))
-        return bool(said) and all(x in YES or x.isdigit() or asked and x in ON for x in said)
+        said = re.findall(r"[\w']+", like(text).casefold())
+        if asked and said and re.fullmatch(r"y|yes|yeah|yep|yup|ok|okay|sure|no|nope|nah", said[0]):
+            return True                         # whatever follows it
+        return bool(said) and all(x in YES or len(x) == 1 or re.fullmatch(r"\d+(?:st|nd|rd|th)?", x) or asked and x in ON for x in said)
 
     def words(self, text, who, asked=False):
         """What may be typed into its box: one line of his words, nothing that means something else there, and no yes."""
@@ -173,10 +184,12 @@ class Addon:
             raise RuntimeError(f"say what I should tell {NAMES[who]}")
         if len(text) > MOST:
             raise RuntimeError(f"that is too long to type into a terminal, {MOST} letters is the most")
-        if PASSWORD.search(text):
+        if PASSWORD.search(like(text)):
             raise RuntimeError(f"a password or a key is yours to give, so type that into {NAMES[who]} yourself")
-        if self.agrees(text, asked) or PERMIT.search(text):
+        if self.agrees(text, asked) or PERMIT.search(like(text)):
             raise RuntimeError(f"a yes, a no or a permission I never pass on to another AI. Give it to {NAMES[who]} yourself, in its window")
+        if CLOCK.search(text):
+            raise RuntimeError("TerpPilot would take that for a clock that counts, because of the dots and the seconds in it, so your yes would not hold. Say it without the dots")
         said = re.fullmatch(r"(?i)(?:/ ?|slash )([a-z]+)", text)
         if said:
             word = said[1].casefold()
@@ -195,12 +208,16 @@ class Addon:
             return f"{name} is asking you something, so I {doing} nothing there. Answer it yourself in its window" if seen.state == "asking" else f"right above the place to type in {name} stands something that looks like a question to you. Look at it first; I {doing} nothing there"
         if seen.who == "opencode":
             return f"I can read {name}, but I cannot make out for certain what stands in its box, so I {doing} nothing there. Type it yourself"
-        if any(re.search(r"\bNORMAL\b", x) for x in term.lines[seen.box[1] + 1:] if seen.box):
-            return f"in {name} every letter is a command right now. Press the letter i there first"
         if not seen.box or seen.state == "unclear":
             return f"I cannot see where to type in {name}, so I {doing} nothing"
+        if any(re.search(r"\bNORMAL\b", x) for x in term.lines[seen.box[1] + 1:]):
+            return f"in {name} every letter is a command right now. Press the letter i there first"
         if not guarded(term, seen):
             return f"the cursor is not in the box of {name}, so I could not tell in time if it began to ask you something. Click into it, or do it there yourself"
+        if behind(term, seen):
+            return f"what stands in {name} could be a list to choose from, so I {doing} nothing there. Look at it first"
+        if f["app"] in TABS and re.match(r"[\u2801-\u28ff]", f["window"].title or f["title"]):      # and TerpPilot drops a yes when the name of the tab changed
+            return f"{name} is working, and the name of its tab changes all the time, so your yes would not hold. " + ("Press Escape there yourself" if doing == "press" else "Tell me again when it is finished, or type it there yourself")
         if ticks(term.sign()):                  # his yes would be about lines that are different a second later, and TerpPilot would drop it
             return f"{name} is working, and the seconds it counts stand right above the cursor, so your yes would not hold. " + ("Press Escape there yourself" if doing == "press" else "Tell me again when it is finished, or type it there yourself")
         return ""
@@ -239,7 +256,7 @@ class Addon:
 
     def tell(self, step):
         f = self.one(step)
-        name, text = f["seen"].name, self.words(step.get("text"), f["seen"].who, spoken(f["seen"].answer).endswith("?"))
+        name, text = f["seen"].name, self.words(step.get("text"), f["seen"].who, self.asked(f["seen"]))
         if why := self.shut(f):
             raise RuntimeError(why)
         f = self.forward(f)
@@ -257,7 +274,7 @@ class Addon:
         if why := self.shut(f, "send"):
             raise RuntimeError(f"it is typed and not sent: {why}")
         self.host.step(dict(do="key", keys="enter"), f["window"])       # and here once more, with the words it would send
-        f, gone = self.until(f, lambda f: f["seen"].state in ("asking", "working") and not f["seen"].box or f["seen"].box and squash(text) not in squash(f["seen"].draft))
+        f, gone = self.until(f, lambda f: f["seen"].state in ("asking", "working") and not f["seen"].box or f["seen"].box and not self.typed(f))        # empty: words that only changed were completed, not sent
         if not gone:
             raise RuntimeError(f"I pressed Enter, but the words still stand in the box of {name}. Look at it")
         return f"Sent to {name}." + (" It was still working, so it takes that up in between or afterwards." if busy else "")
@@ -360,6 +377,8 @@ class Addon:
         if not m:
             return None
         who = next((k for k in CALLED if m[k]), None)
+        if m["it"] and re.fullmatch(r"how(?:'s| is) it (?:going|doing)", text):
+            return None                         # a greeting
         if act == "stop" and m["it"]:
             return None                         # "stop it" is said to TerpPilot
         if m["any"] or m["it"] and said != text:
