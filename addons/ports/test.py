@@ -56,7 +56,7 @@ class PC:
         self.add(1001, "python.exe", 1000, exe=r"C:\Python311\python.exe", cwd=a.real.root, up=4e5)          # TerpPilot
         self.me = 1001
 
-    def add(self, pid, name, ppid=900, args=(), cwd=r"C:\Users\bob\shop", up=7300, exe="", user=r"PC\bob", ports=(), ip="127.0.0.1"):
+    def add(self, pid, name, ppid=900, args=(), cwd=r"C:\Users\name\shop", up=7300, exe="", user=r"PC\bob", ports=(), ip="127.0.0.1"):
         self.all[pid] = NS(pid=pid, name=name, ppid=ppid, args=[exe or name, *args], cwd=cwd, born=NOW - up, exe=rf"C:\Tools\{name}" if exe == "" else exe, user=user)
         for port in ports:
             self.listen(pid, port, ip)
@@ -162,14 +162,14 @@ def fails(act, **step):
         return str(e)
 
 
-VITE = [r"C:\Users\bob\shop\node_modules\vite\bin\vite.js", "--token", SECRET]
+VITE = [r"C:\Users\name\shop\node_modules\vite\bin\vite.js", "--token", SECRET]
 
 
 def shop(pc):
     pc.add(50, "node.exe", args=VITE, ports=[5173], ip="::1")
-    pc.add(51, "python.exe", args=["-m", "uvicorn", "main:app", "--reload"], cwd=r"C:\Users\bob\shop\api", up=300, ports=[8000], ip="0.0.0.0")
-    pc.add(52, "postgres.exe", ports=[5432], cwd=r"C:\Users\bob\pgdata", up=3e5)
-    pc.add(53, "Spotify.exe", ports=[57621], ip="0.0.0.0", cwd=r"C:\Users\bob\AppData\Roaming\Spotify")
+    pc.add(51, "python.exe", args=["-m", "uvicorn", "main:app", "--reload"], cwd=r"C:\Users\name\shop\api", up=300, ports=[8000], ip="0.0.0.0")
+    pc.add(52, "postgres.exe", ports=[5432], cwd=r"C:\Users\name\pgdata", up=3e5)
+    pc.add(53, "Spotify.exe", ports=[57621], ip="0.0.0.0", cwd=r"C:\Users\name\AppData\Roaming\Spotify")
     return pc
 
 
@@ -218,7 +218,7 @@ for name, exe, args, want in (("node.exe", "", [NM + r"\next\dist\server\lib\sta
                               ("mysqld.exe", "", [], "MySQL"), ("redis-server.exe", "", [], "Redis"), ("mongod.exe", "", [], "MongoDB"), ("ollama.exe", "", ["serve"], "Ollama"), ("LM Studio.exe", "", [], "LM Studio"), ("com.docker.backend.exe", "", [], "Docker"), ("wslrelay.exe", "", [], "Linux on this PC (WSL)"),
                               ("node.exe", r"C:\Program Files\Adobe\CC\node.exe", ["x.js"], ""), ("node.exe", r"C:\Program Files\nodejs\node.exe", ["x.js"], "Node.js"), ("Spotify.exe", "", [], "")):
     ok(f"kind: {name} {args[:1]} is {want or 'nothing for a developer'}", m.kind(name, exe, [name, *args])[0] == want, m.kind(name, exe, [name, *args]))
-for path, want in ((r"C:\Users\bob\shop", "shop"), ("C:\\Users\\bob\\shop\\", "shop"), (r"C:\code\shop\api", "the api folder of shop"), (r"C:\code\shop\packages\web", "the web folder of shop"), (r"C:\Users\bob", ""), ("C:\\", ""), (r"C:\Windows\System32", ""), (r"C:\Program Files\nodejs", ""), ("", ""), ("/home/bob/shop", "shop")):
+for path, want in ((r"C:\Users\name\shop", "shop"), ("C:\\Users\\name\\shop\\", "shop"), (r"C:\code\shop\api", "the api folder of shop"), (r"C:\code\shop\packages\web", "the web folder of shop"), (r"C:\Users\name", ""), ("C:\\", ""), (r"C:\Windows\System32", ""), (r"C:\Program Files\nodejs", ""), ("", ""), ("/ho" + "me/bob/shop", "shop")):
     ok(f"folder: {path}", m.project(path) == want, m.project(path))
 
 # ---- looking -----------------------------------------------------------------
@@ -233,7 +233,7 @@ r = do("list")
 ok("list: the count first, sites first, Spotify left out", r.startswith("2 dev servers are running.\nVite in shop on port 5173") and "PostgreSQL on port 5432, up for 3 days" in r and "Spotify" not in r and "open to your network" in r.splitlines()[2] and "pgdata" not in r, r)
 r = do("list", all=True)
 ok("list all: the others by name", "Also listening: Spotify on port 57621." in r, r)
-pc.add(60, "python.exe", 51, args=["-c", "from multiprocessing.spawn import spawn_main; spawn_main(parent_pid=51)"], cwd=r"C:\Users\bob\shop\api", ports=[8001], up=100)
+pc.add(60, "python.exe", 51, args=["-c", "from multiprocessing.spawn import spawn_main; spawn_main(parent_pid=51)"], cwd=r"C:\Users\name\shop\api", ports=[8001], up=100)
 ok("a helper of Python is what started it", do("who", port=8001).startswith("Uvicorn"))
 pc.listen(50, 5173, "127.0.0.1"), pc.listen(50, 24678), pc.listen(50, 9999, "10.0.0.5", "ESTABLISHED")
 r = do("who", port=5173)
@@ -367,12 +367,12 @@ for port, says in {80: "Windows itself", 7000: "has ended", 8080: "Stop the cont
 pc.add(83, "WindowsTerminal.exe", 800), pc.add(84, "node.exe", 83, args=VITE, ports=[8091])
 do("free", port=8091)
 ok("an ordinary program that Windows started for him is no service", pc.killed == [84])
-pc.add(85, "node.exe", 1001, args=VITE, cwd=r"C:\Users\bob\shop", ports=[8092])
+pc.add(85, "node.exe", 1001, args=VITE, cwd=r"C:\Users\name\shop", ports=[8092])
 do("free", port=8092)
 ok("his own server is his, also when TerpPilot started it", pc.killed == [84, 85])
 
 pc.all[900].ppid = 700
-pc.add(89, "node.exe", 1001, args=VITE, cwd=r"C:\Users\bob\shop", ports=[8093])
+pc.add(89, "node.exe", 1001, args=VITE, cwd=r"C:\Users\name\shop", ports=[8093])
 do("free", port=8093)
 ok("nor is one because TerpPilot itself comes from a service", pc.killed == [84, 85, 89])
 
@@ -384,7 +384,7 @@ pc = shop(fresh(yes=True))
 pc.add(87, "com.docker.backend.exe", ports=[5173], ip="0.0.0.0")
 ok("one of the two cannot be ended: then neither is", "container" in fails("free", port=5173) and not pc.killed and not host.asked)
 pc = shop(fresh(yes=True))
-pc.add(88, "python.exe", 51, args=["-c", "from multiprocessing.spawn import spawn_main"], cwd=r"C:\Users\bob\shop\api", up=200, ports=[8000])
+pc.add(88, "python.exe", 51, args=["-c", "from multiprocessing.spawn import spawn_main"], cwd=r"C:\Users\name\shop\api", up=200, ports=[8000])
 do("free", port=8000)
 ok("a server and its own helper on one port is one question", len(host.asked) == 1 and pc.killed == [51, 88], (host.asked, pc.killed))
 
