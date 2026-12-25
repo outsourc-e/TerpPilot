@@ -47,13 +47,13 @@ PR = r"(?:(?:pull|poll|pool|full) requests?|p ?rs?)"
 ONE = rf"{PR} ((?:number |hash )?[a-z0-9 ]{{1,40}})"
 THAT = rf"(?:the|this|that|my) {PR}"
 ON = rf"(?: (?:on|in|of|for|from) (?:{ONE}|{THAT}))?"
-CHECKS = r"(?:checks?|c ?i|pipeline|ci checks|github checks|github actions)"
+CHECKS = r"(?:checks|c ?i|pipeline|ci checks|github checks|github actions)"
 RULES = [(re.compile(p), s) for p, s in (
     (rf"(?:(?:are|is) there |do i have |have i got |what |which )?(?:any |the |my )?(?:open |new )?{PR}(?: are| is)? (?:waiting(?: (?:for|on) (?:me|my review))?|(?:for me )?to review|that need my review|i (?:need|have) to review)", dict(act="waiting")),
     (rf"(?:show me |list |what are |how are |read me )?my (?:own )?open {PR}", dict(act="mine")),
-    (r"is (?:my|the) (?:build|ci|c i|pipeline) (?:green|red)(?: yet| again)?|(?:did|have) (?:my|the) (?:github |ci |c i )?checks (?:pass|passed|gone through)(?: yet)?|is (?:ci|c i) (?:green|red|passing|done)(?: yet)?", dict(act="checks", mine=True)),
-    (rf"(?:are|did|have) (?:my |the |all |all the )?(?:ci |github )?checks (?:green|red|pass|passed|passing|done|through|ok)(?: yet)?{ON}|(?:how are|what about) the checks (?:on|of|for) (?:{ONE}|{THAT})|is (?:{ONE}|{THAT}) green(?: yet)?", dict(act="checks")),
-    (rf"why (?:did|do|are|is|have) (?:my |the )?(?:ci |github )?{CHECKS} (?:fail|failed|failing|red|broken){ON}|why (?:is|did) (?:{ONE}|{THAT}) (?:red|fail|failing)|(?:what|which checks?) failed (?:in ci|in c i|on github|on (?:{ONE}|{THAT}))", dict(act="why")),
+    (r"is (?:my|the) (?:build|ci|c i|pipeline) (?:green|red)(?: yet| again)?|(?:did|have) (?:my|the) (?:(?:github |ci |c i )?checks (?:pass|passed)|(?:github |ci |c i )checks gone through)(?: yet)?|is (?:ci|c i) (?:green|red|passing|done)(?: yet)?", dict(act="checks", mine=True)),
+    (rf"(?:are|did|have) (?:my |the |all |all the )?(?:(?:ci |github )?checks (?:green|red|pass|passed|passing)(?: yet)?{ON}|(?:ci |github )checks (?:done|through|ok)(?: yet)?{ON}|checks (?:done|through|ok)(?: yet)? (?:on|in|of|for|from) (?:{ONE}|{THAT}))|(?:how are|what about) the checks (?:on|of|for) (?:{ONE}|{THAT})|is (?:{ONE}|{THAT}) green(?: yet)?", dict(act="checks")),
+    (rf"why (?:did|do|are|is|have) (?:my |the )?(?:(?:ci |github )?{CHECKS} (?:fail|failed|failing|red|broken){ON}|(?:(?:ci |github )check (?:fail|failed|failing){ON}|check (?:fail|failed|failing) (?:on|in|of|for|from) (?:{ONE}|{THAT})))|why (?:is|did) (?:{ONE}|{THAT}) (?:red|fail|failing)|(?:what|which checks?) failed (?:in ci|in c i|on github|on (?:{ONE}|{THAT}))", dict(act="why")),
     (rf"what(?:'s| is| has) (?:new|happening|going on|happened|changed) (?:in|on|with) (?:{ONE}|{THAT})|(?:tell me about|how is|what is|what's|summari[sz]e|read me|what about) {ONE}", dict(act="show")),
     (rf"(?:read(?: me)?|what are|show me|tell me) (?:the |all the |all )?(?:review comments|code review comments|reviews? comments){ON}|(?:read(?: me)?|what are) the reviews? (?:on|of|for|from) (?:{ONE}|{THAT})|what did (?:the )?reviewers? (?:say|write){ON}", dict(act="reviews")),
     (rf"approve (?:{ONE}|{THAT})", dict(act="approve")),

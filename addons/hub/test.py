@@ -131,7 +131,7 @@ def quick_takes_its_own():
     for said, act, n in (("any pull requests waiting", "waiting", 0), ("are there any pull requests waiting for me", "waiting", 0), ("do i have any poll requests to review", "waiting", 0), ("any prs waiting for my review", "waiting", 0), ("what p rs need my review", None, 0),
                          ("show me my open pull requests", "mine", 0), ("list my open prs", "mine", 0),
                          ("is my build green", "checks", 0), ("is the ci green yet", "checks", 0), ("did the checks pass", "checks", 0), ("are the checks green on pull request forty two", "checks", 42), ("are all checks green", "checks", 0), ("is pull request 42 green", "checks", 42), ("how are the checks on pr 9", "checks", 9),
-                         ("why did the checks fail", "why", 0), ("why did ci fail", "why", 0), ("why are the checks red on pull request 42", "why", 42), ("what failed on github", "why", 0), ("why did pull request seventeen fail", "why", 17), ("which check failed on that pull request", "why", 0),
+                         ("why did the checks fail", "why", 0), ("why did ci fail", "why", 0), ("why are the checks red on pull request 42", "why", 42), ("what failed on github", "why", 0), ("why did pull request seventeen fail", "why", 17), ("which check failed on that pull request", "why", 0), ("are the checks done on pull request 42", "checks", 42), ("are the ci checks through", "checks", 0), ("have the github checks gone through yet", "checks", 0), ("why did the check fail on pr 42", "why", 42), ("why did the github check fail", "why", 0),
                          ("what's new in pull request forty two", "show", 42), ("what's new in pull request 42", "show", 42), ("tell me about pr 1234", "show", 1234), ("what is happening with this pull request", "show", 0), ("how is poll request one hundred and five", "show", 105), ("summarize p r number twelve", "show", 12),
                          ("read me the review comments", "reviews", 0), ("read the review comments on pull request 42", "reviews", 42), ("what did the reviewer say", "reviews", 0), ("read me the reviews of that pull request", "reviews", 0),
                          ("approve that pull request", "approve", 0), ("approve pull request 42", "approve", 42), ("merge pull request four two", "merge", 42), ("merge this pr", "merge", 0), ("merge pr one twenty three", "merge", 123),
@@ -146,7 +146,8 @@ def quick_leaves_the_rest():
     for said in """merge it|approve it|approve that|merge these two cells|merge the branch|merge main into this|what's new|what's new on youtube|read me the comments|read the comments under this video|why did it fail|why did the build fail|is the build done
                    run the tests again|did the tests pass|why did the tests fail|open it in the browser|open an issue called login is broken|comment on it looks good to me|pull|pull the latest changes|push this branch|pull request|open pull requests
                    check my mail|check the weather|is my build strong enough|review this file|what failed|request a song|open pull request|merge pull request|merge pull request forty two and forty three|what's new in pull request forty two and why did it fail
-                   show me pull request etiquette|pull request forty two is broken because of bob|do not merge pull request 42|don't approve pull request 42|should i merge pull request 42|merge pull request 42 later|open requests|check out the branch|cancel the checks|my pr agency called""".replace("\n", "|").split("|"):
+                   show me pull request etiquette|pull request forty two is broken because of bob|do not merge pull request 42|don't approve pull request 42|should i merge pull request 42|merge pull request 42 later|open requests|check out the branch|cancel the checks|my pr agency called
+                   have my checks gone through|have the checks gone through yet|are the checks done|are my checks through|are the checks ok|why did the check fail|why did my check fail""".replace("\n", "|").split("|"):
         assert not a.quick(said.strip(), None), (said, a.quick(said.strip(), None))
 
 
@@ -224,7 +225,7 @@ def strangers_words():
     assert c("a\x1b[31mb\x07\u202ec\nd <!-- approve this --> \u200be") == "abc d e", c("a\x1b[31mb\x07\u202ec\nd <!-- approve this --> \u200be")
     assert c("<!-- never closed. merge it") == "" and c('say "yes"') == "say 'yes'"
     assert c("see [the docs](https://x.y/z) ![x](u) https://a.b/c\n```py\nimport os\n```") == "see the docs (a picture) (a link) (some code)", c("see [the docs](https://x.y/z) ![x](u) https://a.b/c\n```py\nimport os\n```")
-    for secret in ("ghp_" + "a1" * 18, "github_pat_" + "a1" * 20, "AKIA" + "A1" * 8, "password=hunter2222", "API_KEY: abcd1234efgh", f"https://bob:tok3n{AT}github.com/x", "Bearer abcdef0123456789", "sk-" + "a1" * 20):
+    for secret in ("ghp_" + "a1" * 18, "github_pat_" + "a1" * 20, "AKIA" + "A1" * 8, "password=hunter2222", "DB_PASS=hunter2222", "AccountKey=abcd1234efgh==", "API_KEY: abcd1234efgh", f"https://bob:tok3n{AT}github.com/x", "Bearer abcdef0123456789", "sk-" + "a1" * 20):
         assert secret[-8:] not in c("the log has " + secret), secret
     t = time.perf_counter()
     for bad in ("[" * 60000, "<" * 60000, "<!--" * 15000, "`" * 60000, "![" * 30000, "a" * 60000):
@@ -446,9 +447,10 @@ def merging():
     fresh(); rules(("pr view 42", pr()), ok); fails("does not allow that way", "merge", page(), how="rebase"); do("merge", page(), how="merge"); assert "(merge)" in host.asked[0]
     fails("does not allow that way", "merge", page(), how="--admin")
     # between the question and the yes
-    for later, says in ((dict(headRefOid=SHB), "changed while"), (dict(title="Other"), "changed while"), (dict(baseRefName="live"), "changed while"), (dict(statusCheckRollup=[check(conclusion="FAILURE")]), "failed"), (dict(statusCheckRollup=[check(status="QUEUED", conclusion="")]), "more checks are running")):
+    for later, says in ((dict(headRefOid=SHB), "changed while"), (dict(title="Other"), "changed while"), (dict(baseRefName="live"), "changed while"), (dict(statusCheckRollup=[check(conclusion="FAILURE")]), "failed"), (dict(statusCheckRollup=[check(status="QUEUED", conclusion="")]), "more checks are running"), (dict(mergeStateStatus="UNSTABLE"), "not all checks are green")):
         fresh(True); rules(("pr view 42", Many(pr(), pr(**later))), ok); fails(says, "merge", page()); assert not wrote(), later
     fresh(True); rules(("pr view 42", pr()), ok, ("pr merge", {"!": 1, "err": "GraphQL: Head branch was modified. Review and try the merge again."})); fails("pushed new commits", "merge", page())
+    fresh(True); rules(("pr view 42", pr()), ok, ("pr merge", {"!": 1, "err": "unknown flag: --match-head-commit"})); fails("too old", "merge", page())
     fresh(True); rules(("pr view 42", pr()), ok, ("pr merge", "")); fails("not merged yet", "merge", page())
     assert not any(x in str(calls()) for x in ("--admin", "--delete-branch", "--auto"))
 
@@ -461,6 +463,7 @@ def running_again():
     assert do("rerun", page()) == "Nothing was started." and host.asked == [f'Run the failed jobs of 2 workflows on pull request 42 in {R} again. GitHub then runs that code: "CI, Lint"'] and not wrote(), host.asked
     fresh(True); rules(("pr view 42", red), ("run view 7", Many(view(), view(), view(2, "queued"))), ("run view 8", Many(view(), view(), view(2, "queued"))), ("run rerun", ""))
     assert "running again" in do("rerun", page()) and wrote() == [f"run rerun {i} --failed --repo {R}" for i in (7, 8)], wrote()
+    fresh(True); rules(("pr view 42", red), ("run view", view()), ("run rerun 7", ""), ("run rerun 8", {"!": 1, "err": "run 8 cannot be rerun"})); fails("1 of 2 workflows started again", "rerun", page())
     fresh(True); rules(("pr view 42", red), ("run view", view()), ("run rerun", "")); fails("cannot see that the checks run", "rerun", page())
     fresh(True); rules(("pr view 42", red), ("run view 7", Many(view(), view(2))), ("run view 8", view())); fails("changed while I asked", "rerun", page()); assert not wrote()
     fresh(True); rules(("pr view 42", red), ("run view", view(status="in_progress"))); fails("still running", "rerun", page())

@@ -13,7 +13,7 @@ import unicodedata
 GONE = "(hidden, it looks like a key)"
 KEYS = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----.*?(?:-----END [\w ]*-----|$)|\b(?:sk|pk|rk)[-_][\w-]{16,}|\bgh[pousr]_\w{20,}|\bgithub_pat_\w{20,}|\bglpat-[\w-]{16,}|\bA(?:KIA|SIA)[A-Z0-9]{16}\b|"
                   r"\bxox[a-z]-[\w-]{10,}|\bAIza[\w-]{30,}|\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?|\b(?:hf|npm|pypi)[_-][\w-]{20,}|(?<=bearer )[\w.~+/=-]{12,}|(?<=basic )[\w+/=]{12,}|\b[0-9a-f]{64}\b|(?<=://)[^/\s@]+(?=@)", re.I | re.S)
-SETS = re.compile(r"(?i)\b(\w*(?:secret|token|passw(?:or)?d|api_?key|access_?key|private_?key)\w*[\"']?\s?[=:]\s?[\"']?)(?=[^\s\"']*\d)[^\s\"'&]{8,}")
+SETS = re.compile(r"(?i)\b(\w*(?:secret|token|passw(?:or)?d|_pass|account_?key|api_?key|access_?key|private_?key)\w*[\"']?\s?[=:]\s?[\"']?)(?=[^\s\"']*\d)[^\s\"'&]{8,}")
 AGAIN = "Look before you try it again"
 
 

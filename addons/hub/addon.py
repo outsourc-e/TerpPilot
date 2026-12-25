@@ -461,10 +461,12 @@ class Addon:
         self.same(x, now, "merged")
         if len(found[2]) > len(going):
             raise RuntimeError("more checks are running now than when I asked, so I did not merge it")
+        if now.get("mergeStateStatus") == "UNSTABLE" != x.get("mergeStateStatus"):
+            raise RuntimeError("GitHub now says that not all checks are green, which it did not when I asked, so I did not merge it")
         try:
             self.gh.run("pr", "merge", str(n), "--repo", repo, f"--{how}", "--match-head-commit", x["headRefOid"], writes=True)
         except Failed as e:
-            if "head" in e.said.casefold() and ("modified" in e.said.casefold() or "match" in e.said.casefold()):
+            if "unknown flag" not in e.said.casefold() and "head" in e.said.casefold() and ("modified" in e.said.casefold() or "match" in e.said.casefold()):
                 raise RuntimeError("somebody pushed new commits to it just now, so it was not merged")
             raise
         self.keep(at, repo, "pr", n, sha=x["headRefOid"])
@@ -488,10 +490,13 @@ class Addon:
         flows = ", ".join(dict.fromkeys(clean(x["workflowName"], 40) or "one without a name" for x in runs.values()))
         if not self.headed(f"Run the failed jobs of {some(len(ids), 'workflow')} on {what} in {repo} again. GitHub then runs that code", flows):
             return "Nothing was started."
-        for i in ids:
-            if look(i) != runs[i]:
-                raise RuntimeError("something there changed while I asked, so I started nothing more")
-            self.gh.run("run", "rerun", i, "--failed", "--repo", repo, writes=True)
+        for k, i in enumerate(ids):
+            try:
+                if look(i) != runs[i]:
+                    raise RuntimeError("something there changed while I asked, so I started nothing more")
+                self.gh.run("run", "rerun", i, "--failed", "--repo", repo, writes=True)
+            except RuntimeError as e:
+                raise RuntimeError(f"{k} of {some(len(ids), 'workflow')} started again, then it stopped: {e}") if k else e
         started = lambda i: (lambda x: x["attempt"] > runs[i]["attempt"] or x["status"] != "completed")(look(i))
         for i in ids:
             if not self.back(lambda: started(i)):
