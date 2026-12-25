@@ -87,15 +87,8 @@ APPS = {"code": Editor("VS Code", "page", CODE), "code - insiders": Editor("VS C
         "windsurf": Editor("Windsurf", "page", CODE), "windsurf - next": Editor("Windsurf", "page", CODE), "cursor": Editor("Cursor", "page", CURSOR),
         **{x + bits: Editor(name, "java", JETBRAINS) for x, name in IDEA.items() for bits in ("", "64")}, "rider": Editor("Rider", "java", RIDER), "rider64": Editor("Rider", "java", RIDER),
         "devenv": Editor("Visual Studio", "wpf", STUDIO), "sublime_text": Editor("Sublime Text", "sublime", SUBLIME, False), "notepad++": Editor("Notepad++", "npp", NOTEPAD, False)}
-# Only when Windows does not say which program it is. Any web page can call itself that.
-TITLES = [(re.compile(rf"(?:^|[-\u2014] ){re.escape(t)}(?: \(Administrator\)| \[Administrator\])?$"), APPS[a]) for t, a in
-          (("Visual Studio Code", "code"), ("Visual Studio Code - Insiders", "code - insiders"), ("VSCodium", "vscodium"), ("Windsurf", "windsurf"), ("Cursor", "cursor"), ("Microsoft Visual Studio", "devenv"), ("Sublime Text", "sublime_text"), ("Notepad++", "notepad++"))]
 
 
 def which(window):
-    """The editor that this window belongs to, or nothing."""
-    app = re.sub(r"\.exe$", "", str(getattr(window, "app", "") or "").strip().casefold())
-    if app:
-        return APPS.get(app)
-    title = str(getattr(window, "title", "") or "")
-    return next((e for rule, e in TITLES if rule.search(title)), None)
+    """The editor that this window belongs to, or nothing. Only its program counts: any web page can call itself Visual Studio Code."""
+    return APPS.get(re.sub(r"\.exe$", "", str(getattr(window, "app", "") or "").strip().casefold()))

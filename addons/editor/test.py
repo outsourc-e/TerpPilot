@@ -34,6 +34,7 @@ class Code:
     def __init__(self, app="Code.exe", focus="code", fkeys=False, menus=True, title="main.py - shop - Visual Studio Code"):
         self.app, self.title, self.at, self.term, self.focus, self.fkeys, self.menus = app, title, dict(pid=7, window_id=70), None, focus, fkeys, menus
         self.ln, self.last, self.box, self.typed, self.new, self.debugging, self.code, self.did, self.stuck, self.extra, self.menu_is = 7, 90, "", "", False, False, "", [], (), "", None
+        self.more, self.first, self.late = {}, "", ""
         self.read()
 
     def read(self):
@@ -53,9 +54,11 @@ class Code:
                                                  commands="Type the name of a command to run.", symbol="Type the name of a symbol to go to.")[self.box], value=dict(commands=">", symbol="@", line=":").get(self.box, "") + self.typed)
             r |= {50 + n: dict(role="ListItem", label=x, at=(0, 100 + n, 9, 110 + n)) for n, x in enumerate(self.offered())}
         on = dict(code=1, terminal=21, none=0).get(self.focus) if not self.box else 40 if self.box == "search" else 41 if self.box == "rename" else 42
-        self.rows = {i: dict(dict(value="", enabled=True, selected=None), **x, focused=i == on) for i, x in r.items()}
+        r |= self.more                          # what else stands there. It may have the cursor
+        self.rows = {i: dict(dict(value="", enabled=True, selected=None, focused=i == on), **x) for i, x in r.items()}
         found = "\n12 results in 3 files" if self.box == "search" and self.typed == "fetch user" else "\nNo results found. Review your settings" if self.box == "search" and self.typed else ""
-        self.text = "\n".join([self.title] + [x["label"] for x in self.rows.values()]) + found + self.extra
+        found = self.late or found
+        self.text = self.first + "\n".join([self.title] + [x["label"] for x in self.rows.values()]) + found + self.extra
         return self
 
     def offered(self):
@@ -164,7 +167,7 @@ ACTS = {"go to definition": "definition", "jump to the definition of this": "def
         "save all files": "save_all", "close the editor tab": "close", "go back in the code": "back", "rename this symbol": "rename"}
 NO = ["go back", "close this tab", "next tab", "delete that", "delete the second row", "comment on this post", "comment nice work", "format my essay", "step it up", "move it up", "start recording", "stop", "continue", "find my keys", "open the terminal", "open file main dot py",
       "go to line", "go to line one twenty", "go to the front of the line", "line up the pictures", "what is on line 42", "drop me a line", "search for lofi hip hop", "search in all files for foo and replace it with bar", "undo that", "save this", "save it as budget", "close everything", "rename this file to report",
-      "duplicate this tab", "split the bill", "expand this", "show me the next one", "next", "git status", "run the tests", "commit this", "what does this function do", "select all", "start debugging with me later", "references", "add a comment that says why", "delete this line of coke joke"] + ORDINARY
+      "duplicate this tab", "split the bill", "expand this", "show me the next one", "next", "git status", "run the tests", "commit this", "what does this function do", "select all", "start debugging with me later", "references", "close the editor", "look in all my files for tax 2024", "search all my files for passport", "add a comment that says why", "delete this line of coke joke"] + ORDINARY
 front = SimpleNamespace(app="Code.exe", title="")
 for said, n in YES.items():
     check(f"quick: {said}", a.quick(said, front) == dict(do="editor", act="line", n=n), a.quick(said, front))
@@ -186,7 +189,7 @@ check("numbers", [words["number"](x) for x in ("zero", "ninety nine", "three hun
 name = lambda app, title="": getattr(keys["which"](SimpleNamespace(app=app, title=title)), "name", None)
 check("editors by their program", [name(x) for x in ("Code.exe", "Cursor.exe", "Windsurf.exe", "VSCodium.exe", "idea64.exe", "pycharm64.exe", "rider64.exe", "devenv.exe", "sublime_text.exe", "notepad++.exe", "chrome.exe", "notepad.exe")] ==
       ["VS Code", "Cursor", "Windsurf", "VSCodium", "IntelliJ", "PyCharm", "Rider", "Visual Studio", "Sublime Text", "Notepad++", None, None])
-check("a title counts only without a program", name("", "\u25cf a.py - Visual Studio Code") == "VS Code" and name("msedge.exe", "a.py - Visual Studio Code") is None and name("", "How to use Visual Studio Code") is None)
+check("a title counts for nothing", name("", "\u25cf a.py - Visual Studio Code") is None and name("msedge.exe", "a.py - Visual Studio Code") is None)
 hers = [e.ways for e in {id(e): e for e in keys["APPS"].values()}.values()]
 all_ = {k for ways in hers for w in ways.values() for k in w["keys"].split()}
 try:
@@ -295,7 +298,7 @@ for evil in ("user count", "a;b", "9lives", "-x", "a\nb", "x()"):
 w = use(Code())
 check("command: always asked", do(w, "command", what="Join Lines") == "! no" and host.asked == ["click Join Lines"] and not w.box)
 host.yes = True
-check("command: run", do(w, "command", what="join lines") == "Ran join lines in VS Code." and "Join Lines" in w.did)
+check("command: run", do(w, "command", what="join lines") == "Chose join lines from the list of commands in VS Code." and "Join Lines" in w.did)
 w = use(Code())
 host.yes = True
 check("command: only one of that very name", "no command called run" in (x := do(w, "command", what="run")) and "Run Task" in x and not host.asked, x)
@@ -340,6 +343,45 @@ threading.Timer(.3, a.stop).start()
 t = time.monotonic()
 check("stop ends the waiting", do(w, "line", n=5) == "! stopped" and time.monotonic() - t < 1.2)
 check("and the next one works again", do(use(Code()), "line", n=5) == "You are at line 5.")
+
+
+# ---- what looks like something it is not
+w = use(Code())
+w.more = {60: dict(role="Edit", label="Type a message", value="", focused=True)}
+w.rows = w.read().rows
+w.extra, first = "x", w.rows.pop(1)
+real_read = w.read
+w.read = lambda: (real_read(), [r.update(focused=i == 60) for i, r in w.rows.items()], w)[2]
+check("a chat beside the code is not taken for the box at the top", "typed nothing" in do(w, "line", n=42) and len(host.steps) == 1, host.steps)
+w = use(Code())
+w.first = "# see Ln 42, Col 3 of the old file\n"
+w.last = 5
+check("line: words in the code are not the place of the cursor", "shows line 5, not 42" in (x := do(w, "line", n=42)), x)
+w = use(Code())
+w.more = {60: dict(role="Button", label="Continue")}
+host.yes = True
+check("continue: the button of a coding agent is not the debugger's", "nothing being debugged" in (x := do(w, "go_on")) and not host.steps, (x, host.steps))
+w = use(Code())
+w.more = {30: dict(role="Button", label="Pause (F6)"), 31: dict(role="Button", label="Step Over (F10)", enabled=False), 60: dict(role="Button", label="Continue")}
+check("continue: nor while the program runs", "running" in (x := do(w, "go_on")) and not host.steps, (x, host.steps))
+w = use(Code())
+w.title = "a\u202egnp.py - shop - Visual Studio Code"
+check("debug: nothing in the question turns its words round", do(w, "debug") == "Nothing was started." and "\u202e" not in host.asked[0], host.asked)
+w = use(Code(focus="none"))
+real, host.approve = host.approve, lambda what, *_: setattr(w, "focus", "terminal") or True
+check("the cursor went to the terminal while it was asked", "changed while I asked" in (x := do(w, "next_match")) and not host.steps, x)
+host.approve = real
+w = use(Code())
+w.late = "\n12 results in 3 files"
+check("search: the count of the search before is not told as this one's", "may still be" in (x := do(w, "search", what="other thing")), x)
+w = use(Code())
+host.terppilot.act = lambda step, window: (w.act(step, window), setattr(w, "ln", 7))
+check("symbol: not said to be there when the cursor did not move", not (x := do(w, "symbol", what="load cart")).startswith("You are at load_cart"), x)
+w = use(Code())
+host.yes = True
+check("command: what cannot be seen is not called done", not do(w, "command", what="join lines").startswith("Ran "))
+for title in ("Evil - Visual Studio Code", "x - Microsoft Visual Studio", "Cursor"):
+    check(f"a window of an unknown program is no editor, whatever it calls itself: {title}", name("", title) is None and name(None, title) is None)
 
 
 # ---- the others
@@ -414,6 +456,15 @@ w = other("notepad++.exe", "a.txt - Notepad++")
 check("Notepad++ has no definition and no debugger", all("I know no key in Notepad++" in do(w, x) for x in ("definition", "debug", "terminal", "file", "command")) and not host.steps)
 check("not an editor", "not a code editor" in do(Plain("chrome.exe", "a.py - Visual Studio Code"), "delete") and a.quick("save all", None) is None)
 check("no window, and no such step", do(None, "delete").startswith("!") and "do not know" in do(w, "explode"))
+w = other("devenv.exe", "Tools (Running) Shop - Microsoft Visual Studio")
+check("Visual Studio: a project that is called Running does not run", "nothing being debugged" in do(w, "go_on") and not host.steps)
+w = other("idea64.exe", "shop \u2013 Main.java", "3:1 10:30", [dict(role="Edit", label="[Line] [:column]:"), dict(role="Button", label="OK")])
+check("IntelliJ: ten thirty is not line ten", "does not show me" in (x := do(w, "line", n=10)), x)
+w = other("idea64.exe", "shop \u2013 Main.java", "3:1")
+check("IntelliJ: where the line cannot be seen, nobody says that nothing moved", "same place" not in (x := do(w, "definition")) and "Pressed ctrl B" in x, x)
+w = other("notepad++.exe", "a.txt - Notepad++")
+host.terppilot.act = lambda step, window: (host.steps.append(step), setattr(w, "title", "*a.txt - Notepad++"))
+check("close: a mark in the title is not a closed file", "is closed" not in (x := do(w, "close")), x)
 long = [x for x in keys["FOR"] if len(a.told(dict(act=x))) > 60]
 check("the bar has words for all of them", not long and a.told({}) == "Worked in the editor")
 print(f"\n{count - bad} of {count} hold")

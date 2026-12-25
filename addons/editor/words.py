@@ -38,7 +38,7 @@ IT = r"(?:this|that|it|these|those|this out|that out|it out|(?:this|that|the) (?
 LINE = r"(?:this|that|the|the current) line"
 IN = r"(?: (?:in|of) (?:the|my) (?:editor|code|ide))?"
 AT = re.compile(rf"(?:{GO}(?:the )?)?line (?:number )?([a-z0-9 -]+?){IN}")
-SEARCH = re.compile(r"(?:search|look)(?: in| through)? (?:all|all the|all of the) (?:files|my files) for (.+)|(?:search|look) in files for (.+)")
+SEARCH = re.compile(r"(?:search|look)(?: in| through)? (?:all|all the|all of the) files for (.+)|(?:search|look) in files for (.+)")
 RULES = [(re.compile(f"(?:{p}){IN}"), act) for act, p in dict(
     definition=rf"{GO}(?:the |its )?definition(?: of (?:this|that|it))?", implementation=rf"{GO}(?:the |its )?implementations?(?: of (?:this|that|it))?",
     references=r"(?:find|show)(?: me)?(?: all)?(?: the| its)? (?:references|usages)(?: (?:of|to) (?:this|that|it))?", next_error=rf"(?:{GO}|show )?(?:the )?next (?:error|problem|warning)",
@@ -50,7 +50,7 @@ RULES = [(re.compile(f"(?:{p}){IN}"), act) for act, p in dict(
     next_match=r"(?:select|add|add a cursor (?:at|on|to)|(?:multi|multiple) cursors? (?:on|at)) (?:the )?next (?:match|occurrence)", all_matches=r"select (?:all|all the|every) (?:matches|occurrences|match|occurrence)",
     split=r"split (?:the |this |my )?editor", next_tab=r"(?:go to |switch to )?(?:the )?next (?:editor(?: tab)?|tab in (?:the|my) editor)", previous_tab=r"(?:go to |switch to )?(?:the )?previous (?:editor(?: tab)?|tab in (?:the|my) editor)",
     terminal=r"(?:open|show|show me|bring up|focus) (?:the )?(?:integrated terminal|terminal panel|terminal in (?:the|my) editor)", palette=r"(?:(?:open|show|show me|bring up) )?(?:the )?command palette", save_all=r"save (?:all|everything|all (?:the |my )?(?:files|open files))",
-    back=r"(?:go|navigate|jump) back in (?:the|my) (?:code|editor)", forward=r"(?:go|navigate|jump) forward in (?:the|my) (?:code|editor)", close=r"close (?:the |this |that )?editor tab|close (?:the|this|that) editor", rename=r"rename (?:this |that |the )?symbol").items()]
+    back=r"(?:go|navigate|jump) back in (?:the|my) (?:code|editor)", forward=r"(?:go|navigate|jump) forward in (?:the|my) (?:code|editor)", close=r"close (?:the |this |that )?editor tab", rename=r"rename (?:this |that |the )?symbol").items()]
 MORE = re.compile(r"\b(?:and|then|but|or|with|in)\b")          # what comes behind may be another request, or a place
 
 

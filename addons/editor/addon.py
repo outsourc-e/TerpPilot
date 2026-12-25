@@ -16,12 +16,12 @@ SHELL = re.compile(r"terminal(?: \d+)?(?:[, ]|$)", re.I)      # "Terminal 1, pws
 CLOSED = re.compile(r"editor is not accessible", re.I)      # what VS Code calls the code while no screen reader is in use
 LOUD = re.compile(r"ctrl\+[cdyz]\b")                        # in a terminal: end the program, close the shell, paste, put it to sleep
 VIM = re.compile(r"-- ?(?:NORMAL|INSERT|VISUAL|REPLACE)\b")
-QUICK = re.compile(r"Type (?:the|a|to)\b|Search files\b|Go to (?:line|symbol)\b", re.I)       # how VS Code names its box at the top, whatever it is asking for
+QUICK = re.compile(r"Type (?:the|a) (?:line|name)\b|Search files\b|Go to (?:line|symbol)\b", re.I)       # how VS Code names its box at the top, whatever it is asking for. "Type a message" is a chat
 PLACE = re.compile(r"\bLn\s*:?\s*(\d[\d,.]*)|\bLine (\d+), Column")
 PANEL = re.compile(r"\bDeveloper (?:PowerShell|Command Prompt)\b|\bTerminal\b")
 CLOCK = re.compile(r"(?<![\d:])(\d+):\d+(?![\d:])")        # how JetBrains says it. A time of day looks the same, so it only counts for the line he wanted
 FOUND = re.compile(r"\b[\d,.]+ results? in [\d,.]+ files?\b|\bNo results found\b", re.I)
-RUNNING = re.compile(r"\((?:Debugging|Running)\)")          # in the title of Visual Studio
+RUNNING = re.compile(r"\((?:Debugging|Running)\) - ")          # in the title of Visual Studio
 BAD = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]")
 flat = lambda x: re.sub(r"[\s_-]+", "", str(x)).casefold()
 bare = lambda x: re.sub(r"^[\w /]+: ", "", str(x)).strip().casefold()          # "View: Split Editor" is found as "Split Editor"
@@ -83,7 +83,7 @@ class Addon:
         if SHELL.match(label):
             return "terminal", label
         file = self.file(ed, window)
-        if at["role"] in BOXES and (CLOSED.search(label) or file and label.casefold().startswith(file.casefold())):
+        if at["role"] in BOXES and (CLOSED.search(label) or file and re.match(re.escape(file) + r"(?:[,\s]|$)", label, re.I)):
             return "code", label
         return ("box", label) if at["role"] in BOXES else ("", "")
 
@@ -100,7 +100,8 @@ class Addon:
         text = str(window.text or "")
         if ed.kind == "java":
             return want if want and any(int(x) == want for x in CLOCK.findall(text)) else None
-        return int(re.sub(r"\D", "", m[1] or m[2])) if (m := PLACE.search(text)) else None
+        bar = [m for r in self.rows(window) if r["role"] == "Button" and (m := PLACE.match(str(r.get("label") or "")))] if ed.kind == "page" else list(PLACE.finditer(text))       # the code itself can say "Ln 42", too
+        return int(re.sub(r"\D", "", bar[-1][1] or bar[-1][2])) if bar else None
 
     def place(self, ed, window):
         window.read()
@@ -151,11 +152,12 @@ class Addon:
 
     def ask(self, window, what):
         """His yes, for this window as it is now."""
-        was = window.title
-        if not self.host.approve(what):
+        ed, was = which(window), window.title
+        at = self.where(ed, window)
+        if not self.host.approve(BAD.sub(" ", what)):
             return False
         window.read()
-        if window.title != was or self.over.is_set():
+        if window.title != was or self.where(ed, window) != at or self.over.is_set():
             raise RuntimeError("the editor changed while I asked, so I did nothing")
         return True
 
@@ -188,7 +190,7 @@ class Addon:
                         raise
                     window.read()
         if way["command"]:
-            return f"Ran {self.run(ed, window, way['command'])}"
+            return f"Chose {self.run(ed, window, way['command'])} from the list of commands"
         raise RuntimeError(f"I found no way to {FOR[act]} in {ed.name}")
 
     def after(self, ed, window, act, done):
@@ -197,13 +199,15 @@ class Addon:
             now = self.until(lambda: (p := self.place(ed, window)) != self.was and p, 1.2)
             if now:
                 return f"You are in {now[0] or 'another place'}{f', line {now[1]}' if now[1] else ''}."
+            if self.was[1] is None:
+                return f"{done} in {ed.name}, which does not show me the line you are in."
             return f"{done} in {ed.name}, but as far as I can see you are still in the same place."
         if act == "save_all" and "\u25cf" in self.title:
             if not self.until(lambda: window.read() is not None and "\u25cf" not in window.title, 1.5):
                 raise RuntimeError(f"{ed.name} still marks this file as not saved")
             return "Saved."
         if act == "close":
-            gone = self.until(lambda: window.read() is not None and window.title != self.title, 1)
+            gone = self.until(lambda: window.read() is not None and (self.file(ed, window) != self.was[0]), 1)       # only a mark for "not saved" is no other file
             return f"{self.was[0]} is closed." if gone and self.was[0] else f"{done} in {ed.name}. If something in it was not saved, {ed.name} asks you about that itself."
         if act == "terminal" and ed.kind == "page":
             return "The terminal is open." if self.until(lambda: window.read() is not None and self.where(ed, window)[0] == "terminal", 1.5) else f"{done}, but I do not see the cursor in it."
@@ -213,7 +217,7 @@ class Addon:
     def runs(self, ed, window):
         """Is a program being debugged? Nothing when that cannot be seen."""
         if ed.kind == "page":
-            return any(self.button(window, x) for x in ("Step Over", "Pause", "Continue"))
+            return any(r["role"] == "Button" and re.match(r"Step Over\b", str(r.get("label") or ""), re.I) for r in self.rows(window))       # it is there all the time. A coding agent has a Continue as well, and that one lets it run things
         return bool(RUNNING.search(str(window.title or ""))) if ed.kind == "wpf" else None
 
     def program(self, ed, window, act, way):
@@ -227,6 +231,8 @@ class Addon:
                 raise RuntimeError("it was started meanwhile, so I did nothing")
         elif on is False:                       # in Visual Studio these keys would start the program, and F11 is full screen in VS Code
             raise RuntimeError(f"I see nothing being debugged in {ed.name}, so I pressed nothing")
+        elif act == "go_on" and ed.kind == "page" and self.button(window, "Pause"):
+            raise RuntimeError("the program is running already")
         elif act == "stop" and not self.ask(window, f"Stop debugging in {ed.name}. The program that runs there ends, and that cannot be undone"):
             return "It goes on."
         done = self.press(ed, window, act, way)
@@ -334,6 +340,7 @@ class Addon:
         n = n if type(n) is int else number(n or "")
         if not n or not 0 < n <= MOST:
             raise RuntimeError("say which line")
+        clock = ed.kind == "java" and self.line(ed, window, n)          # "10:30" stood there before, so it will not prove line 10
         if ed.kind == "page":
             hit = next((r for r in self.quickly(ed, window, way["keys"], str(n)) if re.search(r"\bgo to line \d", str(r["label"]), re.I)), None)
             self.host.step({"do": "click", "id": hit["id"]} if hit else {"do": "key", "keys": "enter"}, window)       # the entry says "go to line 42", which is all it does
@@ -341,7 +348,7 @@ class Addon:
             pressed, x = self.dialog(ed, window, "line", way["keys"], str(n), r"\bline\b|want to go", r"go|go to|ok")
             if not pressed:
                 self.host.step({"do": "key", "keys": "enter"}, x)
-        now = self.until(lambda: window.read() is not None and self.line(ed, window, n) == n and n, 1.5) or self.line(ed, window)
+        now = None if clock else self.until(lambda: window.read() is not None and self.line(ed, window, n) == n and n, 1.5) or self.line(ed, window)
         if now and now != n:
             raise RuntimeError(f"{ed.name} shows line {now}, not {n}. The file may be shorter")
         return f"You are at line {n}." if now else f"I told {ed.name} to go to line {n}, but it does not show me where it is."
@@ -374,8 +381,8 @@ class Addon:
         hit = (exact or fits)[0]
         self.host.step({"do": "click", "id": hit["id"]}, window)
         if act == "symbol":
-            place = self.place(ed, window)
-            return f"You are at {name(hit)[:60]}" + (f", line {place[1]}." if place[1] else ".")
+            place = self.until(lambda: (p := self.place(ed, window)) != self.was and p, 1.2)
+            return f"You are at {name(hit)[:60]}" + (f", line {place[1]}." if place[1] else ".") if place else f"I chose {name(hit)[:60]}, but as far as I can see you are still in the same place."
         if not self.until(lambda: window.read() is not None and flat(name(hit)) in flat(window.title), 2.5):
             raise RuntimeError(f"I chose {name(hit)[:60]}, but {ed.name} does not show it")
         return f"{name(hit)[:60]} is open."
@@ -392,10 +399,12 @@ class Addon:
         box = self.until(lambda: window.read() is not None and (r := self.cursor(window)) and self.where(ed, window)[0] == "box" and re.match(r"search(?::|\s*$)", str(r.get("label") or ""), re.I) and r, 2)
         if not box:
             raise RuntimeError(f"the search box of {ed.name} did not come up, so I typed nothing")
-        before = FOUND.search(str(window.text or ""))
+        found = lambda: FOUND.search(str(window.text or ""))
+        before = (m := found()) and str(box.get("value") or "") != what and m[0]       # it stands there until the new search has something
         self.host.step({"do": "set", "id": box["id"], "value": what}, window)
-        time.sleep(.4 if before else 0)         # the count of the last search stands there for a moment
-        hit = self.until(lambda: window.read() is not None and FOUND.search(str(window.text or "")), 5)
+        hit = self.until(lambda: window.read() is not None and (m := found()) and m[0] != before and m, 5)
+        if not hit and (hit := found()):
+            return f"{ed.name} shows {hit[0]}, but that may still be from the search before {what[:60]}."
         return (f"Nothing found for {what[:60]}." if hit[0].casefold().startswith("no") else f"{hit[0]} for {what[:60]}.") if hit else f"{what[:60]} is in the search box, but {ed.name} shows no results yet."
 
     def to_rename(self, ed, window, way, step):
@@ -421,4 +430,4 @@ class Addon:
         raise RuntimeError(f"the box for the new name is still open in {ed.name}, so it did not take {to}")
 
     def to_command(self, ed, window, way, step):
-        return f"Ran {self.run(ed, window, self.text(step))} in {ed.name}."
+        return f"Chose {self.run(ed, window, self.text(step))} from the list of commands in {ed.name}."
