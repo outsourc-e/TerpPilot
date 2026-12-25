@@ -849,7 +849,7 @@ class Addon:
                     more["n"] = number(more["n"])
                     if not more["n"]:
                         return None
-                if re.match(r"(?:a|an|another|new|other|the|this|that|my|different|previous|last|next)\b", more.get("branch", "")):
+                if re.match(r"(?:a|an|another|new|other|the|this|that|my|different|previous|last|next|nearest|his|her|their|our|your|where|office|\S+'s)\b", more.get("branch", "")):
                     return None
                 return dict(do="git", act=act, **more, **(dict(more=True) if act not in LOOKS else {}))
         return None
@@ -885,5 +885,5 @@ SAID = [(re.compile(rule), need, act) for rule, need, act in (          # need: 
     (r"stash (?:my|the|these|all my|all) changes", False, "stash"), (r"stash (?:this|it|everything)", True, "stash"),
     (r"pop (?:the|my) stash|(?:bring|get|put) back (?:the|my) stash(?:ed changes)?|(?:bring|get|put) (?:the|my) stash(?:ed changes)? back", False, "pop"),
     (r"undo (?:my|the) last commit", False, "undo"),
-    (r"(?:switch|change|go|check ?out|move)(?: over| back)?(?: to)? (?:the )?(?:git )?branch (?P<branch>[^ ].*)", True, "switch"), (r"(?:switch|change|go|check ?out|move)(?: over| back)?(?: to)? (?:the )?(?P<branch>[^ ].*?) branch", True, "switch"),
+    (r"(?:switch (?:the )?branch(?:es)? to|change (?:the )?branch to|(?:(?:switch|change|go)(?: over| back)? to|check ?out) (?:the )?(?:git )?branch) (?P<branch>[^ ].*)", True, "switch"), (r"(?:(?:switch|change)(?: over| back)? to|check ?out) (?:the )?(?P<branch>[^ ].*?) branch", True, "switch"),
     (r"(?:switch|go|check ?out)(?: over| back)?(?: to)? (?P<branch>main|master|develop)", True, "switch"))]

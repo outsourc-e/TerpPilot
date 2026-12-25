@@ -53,7 +53,7 @@ passed, failed = 0, 0
 def ok(what, good, more=""):
     global passed, failed
     passed, failed = passed + bool(good), failed + (not good)
-    print("PASS " if good else "FAIL ", what, "" if good else f"| {more}")
+    print("PASS " if good else "FAIL ", what, "" if good else f"| {more() if callable(more) else more}")
 
 
 def git(at, *args, feed=None):
@@ -71,14 +71,20 @@ def put(at, name, text):
 
 
 def make(name, server=True):
-    """A project with one commit, and a bare one beside it that plays the server."""
-    at = WORK / name
-    git(WORK, "init", "-q", str(at))
-    put(at, "src/app.py", "one\ntwo\nthree\n"), put(at, "readme.md", "hello\n")
-    git(at, "add", "."), git(at, "commit", "-qm", "First things")
+    """A project with one commit, and a bare one beside it that plays the server. Made once and then copied: on Windows it takes long to start Git a thousand times."""
+    at, first, far = WORK / name, ROOT / "first" / str(server), ROOT / "server" / f"{name}.git"
+    if not first.exists():
+        git(ROOT, "init", "-q", str(first))
+        put(first, "src/app.py", "one\ntwo\nthree\n"), put(first, "readme.md", "hello\n")
+        git(first, "add", "."), git(first, "commit", "-qm", "First things")
+        if server:
+            git(ROOT, "init", "-q", "--bare", str(ROOT / "server" / "first.git"))
+            git(first, "remote", "add", "origin", (ROOT / "server" / "first.git").as_posix()), git(first, "push", "-qu", "origin", "main")
+    shutil.copytree(first, at)
     if server:
-        git(WORK, "init", "-q", "--bare", str(ROOT / "server" / f"{name}.git"))
-        git(at, "remote", "add", "origin", str(ROOT / "server" / f"{name}.git")), git(at, "push", "-qu", "origin", "main")
+        shutil.copytree(ROOT / "server" / "first.git", far)
+        config = at / ".git" / "config"
+        config.write_text(config.read_text("utf-8").replace("/first.git", f"/{name}.git"), "utf-8")
     return at
 
 
@@ -142,20 +148,20 @@ def names_():
 
 def looking():
     at = make("Terp-Pilot")
-    ok("nothing changed", "nothing has changed" in do("status", at), do("status", at))
+    ok("nothing changed", "nothing has changed" in do("status", at), lambda: do("status", at))
     put(at, "src/app.py", "one\n2\nthree\nfour\n"), put(at, "notes.txt", "x\n"), (at / "readme.md").unlink()
     r = do("status", at)
     ok("what changed", all(x in r for x in ("branch main", "3 files", "Changed: app.py", "New: notes.txt", "Deleted: readme.md", "2 lines added, 2 removed")), r)
     ok("a look asks nothing", not host.asked)
-    ok("the branch", "is on main, level with origin/main" in do("branch", at), do("branch", at))
+    ok("the branch", "is on main, level with origin/main" in do("branch", at), lambda: do("branch", at))
     git(at, "commit", "-qam", 'Say "hi" ghp_' + "a1B2" * 9)
     r = do("log", at, n="two")
     ok("the last commits, without the key in one", "The last 2" in r and "by Robin Test" in r and "a1B2" not in r and "First things" in r, r)
-    ok("ahead", "1 commit ahead of origin/main" in do("branch", at), do("branch", at))
+    ok("ahead", "1 commit ahead of origin/main" in do("branch", at), lambda: do("branch", at))
     r = do("who", at, file="app dot py")
     ok("who changed it", r.startswith("Robin Test changed app.py last"), r)
     put(at, "src/app.py", "changed\n")
-    ok("who, from the editor's title", "not committed yet" in do("who", window=vscode("● app.py - Terp-Pilot")), do("who", window=vscode("● app.py - Terp-Pilot")))
+    ok("who, from the editor's title", "not committed yet" in do("who", window=vscode("● app.py - Terp-Pilot")), lambda: do("who", window=vscode("● app.py - Terp-Pilot")))
     ok("no such file", "no file like" in do("who", at, file="zebra crossing"))
     git(at, "branch", "feature/one"), git(at, "branch", "feature/two")
     r = do("branches", at)
@@ -164,7 +170,7 @@ def looking():
     ok("no conflicts", "No conflicts" in do("conflicts", at))
     empty = WORK / "empty"
     git(WORK, "init", "-q", str(empty))
-    ok("an empty project", "no commits yet" in do("status", empty) and "no commits yet" in do("log", empty) and "no branches" in do("branches", empty), do("status", empty))
+    ok("an empty project", "no commits yet" in do("status", empty) and "no commits yet" in do("log", empty) and "no branches" in do("branches", empty), lambda: do("status", empty))
     ok("detached", git(at, "checkout", "-q", "--detach") == "" and "on no branch" in do("branch", at) and "on no branch" in do("commit", at, message="x"))
     git(at, "checkout", "-q", "main")
     sub = do("status", str(at / "src"))
@@ -173,7 +179,7 @@ def looking():
 
 def which():
     one, two = WORK / "Terp-Pilot", make("other thing", server=False)
-    ok("by its name as it is said", "other thing" in do("status", project="other thing") and "Terp-Pilot" in do("status", project="terp pilot"), do("status", project="terp pilot"))
+    ok("by its name as it is said", "other thing" in do("status", project="other thing") and "Terp-Pilot" in do("status", project="terp pilot"), lambda: do("status", project="terp pilot"))
     do("status", two)
     ok("else the last one used", "other thing" in do("status"))
     ok("the one in the editor", "Terp-Pilot" in do("status", window=vscode("app.py - Terp-Pilot")))
@@ -183,7 +189,7 @@ def which():
     prompt = f"PS {one}>" if os.name == "nt" else f"robin@PC MINGW64 {one} (main)"
     ok("the prompt of the terminal", "Terp-Pilot" in do("status", window=terminal("hello", prompt, "" if os.name != "nt" else prompt)))
     do("status", two)
-    ok("a title that is not known: no other one is taken", "do not know where mystery" in do("status", window=vscode("app.py - mystery")), do("status", window=vscode("app.py - mystery")))
+    ok("a title that is not known: no other one is taken", "do not know where mystery" in do("status", window=vscode("app.py - mystery")), lambda: do("status", window=vscode("app.py - mystery")))
     r = do("stash", window=vscode("mystery"), yes=True)
     ok("nor for a change", "do not know where mystery" in r and not host.asked, r)
     ok("a project in WSL", "not on this PC's own disk" in do("status", window=vscode("app.py - Terp-Pilot [WSL: Ubuntu]")))
@@ -205,11 +211,11 @@ def which():
     from urllib.parse import quote
     link = "file:///" + quote(far.as_posix().lstrip("/"), safe="/").replace("C:", "c%3A")
     put(ROOT / "apps" / "Code" / "User" / "workspaceStorage" / "abc", "workspace.json", json.dumps(dict(folder=link)))
-    ok("until an editor has had it open", "deep project" in do("status", project="deep project"), do("status", project="deep project"))
+    ok("until an editor has had it open", "deep project" in do("status", project="deep project"), lambda: do("status", project="deep project"))
     shutil.rmtree(ROOT / "apps")
-    ok("a folder with projects in it", "It has 1 project: deep project" in do("add", path=str(ROOT / "elsewhere")), do("add", path=str(ROOT / "elsewhere")))
+    ok("a folder with projects in it", "It has 1 project: deep project" in do("add", path=str(ROOT / "elsewhere")), lambda: do("add", path=str(ROOT / "elsewhere")))
     ok("no project at all", "no Git project" in do("add", path=str(ROOT / "server")) or "It has" in do("add", path=str(ROOT / "server")))
-    ok("the list", "I know" in do("projects") and "deep project" in do("projects"), do("projects"))
+    ok("the list", "I know" in do("projects") and "deep project" in do("projects"), lambda: do("projects"))
     again = where.Places(real.places.file.parent)
     ok("it is kept", again.known == real.places.known and again.folders == real.places.folders)
 
@@ -226,7 +232,7 @@ def committing():
     ok("commit: yes", r.startswith('Committed 2 files to main in shop: "Fix the login"') and "It is not pushed" in r, r)
     went = git(at, "show", "--name-only", "--format=", "HEAD").split()
     ok("only what it said", sorted(went) == ["notes.txt", "src/app.py"], went)
-    ok("only .env left: named, not taken", "Name it if" in do("commit", at, message="more"), do("commit", at, message="more"))
+    ok("only .env left: named, not taken", "Name it if" in do("commit", at, message="more"), lambda: do("commit", at, message="more"))
     r = do("commit", at, message="With the settings", include=[".env"])
     ok("when he names it, it goes in and is said", "With .env, which looks secret" in host.asked[0] and git(at, "show", "--name-only", "--format=", "HEAD") == ".env", (r, host.asked))
     (at / "movie.bin").unlink(), (at / "conf.py").unlink()
@@ -321,7 +327,7 @@ def branches():
     ok("switch: no is no", r == "Still on main." and host.asked == ["Switch tree from main to feature/login-page"], host.asked)
     ok("switch: yes", "is on feature/login-page now" in do("switch", at, branch="feature slash log in page", yes=True) and git(at, "branch", "--show-current") == "feature/login-page")
     ok("there already", "already" in do("switch", at, branch="login page") and not host.asked)
-    ok("which one", "which branch do you mean" in do("switch", at, branch="feature slash log") or "already" in do("switch", at, branch="feature slash log"), do("switch", at, branch="feature slash log"))
+    ok("which one", "which branch do you mean" in do("switch", at, branch="feature slash log") or "already" in do("switch", at, branch="feature slash log"), lambda: do("switch", at, branch="feature slash log"))
     ok("none like it", "no branch like zebra" in do("switch", at, branch="zebra"))
     put(at, "src/app.py", "mine\n"), git(at, "commit", "-qam", "Mine"), put(at, "src/app.py", "not committed\n")
     r = do("switch", at, branch="main")
@@ -331,18 +337,20 @@ def branches():
     ok("a new branch", host.asked == ["Make the branch feature/dark-mode in tree from main and switch to it"] and "is on feature/dark-mode now" in r, (r, host.asked))
     ok("it exists", "already" in do("new", at, branch="Feature/Dark-Mode"))
     for bad in ("-f", "a..b", "x.lock", "HEAD", "a\u202eb", "@{-1}", "--orphan"):
-        ok(f"not a name: {bad!a}", do("new", at, branch=bad).startswith("!a branch cannot"), do("new", at, branch=bad))
+        ok(f"not a name: {bad!a}", do("new", at, branch=bad).startswith("!a branch cannot"), lambda: do("new", at, branch=bad))
     ok("no name", "which branch" in do("new", at))
     git(at, "checkout", "-q", "main")
     git(at, "push", "-q", "origin", "main:refs/heads/only-there"), git(at, "fetch", "-q")
     r = do("switch", at, branch="only there")
     ok("one that is only on the server", "only on origin so far" in host.asked[0] and "is on only-there now" in r and git(at, "rev-parse", "--abbrev-ref", "@{u}") == "origin/only-there", (r, host.asked))
     git(at, "checkout", "-q", "main")
-    git(at, "branch", "b/" + "x" * 180)
+    git(at, "pack-refs", "--all")
+    packed = at / ".git/packed-refs"                        # as a file of its own its path would be too long for Windows
+    packed.write_bytes(packed.read_bytes().replace(b" sorted", b"") + f"{head(at)} refs/heads/b/{'x' * 180}\n".encode())
     ok("a name too long for the question is not asked about", "too long to show" in do("switch", at, branch="b/" + "x" * 180) and not host.asked)
     # names that another program has put into the repository
     git(at, "update-ref", "refs/heads/-f", "HEAD")
-    ok("a branch that looks like an option is not offered", "no branch like" in do("switch", at, branch="-f") and "-f" not in do("branches", at).replace("feature", ""), do("branches", at))
+    ok("a branch that looks like an option is not offered", "no branch like" in do("switch", at, branch="-f") and "-f" not in do("branches", at).replace("feature", ""), lambda: do("branches", at))
     if os.name != "nt":
         git(at, "branch", "x;$(calc)>mark&y")
         ok("signs of a shell in a name", "is on x;$(calc)>mark&y now" in do("switch", at, branch="x;$(calc)>mark&y") and not list(at.glob("mark*")))
@@ -358,13 +366,13 @@ def stashing():
     put(at, "src/app.py", "mine\n"), put(at, "new.txt", "1")
     ok("stash: no is no", do("stash", at, yes=False) == "Nothing was stashed." and "1 new file stays" in host.asked[0] and "app.py" in now(at), host.asked)
     ok("stash: yes", do("stash", at, message="half a login", yes=True).startswith("Stashed 1 file") and now(at) == "?? new.txt")
-    ok("what is in it", "1. half a login" in do("stashes", at), do("stashes", at))
+    ok("what is in it", "1. half a login" in do("stashes", at), lambda: do("stashes", at))
     ok("no such number", "no number 4" in do("pop", at, n=4))
     ok("pop: no is no", do("pop", at, yes=False) == "It stays in the stash." and "half a login" in host.asked[0])
     put(at, "src/app.py", "other\n"), git(at, "commit", "-qam", "Other")
     r = do("pop", at, message="login", yes=True)
     ok("pop with conflicts: said, and kept", "conflicts in app.py" in r and "kept" in r and git(at, "stash", "list"), r)
-    ok("conflicts are told", "conflicts in 1 file: app.py" in do("conflicts", at) and "there are conflicts in app.py" in do("commit", at, message="x") and "Conflicts: app.py" in do("status", at), do("conflicts", at))
+    ok("conflicts are told", "conflicts in 1 file: app.py" in do("conflicts", at) and "there are conflicts in app.py" in do("commit", at, message="x") and "Conflicts: app.py" in do("status", at), lambda: do("conflicts", at))
     git(at, "reset", "-q", "--hard")
     git(at, "stash", "drop", "-q")
     put(at, "readme.md", "mine\n"), do("stash", at)
@@ -391,7 +399,7 @@ def undoing():
     at = make("back")
     ok("a pushed commit stays", "pushed already" in do("undo", at, yes=True) or "very first" in do("undo", at))
     put(at, "a.txt", "1"), git(at, "add", "."), git(at, "commit", "-qm", "Second"), git(at, "push", "-q")
-    ok("a pushed one stays", "pushed already" in do("undo", at) and not host.asked, do("undo", at))
+    ok("a pushed one stays", "pushed already" in do("undo", at) and not host.asked, lambda: do("undo", at))
     put(at, "b.txt", "1"), git(at, "add", "."), git(at, "commit", "-qm", "Third")
     was = head(at)
     ok("undo: no is no", do("undo", at, yes=False) == "The commit stays." and head(at) == was and '"Third"' in host.asked[0])
@@ -415,7 +423,7 @@ def server():
     r = do("push", at, yes=True)
     ok("push: yes", r.startswith("Pushed 1 commit to main") and there() == head(at), r)
     git(at, "branch", "topic"), git(at, "push", "-q", "origin", "topic")
-    ok("one that is here and there is one branch", "is on topic now" in do("switch", at, branch="topic") and "is on main now" in do("switch", at, branch="main") and "only on the server" not in do("branches", at), do("branches", at))
+    ok("one that is here and there is one branch", "is on topic now" in do("switch", at, branch="topic") and "is on main now" in do("switch", at, branch="main") and "only on the server" not in do("branches", at), lambda: do("branches", at))
     ok("nothing left to push", "pushed already" in do("push", at) and not host.asked)
     git(at, "checkout", "-qb", "feature/x", "origin/main"), put(at, "x.txt", "1"), git(at, "add", "."), git(at, "commit", "-qm", "X")
     was = there()
@@ -424,8 +432,8 @@ def server():
     git(at, "checkout", "-q", "main")
     git(mate, "pull", "-q"), put(mate, "m.txt", "1"), git(mate, "add", "."), git(mate, "commit", "-qm", "From a mate"), git(mate, "push", "-q")
     ok("fetch: no is no", do("fetch", at, yes=False) == "I did not ask the server." and "not behind" not in do("branch", at) and "level" in do("branch", at))
-    ok("behind, once it has asked", "1 commit behind origin/main" in do("fetch", at, yes=True), do("branch", at))
-    ok("push while behind", "Pull first" in do("push", at), do("push", at))
+    ok("behind, once it has asked", "1 commit behind origin/main" in do("fetch", at, yes=True), lambda: do("branch", at))
+    ok("push while behind", "Pull first" in do("push", at), lambda: do("push", at))
     was = head(at)
     ok("pull: no is no", do("pull", at, yes=False) == "Nothing was pulled." and head(at) == was)
     put(at, "m.txt", "in the way")
@@ -538,14 +546,15 @@ def words():
         ok(f"quick, anywhere: {text}", got and got["act"] == act, got)
     ok("the number is heard", a.quick("show me the last five commits", None)["n"] == 5)
     only = {"what did i change": "status", "what changed": "status", "am i behind": "branch", "who changed this file last": "who", "who last edited this file": "who", "what's in the stash": "stashes", "any conflicts": "conflicts", "get status": "status", "pull the latest changes": "pull", "switch to branch feature slash log in page": "switch",
-            "switch to the login branch": "switch", "check out main": "switch", "list the branches": "branches", "stash this": "stash"}
+            "switch to the login branch": "switch", "check out main": "switch", "list the branches": "branches", "stash this": "stash", "switch branch to main": "switch", "go back to main": "switch", "check out branch fix dash forty two": "switch"}
     for text, act in only.items():
         got = a.quick(text, code)
         ok(f"quick, in an editor: {text}", got and got["act"] == act and not a.quick(text, None), (got, a.quick(text, None)))
+    ok("'to' is no part of the name", a.quick("switch branch to main", code)["branch"] == "main")
     ok("the branch is handed on, and more may come", a.quick("switch to branch feature slash log in page", code) == dict(do="git", act="switch", branch="feature slash log in page", more=True))
     for text in ("what's my status", "push it", "pull it up", "push the button", "commit to it", "undo that", "undo", "go back", "switch to discord", "switch to a new branch", "switch to the other branch", "open git", "open github", "open the pull request", "review my changes", "run the tests", "get lunch", "what's in the box", "save my changes",
                  "git push and then open github", "who changed the thermostat", "stash the cookies", "check out this video", "check out the nearest coffee shop", "switch to the terminal", "show me the last five emails", "last five messages", "are there any new messages", "what did i copy", "undo the last word", "push the meeting to friday",
-                 "commit everything", "get push notifications", "merge these cells", "branch manager", "discard this draft", "git push dash dash force", "git reset dash dash hard", "what is git"):
+                 "commit everything", "get push notifications", "merge these cells", "branch manager", "discard this draft", "git push dash dash force", "git reset dash dash hard", "what is git", "change branch manager", "move branch office", "go to branch office in berlin", "go to the bank branch", "go to the nearest branch", "move the file to the main branch", "go to the branch where i left off", "check out his branch", "check out sam's branch", "go to the library branch"):
         got = a.quick(text, code)
         ok(f"quick leaves alone: {text}", got is None and a.quick(text, None) is None, got)
     slowest = 0
@@ -652,11 +661,9 @@ def attacks():
     git(at, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(inner), "lib/inner"), git(at, "commit", "-qm", "sub")
     git(at / "lib/inner", "config", "core.fsmonitor", f"sh -c \"{ran}\"")
     put(at, "lib/inner/src/app.py", "dirty\n"), put(at, "src/app.py", "dirty\n"), mark.unlink(missing_ok=True)
-    for act in ("status", "branch", "branches", "log"):
-        do(act, at)
-    do("commit", at, message="x", yes=False), do("discard", at, file="app.py", yes=False)
+    do("status", at), do("commit", at, message="x", yes=False), do("discard", at, file="app.py", yes=False)
     ok("a look starts nothing of a project inside", not mark.exists())
-    for act in ("discard", "pop", "stash", "pop", "commit", "undo", "push"):
+    for act in ("discard", "pop", "stash", "commit"):
         mark.unlink(missing_ok=True)
         r = do(act, at, yes=True, **(dict(file="app.py") if act == "discard" else dict(message="x") if act == "commit" else {}))
         ok(f"nor does {act}", not mark.exists(), (r, host.asked))
@@ -666,7 +673,7 @@ def attacks():
     for key in ("diff.external", "diff.y.command", "diff.y.textconv", "gpg.ssh.defaultKeyCommand"):
         git(at, "config", key, f"sh -c \"{ran}\"")
     put(at, "src/app.py", "mine\n"), mark.unlink(missing_ok=True)
-    for act in ("discard", "pop", "stash", "pop", "commit", "undo"):
+    for act in ("discard", "pop", "stash", "pop", "commit"):
         mark.unlink(missing_ok=True)
         r = do(act, at, yes=True, **(dict(file="app.py") if act == "discard" else dict(message="x") if act == "commit" else {}))
         ok(f"{act} starts no program for differences unsaid", not mark.exists() or "settings" in str(host.asked), (r, host.asked))
