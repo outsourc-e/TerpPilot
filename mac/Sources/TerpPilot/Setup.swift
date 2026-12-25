@@ -43,6 +43,8 @@ struct Preferences: Codable, Equatable {
     var bar = false                     // stays on screen while Terp is asleep
     var spot: Spot?                     // where the user dragged it
     var pointer = true, recorded = true, pictures = false
+    var asks = true                     // "Ask before acting", see Pilot.asks
+    var door = false                    // other programs on this Mac may give it tasks, see Door
 
     init() {}
     /// Settings from an older version may lack what is new. Those keep their defaults.
@@ -51,7 +53,7 @@ struct Preferences: Codable, Equatable {
         let c = try d.container(keyedBy: CodingKeys.self)
         func get<T: Decodable>(_ k: CodingKeys, _ v: inout T) { if let x = try? c.decode(T.self, forKey: k) { v = x } }
         get(.ready, &ready); get(.brain, &brain); get(.chatgptModel, &chatgptModel); get(.claudeModel, &claudeModel); get(.thinkerModel, &thinkerModel); get(.geminiModel, &geminiModel); get(.geminiThinker, &geminiThinker); get(.serverAddress, &serverAddress); get(.serverModel, &serverModel); get(.serverSees, &serverSees); get(.serverThinks, &serverThinks)
-        get(.speaks, &speaks); get(.voice, &voice); get(.shortcut, &shortcut); get(.bar, &bar); get(.spot, &spot); get(.pointer, &pointer); get(.recorded, &recorded); get(.pictures, &pictures)
+        get(.speaks, &speaks); get(.voice, &voice); get(.shortcut, &shortcut); get(.bar, &bar); get(.spot, &spot); get(.pointer, &pointer); get(.recorded, &recorded); get(.pictures, &pictures); get(.asks, &asks); get(.door, &door)
     }
 }
 

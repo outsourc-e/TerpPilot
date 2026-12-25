@@ -7,6 +7,7 @@ public enum Words {
                                    "delete it", "yes do it", "of course", "affirmative", "ok do it", "okay do it", "ok yes", "okay yes"]
     static let afterYes: Set<String> = ["yes", "yeah", "yep", "do", "it", "go", "ahead", "for", "that", "that's", "thats", "fine", "right", "correct", "i'm", "im", "sure", "delete",
                                         "send", "remove", "them", "this", "one", "now", "ok", "okay"]
+    static let agreed: Set<String> = ["sure why not", "yeah why not", "yes why not", "why not", "no problem", "yeah no problem", "yes no problem", "yep no problem", "sure no problem", "ok no problem", "okay no problem"]
     static let against: Set<String> = ["no", "nope", "nah", "not", "don't", "dont", "stop", "cancel", "never", "wait", "hold", "actually", "but", "leave", "skip", "forget", "abort",
                                        "undo", "instead"]
 
@@ -38,8 +39,12 @@ public enum Words {
 
     // MARK: stop, yes, no
 
-    private static let stop = Rule(#"(?:(?:no|wait|okay|ok|hey|terp|terp ?pilot|please|just|whoa|yo) )*(?:stop|cancel|abort|never ?mind|forget it|hold on|stop (?:it|that|everything|right there|now)|cancel (?:it|that|everything)|forget (?:about )?(?:it|that))(?: (?:please|terp ?pilot|terp|now|it|that))*"#)
+    private static let stop = Rule(#"(?:(?:oh|no|wait|okay|ok|hey|terp|terp ?pilot|please|just|whoa|yo) )*(?:stop|cancel|abort|never ?mind|forget it|hold on|stop (?:it|that|everything|right there|now)|cancel (?:it|that|everything)|forget (?:about )?(?:it|that))(?: (?:please|terp ?pilot|terp|now|it|that))*"#)
     public static func isStop(_ text: String) -> Bool { stop.full(joined(text)) != nil }
+
+    private static let resume = Rule(#"(?:(?:ok|okay|yes|yeah|alright|all right|please|terp ?pilot|terp|hey|now|and|so|just|then|can you|could you|you can) )*(?:continue|keep going|keep at it|go on|carry on|resume(?= (?:the |that )?(?:task|job|list|checklist))|proceed|pick (?:it|that) (?:back )?up|finish (?:it|that|up|the (?:task|job|rest|list|checklist))|do the rest|the rest)(?: (?:please|now|it|that|this|the|task|job|rest|list|checklist|with|where|you|stopped|left|off|from|there|what|were|doing|same|of|working|on|again))*"#)
+    /// "Continue", and nothing else: the job that broke off is meant. "Continue to the next page" is a request of its own.
+    public static func resumes(_ text: String) -> Bool { resume.full(joined(text)) != nil }
 
     private static let enough = Rule(#"(?:(?:ok|okay|alright|all right|yeah|yep|terp ?pilot|terp|right|perfect|nice|cool|and|just|you can|please) )*(?:stop (?:the )?scroll(?:ing)?|stop there|(?:right )?there|that's (?:good|enough|fine|it|perfect)|enough|hold it|hold up|pause|pause it|pause (?:the )?scroll(?:ing)?|wait|good|quit scrolling|don't scroll)(?: (?:please|now|there|terp ?pilot|terp|for now|thanks|thank you))*"#)
     /// While a page scrolls by itself, more words end it.
@@ -58,6 +63,8 @@ public enum Words {
         let said = clean(text).filter { !filler.contains($0) }
         if said.isEmpty { return nil }
         if said.count > 8 { return ["no", "nope", "nah", "don't", "dont", "stop", "cancel"].contains(said[0]) ? false : nil }          // "no, send it to ... instead"
+        // A yes that has a "no" or a "not" in it.
+        if agreed.contains(said.joined(separator: " ")) { return question.map { fits(said, $0) } ?? true ? true : nil }
         if !against.isDisjoint(with: said) { return false }
         for n in [3, 2, 1] where said.count >= n {
             if yes.contains(said.prefix(n).joined(separator: " ")), Set(said.dropFirst(n)).isSubset(of: afterYes) { return question.map { fits(said, $0) } ?? true ? true : nil }

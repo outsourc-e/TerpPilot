@@ -92,6 +92,8 @@ public protocol Screen: AnyObject {
     func whole(_ row: Row) -> String
     /// The menu command behind a shortcut, with its whole path.
     func command(_ c: Chord) -> [String]?
+    /// True only if every menu of the app was read to its end just now, so that a shortcut `command` does not know is in none of them.
+    var menusKnown: Bool { get }
     /// The words of a dialog that is open here, or nothing.
     var dialog: [String]? { get }
     /// There was more than could be read in time, so what is missing in `rows` may still be there.
@@ -140,6 +142,7 @@ public extension Screen {
     func called(_ at: CGPoint) -> String? { rows.filter { ($0.kind.pressable || $0.kind.holdsText) && $0.frame.contains(at) }.min { $0.frame.size.area < $1.frame.size.area }?.name }
     func twin() -> Screen { self }
     func command(_ c: Chord) -> [String]? { nil }
+    var menusKnown: Bool { false }
     func retract(_ text: String) throws { throw Trouble("I can't take that back here") }
     var dialog: [String]? { nil }
     var partial: Bool { false }

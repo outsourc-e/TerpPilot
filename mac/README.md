@@ -175,6 +175,22 @@ The rules are in the app's code. No model can change them, and no text on a page
 > The check goes by the words on a button. A button without a name, or with an unusual one, can slip through. Do not leave Terp alone with accounts or files that you cannot afford to lose.
 > A spoken yes is any yes the microphone hears: also one from a video that is playing, or from somebody next to you. While a question stands, pause what is playing, or click the answer.
 
+## Tasks from other programs
+
+Off until you switch on **Let other programs give it tasks** in Settings. Then a program on this Mac that runs as you can give the TerpPilot that is open a task and read what came of it:
+
+```
+/Applications/TerpPilot.app/Contents/MacOS/TerpPilot agent status
+/Applications/TerpPilot.app/Contents/MacOS/TerpPilot agent send "open Notes and write hello" --wait 120
+/Applications/TerpPilot.app/Contents/MacOS/TerpPilot agent wait [ID] --timeout 60
+/Applications/TerpPilot.app/Contents/MacOS/TerpPilot agent answer no
+/Applications/TerpPilot.app/Contents/MacOS/TerpPilot agent stop
+```
+
+Each prints one line of JSON (`ok`, `state`: idle, working, asking, finished or off, and for a finished task `status`, `say`, `steps`, `ms`) and ends with 0 if the task worked, with 2 if not. When Terp waits for a yes, `state` is `asking` and `question` holds what it asks. A program can say no or stop. **It can never say yes:** that stays with you at the Mac. It goes over a socket in `~/Library/Application Support/TerpPilot` that only your user can open.
+
+**Ask before acting** in Settings is on. Off lets one thing through without a question: a shortcut that no menu of the app explains, outside browsers and dialogs. Whatever sends, buys, deletes, replaces, signs in or runs a command is asked about all the same.
+
 ## Privacy
 
 | What | Where it goes |

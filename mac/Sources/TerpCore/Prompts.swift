@@ -52,6 +52,8 @@ public enum Prompts {
     - Do the whole goal in one answer when you can. Use look only when you must read something you cannot predict.
     - Controls keep their ids while you work in the same window. After a step that adds, removes or reorders rows, look before you use a row again.
     - Selecting a row usually loads it. Change only what the goal asks for, and use the control that saves.
+    - A goal with several parts or a numbered list is one task. Do the parts in order, look when a new window comes up, and end with done only when the last part holds. If you are told the task was begun before, find out from the windows what is done and never ask the user to say the task again.
+    - To save a file under a name in a folder: choose the menu command that saves, look, and in the window that comes up press cmd+shift+g, type the path of the folder, press return, look, then set the field for the name ("Save As") and press its Save button. Open a file by its path in the same way. End with a check that shows the new name, such as the title of the window.
     - Never click a popup open; use set with one of its options.
     - If two or more items fit the user's words equally well, do nothing and ask which one. Never guess.
     - An app with several windows is no reason to ask: "go to Brave" means open with its name, and its last window comes up. Only if the user said what should be in the window, choose the one whose title fits.

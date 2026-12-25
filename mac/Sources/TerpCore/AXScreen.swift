@@ -73,7 +73,7 @@ public final class AXScreen: Screen, @unchecked Sendable {
     public let key: Int, isBrowser: Bool
     let pid: pid_t, root: AXUIElement, window: AXUIElement
     private var elements: [Int: AXUIElement] = [:], numbers: [AXUIElement: Int] = [:], next = 1
-    private var scroller: AXUIElement?, scrollArea = 0.0, menus: [[String]]?, shortcuts: [(Chord, [String])] = [], menusAt = Date.distantPast
+    private var scroller: AXUIElement?, scrollArea = 0.0, menus: [[String]]?, shortcuts: [(Chord, [String])] = [], menusAt = Date.distantPast, menusWhole = false
     private let lock = NSRecursiveLock()
     /// Asked before anything is pressed or typed.
     public var stopped: () -> Bool = { false }
@@ -710,18 +710,18 @@ public final class AXScreen: Screen, @unchecked Sendable {
     private func readMenus() {
         lock.lock(); defer { lock.unlock() }
         if menus != nil, Date().timeIntervalSince(menusAt) < 30 { return }
-        guard !vault, let bar = AX.element(root, kAXMenuBarAttribute) else { return }
-        var out: [[String]] = [], keys: [(Chord, [String])] = []
+        guard !vault, let bar = AX.element(root, kAXMenuBarAttribute) else { menusWhole = false; return }
+        var out: [[String]] = [], keys: [(Chord, [String])] = [], whole = true
         let end = Date().addingTimeInterval(0.8)
         func item(_ e: AXUIElement, _ path: [String]) {
-            guard Date() < end, out.count < 700, let v = AX.many(e, Self.asked), v.count == Self.asked.count else { return }
+            guard Date() < end, out.count < 700, let v = AX.many(e, Self.asked), v.count == Self.asked.count else { whole = false; return }
             let name = (v[0] as? String ?? "").flat
             guard !name.isEmpty else { return }
             let kids = (v[1] as? [AXUIElement] ?? []).flatMap { AX.elements($0, kAXChildrenAttribute) }
             if kids.isEmpty || path.count > 1 {
                 out.append(path + [name])
                 if let c = Self.shortcut(v[2] as? String, (v[3] as? NSNumber)?.intValue ?? 0, (v[4] as? NSNumber)?.intValue) { keys.append((c, path + [name])) }
-            } else { kids.prefix(30).forEach { item($0, path + [name]) } }
+            } else { if kids.count > 30 { whole = false }; kids.prefix(30).forEach { item($0, path + [name]) } }
         }
         for top in AX.elements(bar, kAXChildrenAttribute).dropFirst() {          // not the Apple menu: shutting down is not for here
             let name = titled(top)
@@ -729,6 +729,7 @@ public final class AXScreen: Screen, @unchecked Sendable {
         }
         // An unfinished list would take a shortcut for unknown. It is made again soon.
         menus = out; shortcuts = keys; menusAt = Date() < end && out.count < 700 ? Date() : Date().addingTimeInterval(-27)
+        menusWhole = whole && Date() < end && out.count < 700 && !out.isEmpty
     }
     /// Every command in the menu bar, as full paths. Nothing has to be opened for this.
     public func menuCommands() -> [[String]] {
@@ -739,6 +740,7 @@ public final class AXScreen: Screen, @unchecked Sendable {
     }
     /// What this shortcut does in this app: the menu command, with its path.
     public func command(_ c: Chord) -> [String]? { readMenus(); return lock.withLock { shortcuts.first { $0.0 == c }?.1 } }
+    public var menusKnown: Bool { readMenus(); return lock.withLock { menus != nil && menusWhole } }
     public func shortcut(_ path: [String]) -> String? { readMenus(); return lock.withLock { shortcuts.first { $0.1 == path }?.0.signs } }
     public func spot(_ path: [String]) -> (at: CGRect, name: String, last: Bool)? {
         guard let bar = AX.element(root, kAXMenuBarAttribute) else { return nil }
@@ -767,7 +769,7 @@ public final class AXScreen: Screen, @unchecked Sendable {
         if Words.clean(path.last!).contains("paste") { try neverSecret() }
         guard AX.get(at, kAXEnabledAttribute) as? Bool ?? true else { throw Trouble("the menu command \(path.last!.json) is greyed out right now") }
         let got = AX.perform(at, kAXPressAction)
-        lock.withLock { menus = nil }           // "Show Sidebar" may be "Hide Sidebar" now
+        lock.withLock { menus = nil; menusWhole = false }           // "Show Sidebar" may be "Hide Sidebar" now
         if got == .failure { throw Unsure("\(app) reported a problem with the menu command \(path.last!.json)") }
         guard [.success, .cannotComplete].contains(got) else { throw Trouble("the menu command \(path.last!.json) could not be chosen") }
     }

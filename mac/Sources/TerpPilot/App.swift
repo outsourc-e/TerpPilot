@@ -3,7 +3,14 @@ import SwiftUI
 import TerpCore
 
 @main enum Start {
-    static func main() { if CommandLine.arguments.contains("--let-go") { Grip.serve() } else { TerpPilotApp.main() } }          // see Grip
+    static func main() {
+        let a = CommandLine.arguments
+        if a.count > 1, a[1] == "agent" {                 // another program asks the TerpPilot that is open, see Door
+            let (line, code) = Door.run(Array(a.dropFirst(2)), at: Door.path(in: Store().folder))
+            print(line); exit(code)
+        }
+        if a.contains("--let-go") { Grip.serve() } else { TerpPilotApp.main() }          // see Grip
+    }
 }
 
 struct TerpPilotApp: App {

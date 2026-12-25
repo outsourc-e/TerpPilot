@@ -222,6 +222,37 @@ public enum Gate {
         }
     }
 
+    /// With "Ask before acting" off, this is all that goes without a yes: a shortcut in an app that none of its menus explains. Not return, space or a key that erases,
+    /// not in a browser or a page, not in a dialog, and not while the cursor stands in text that could go out with it. Every other question is asked as before.
+    static func light(_ step: Step, _ s: Screen, _ question: String) -> Bool {
+        guard step.act == "key", let keys = step.string("keys"), let c = Chord(keys), question == "Press \(keys) in \(s.app)" else { return false }
+        guard !s.isBrowser, s.dialog == nil, !["return", "space", "tab", "escape"].contains(c.key), !c.erases, s.command(c) == nil, s.menusKnown else { return false }
+        if let r = s.focused(), r.web || r.kind.holdsText && !s.whole(r).isEmpty { return false }
+        return true
+    }
+
+    private static let fileName = Rule(#"\W*(?:save as|export as|go to(?: the)? folder)\W*"#, .caseInsensitive)
+    /// A folder or a file in a folder that is there. "/giphy cats" in a chat is none.
+    /// A box that holds what somebody wrote to others: a path in it is still a message.
+    private static let written = Rule(#"\b(?:message|comment|reply|caption|post|chat|note|text|subject|to|cc|bcc)\b"#, .caseInsensitive)
+    static func isPath(_ text: String) -> Bool {
+        // "~ hi all" and "~hi" are words, not the home folder.
+        guard text.hasPrefix("/") || text == "~" || text.hasPrefix("~/"), !text.contains("\n"), text.count < 1024 else { return false }
+        let p = URL(fileURLWithPath: (text as NSString).expandingTildeInPath).standardizedFileURL
+        var dir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: p.path) { return true }
+        let up = p.deletingLastPathComponent().path
+        return up != "/" && FileManager.default.fileExists(atPath: up, isDirectory: &dir) && dir.boolValue
+    }
+    /// The window of macOS for saving or opening a file, if that is what is open here: its own button. Not in a browser, where a file that is opened goes to a site.
+    static func filePanel(_ s: Screen) -> Row? {
+        guard s.dialog != nil, !s.isBrowser else { return nil }
+        let buttons = s.rows.filter { $0.kind == .button && !$0.web }
+        // Its buttons are Cancel, the one that saves or opens, and such as "New Folder". With a button that sends or deletes beside them it is another window.
+        guard buttons.contains(where: { $0.label == "Cancel" }), !buttons.contains(where: { label($0.name) || sends.has($0.name) }) else { return nil }
+        return buttons.first { $0.enabled && ["Save", "Open", "Choose", "Export", "Go"].contains($0.label) }
+    }
+
     private static func key(_ keys: String, _ s: Screen, _ at: Row?, _ typed: (box: String, text: String)?, _ spoken: String?, _ known: () -> String, _ picked: Bool) -> String? {
         guard let c = Chord(keys) else { return nil }                       // no such key: nothing will be pressed
         // A shortcut is judged by the menu command behind it: ⇧⌘D sends the mail.
@@ -237,6 +268,15 @@ public enum Gate {
         // A page has commands on single letters, and no menu says which. Where text is written they are letters, and those of a video are known.
         if plain, c.key.count == 1, s.isBrowser || at?.web == true, at?.kind.holdsText != true, !Film.isOpen(s.url) { return "Press \(keys) in \(s.app), where no text box is chosen. A page can take letters for commands" }
         let box = at?.name ?? typed?.box ?? "", text = (at.map { s.whole($0) }).flatMap { $0.isEmpty ? nil : $0 } ?? typed?.text ?? ""
+        // In the window for saving or opening a file, return is the button of that window, and is asked about as that button is. Nothing is sent to anybody there.
+        if c.key == "return", c.mods.isEmpty, let r = at, r.kind.holdsText, r.kind != .area, !r.web, let b = filePanel(s), fileName.full(r.name) != nil || isPath(text) && !written.has(r.name) {
+            return s.dialog.flatMap { dialog(b.name, $0) } ?? press(b, typed)
+        }
+        // The window of macOS itself does not always show its Save button to others (TextEdit, macOS 26). Its box is called "Save As:" and "New Folder" is beside Cancel.
+        if c.key == "return", c.mods.isEmpty, let r = at, r.kind == .field, !r.web, !s.isBrowser, let said = s.dialog, fileName.full(r.name) != nil {
+            let buttons = s.rows.filter { $0.kind == .button && !$0.web }
+            if buttons.contains(where: { $0.label == "Cancel" }), buttons.contains(where: { $0.label == "New Folder" }), !buttons.contains(where: { label($0.name) || sends.has($0.name) }) { return dialog("Save", said) }
+        }
         if c.key == "return" {
             // A new line. In a page a box of one line has none: there every return sends the form.
             if at.map({ $0.kind.holdsText && (!$0.web || $0.kind == .area) }) ?? !s.isBrowser, c.mods == [.alt] || c.mods == [.shift] && at?.web == true { return nil }

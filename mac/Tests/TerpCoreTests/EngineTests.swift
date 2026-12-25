@@ -7,7 +7,7 @@ import Testing
 
 final class Fake: Screen {
     var app = "Notes", bundle = "test.notes", title = "Draft", url = "", key = 1, rows: [Row], isBrowser = false, frame = CGRect(x: 0, y: 0, width: 800, height: 600)
-    var did: [String] = [], at: Int?, menus: [[String]] = [], commands: [String: String] = [:], dialog: [String]?, partial = false
+    var did: [String] = [], at: Int?, menus: [[String]] = [], commands: [String: String] = [:], dialog: [String]?, partial = false, menusKnown = true
     func command(_ c: Chord) -> [String]? { commands.first { Chord($0.key) == c }?.value.components(separatedBy: "/") }
     var onPress: (Fake, Row) -> Void = { _, _ in }
     init(_ rows: [Row]) { self.rows = rows }
