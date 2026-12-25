@@ -3,6 +3,7 @@
 system.py talks and asks. This part only reads, plans, and does what was already agreed on.
 """
 import collections
+import contextlib
 import ctypes as c
 import datetime as dt
 import filecmp
@@ -437,11 +438,17 @@ def unzip(path, stopped=lambda: False):
         for x in every:
             if not (os.path.realpath(os.path.join(into, x.filename)) + os.sep).startswith(inside_):
                 raise Trouble("a file in it wants to go somewhere else on your PC, so I left it packed")
+        mark = b""                              # Windows' mark that it came from the internet: what was in it did as well, and a program in there still has to get the usual warning
+        with contextlib.suppress(OSError), open(path + ":Zone.Identifier", "rb") as f:
+            mark = f.read(1 << 16)
         try:
             for x in every:
                 if stopped():
                     raise Trouble("stopped")
-                z.extract(x, into)
+                out = z.extract(x, into)
+                if mark and not x.is_dir():
+                    with open(out + ":Zone.Identifier", "wb") as f:
+                        f.write(mark)
         except (OSError, RuntimeError, NotImplementedError, zipfile.BadZipFile, zipfile.zlib.error, Trouble) as e:
             shutil.rmtree(to, True)             # only what this very call has made
             raise e if isinstance(e, Trouble) else Trouble("the zip is damaged, or packed in a way I cannot read")

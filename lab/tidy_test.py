@@ -183,6 +183,7 @@ def zipped(name, files):
     with zipfile.ZipFile(D / "Documents" / name, "w") as z: [z.writestr(*f) for f in files]
     time.sleep(.15); do("find", words=Path(name).stem, kind="zip")
 zipped("trip.zip", [("a.txt", "a"), ("sub/b.txt", "b")]); check("unpack beside it", lambda: do("file", how="unzip") == "Unpacked 2 files into trip." and (D / "Documents/trip/sub/b.txt").read_text() == "b" and S.found == [str(D / "Documents/trip")], 300)
+zipped("net.zip", [("tool.exe", "x"), ("sub/read me.txt", "y")]); (D / "Documents/net.zip:Zone.Identifier").write_text("[ZoneTransfer]\nZoneId=3\n"); check("one from the internet: all that comes out of it has Windows' mark for that, too", lambda: do("file", how="unzip") and [(D / f"Documents/net/{n}:Zone.Identifier").read_text() for n in ("tool.exe", "sub/read me.txt")] == ["[ZoneTransfer]\nZoneId=3\n"] * 2 and not os.path.exists(D / "Documents/trip/a.txt:Zone.Identifier"))
 zipped("trip.zip", [("a.txt", "new")]); check("a folder that is there is not touched", lambda: "trip (2)" in do("file", how="unzip") and (D / "Documents/trip/a.txt").read_text() == "a")
 zipped("own.zip", [("own/x.txt", "x")]); check("one that brings its own folder", lambda: do("file", how="unzip") and (D / "Documents/own/x.txt").exists() and not (D / "Documents/own/own").exists())
 zipped("evil.zip", [("ok.txt", "x"), ("../../out.txt", "x")]); check("one that wants out of its folder is left packed", lambda: refuses(lambda: do("file", how="unzip"), "somewhere else") and not (D / "Documents/evil").exists() and not (D / "out.txt").exists())
