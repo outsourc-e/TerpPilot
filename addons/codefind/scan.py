@@ -178,7 +178,7 @@ def listed(folder, halted=lambda: False):
     tool = git()
     if not tool or Path(tool).resolve().is_relative_to(Path(folder).resolve()):
         return None
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")} | dict(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_PAGER="", LC_ALL="C")
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")} | dict(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_PAGER="", LC_ALL="C", GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none")          # a list that is not whole makes git fetch the rest, with a program the project's settings may choose
     run = [tool, "--no-pager", "-C", str(folder), "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "safe.bareRepository=explicit", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate"]
     p = subprocess.Popen(run, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, cwd=str(Path(tool).parent), **(dict(creationflags=HIDE) if os.name == "nt" else dict(start_new_session=True)))
     over = threading.Event()

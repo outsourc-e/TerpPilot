@@ -365,6 +365,11 @@ if scan.git():
     ok("without git the usual folders are left out", "keptOne" not in (scan.Project(GIT).fresh(30)).places)
     scan.git = git
     os.environ["GIT_DIR"] = str(ROOT / "elsewhere")
+    popen, given = subprocess.Popen, []
+    subprocess.Popen = lambda run, **how: given.append(how.get("env") or {}) or popen(run, **how)
+    scan.listed(GIT)
+    subprocess.Popen = popen
+    ok("git may not fetch what is missing, because the project's settings say with which program", given and given[0].get("GIT_ALLOW_PROTOCOL") == "none" and given[0].get("GIT_NO_LAZY_FETCH") == "1", given and sorted(given[0]))
     ok("another repository in the environment does not count", scan.listed(GIT) and "src/app.py" in scan.listed(GIT)[0])
     del os.environ["GIT_DIR"]
 else:
