@@ -1,0 +1,421 @@
+# Romanian. Whisper mostly writes ă, î, ș and ț, but many people write without them, and older buttons have ş and ţ.
+# From four letters on tongue.py sees no difference. Shorter words ("să", "și", "în") stand here in both ways, and [ro.presses] has every way to write a word.
+
+[ro]
+name = "Română"
+english = "Romanian"
+windows = 0x18
+please = ["te rog", "te rog frumos", "te rog mult", "vă rog", "va rog", "vă rog frumos", "rog", "hei", "hey", "terp", "ok", "okay", "bine", "deci", "acum", "păi", "hai", "hai să", "haide", "mersi", "mulțumesc", "merci", "și", "si", "poți", "puteți", "ai putea", "ați putea", "vrei", "vreau", "aș vrea", "as vrea", "aș dori", "să", "sa", "îmi", "imi", "mi", "mie", "și mie", "si mie", "puțin", "un pic"]
+calls = ["hei", "hey", "salut", "bună", "alo", "auzi", "ok", "okay", "măi"]
+yes = ["da", "da sigur", "da desigur", "da bineînțeles", "da fă asta", "fă asta", "fă-o", "dă-i drumul", "da trimite", "trimite-l", "trimite-o", "da șterge", "da șterge-l", "da șterge-o", "confirm", "da confirm"]
+no = ["nu", "nici", "niciodată", "niciun", "nicidecum", "deloc", "stai", "stați", "așteaptă", "așteptați", "stop", "oprește", "oprește-te", "anulează", "renunță", "renunț", "lasă", "lasă-l", "lasă-o", "las-o", "lăsați", "dar", "însă", "mai bine", "mai târziu", "mai încolo", "altădată", "încă", "în afară de", "in afara de", "cu excepția", "mai puțin"]
+stop = ["stop", "stop tot", "stop acum", "oprește", "oprește-te", "opriți-vă", "oprește tot", "oprește asta", "oprește-te imediat", "te oprești", "încetează", "termină", "termină odată", "anulează", "anulează tot", "anulează asta", "renunță", "lasă", "lasă asta", "lasă-l", "las-o baltă", "nu mai face asta", "nu mai face nimic"]
+sounds = ["ă", "ăă", "ăăă", "îî", "a", "ah", "oh", "o", "of", "au", "hm", "hmm", "ups", "vai", "aoleu", "ei", "mă", "măi", "bă", "frate", "omule", "doamne", "doamne dumnezeule", "la naiba", "la dracu", "rahat", "scuze", "pardon", "îmi pare rău", "stai", "stai puțin", "o secundă", "un moment", "o clipă"]
+agrees = ["de ce nu", "cum să nu", "cum sa nu", "nicio problemă", "nici o problemă", "nu e nicio problemă", "nu e problemă", "nu-i problemă", "fără probleme", "fără nicio problemă"]
+instead = ["am vrut să zic", "am vrut să spun", "voiam să zic", "voiam să spun", "vreau să zic", "vreau să spun", "mă refeream la", "ma refeream la", "mă refer la", "ma refer la", "refeream la", "refer la", "celălalt", "cealaltă", "ceilalți", "celelalte", "altul", "alta", "altă", "alt", "alți", "alte", "cel", "cea", "cei", "cele", "la celălalt", "la cealaltă", "pe celălalt", "pe cealaltă", "în celălalt", "în cealaltă", "din celălalt", "din cealaltă", "cu celălalt", "cu cealaltă", "pe cel", "pe cea", "la cel", "la cea", "cu cel", "cu cea",
+    "mai bine cel", "mai bine cea", "mai bine pe", "mai bine la", "mai bine altul", "mai bine alta", "doar", "numai", "pentru", "lui", "primul", "prima", "al doilea", "a doua", "al treilea", "a treia", "ultimul", "ultima", "următorul", "următoarea", "ambele", "amândouă"]
+go = ["să fac asta"]
+risky = ["trimite", "trimiteți", "trimitere", "expediază", "expediați", "șterge", "ștergeți", "ștergere", "elimină", "eliminați", "eliminare", "cumpără", "cumpărați", "cumpăr", "cumpără acum", "plătește", "plătiți", "plătesc", "achită", "achitați", "comandă acum", "comandați acum", "comandă și plătește", "comandă cu", "plasează comanda", "plasați comanda", "plasează", "plasați", "lansează comanda", "finalizează comanda", "finalizați comanda", "finalizare comandă", "finalizarea comenzii", "finalizează plata", "finalizați plata", "finalizează achiziția", "finalizați achiziția", "finalizează cumpărăturile", "finalizați cumpărăturile", "finalizează rezervarea", "finalizați rezervarea",
+    "efectuează plata", "efectuați plata", "efectuează transferul", "efectuați transferul", "inițiază plata", "inițiază transferul", "programează plata", "programați plata", "programează transferul", "programați transferul", "rezervă acum", "rezervați acum", "rezervă și plătește", "transferă", "transferați", "retrage", "retrageți", "depune", "depuneți", "alimentează", "alimentați", "reîncarcă cartela", "reîncarcă contul", "încarcă contul", "licitează", "licitați", "supralicitează", "pariază", "pariați", "donează", "donați", "vinde", "vindeți",
+    "postează", "postați", "dezinstalează", "dezinstalați", "dezinstalare", "deconectează", "deconectați", "deconectare", "ieșire din cont", "ieși din cont", "ieșiți din cont", "închide sesiunea", "închideți sesiunea", "închide contul", "închideți contul", "oprește calculatorul", "oprește computerul", "opriți computerul", "nu salva", "nu salvați", "nu salvez", "nu se salvează", "fără salvare", "fără a salva", "fără să salvezi", "fără să salvați", "renunță la modificări", "renunțați la modificări", "renunțare la modificări", "abandonează", "abandonați", "abandonare", "ignoră modificările", "ignorați modificările", "suprascrie", "suprascrieți", "suprascriere", "înlocuiește tot", "înlocuiți tot", "înlocuire peste tot", "înlocuire totală", "golește", "goliți", "golire",
+    "formatează discul", "formatați discul", "formatare disc", "formatează unitatea", "formatați unitatea", "formatează partiția", "formatați partiția", "resetează acest pc", "resetați acest pc", "resetare pc", "resetează telefonul", "setările din fabrică", "dezactivează", "dezactivați", "dezactivare", "autorizează", "autorizați", "aprobă", "aprobați", "semnează", "semnați", "coșul de gunoi", "coșul de reciclare"]
+first = ["confirmă", "confirmați", "distribuie", "distribuiți", "partajează", "partajați", "răspunde", "răspundeți", "publică", "publicați", "publicare", "repornește", "reporniți", "repornire", "=resetează", "=resetați", "=resetare", "instalează", "instalați", "instalare", "permite", "permiteți", "acordă", "acordați", "=comandă", "=comandați", "=rezervă", "=rezervați", "=formatează", "=formatați", "abonează-te", "abonați-vă", "acceptă tot", "acceptă toate", "acceptați tot", "acceptați toate", "accept toate", "acceptă și", "acceptați și", "acceptă termenii", "acceptați termenii", "sunt de acord", "execută", "executați", "rulează", "rulați"]
+link = ["șterge", "ștergeți", "ștergere cont", "dezabonare", "dezabonează", "dezabonați", "anulează abonamentul", "anulați abonamentul", "deconectare", "deconectează", "deconectați", "ieșire din cont", "ieși din cont", "cumpără acum", "cumpărați acum", "plătește acum", "plătiți acum", "comandă acum", "finalizează comanda", "finalizați comanda", "trimite comanda", "plasează comanda", "confirmă", "confirmați", "dezactivează", "dezactivați"]
+and = ["și apoi", "si apoi", "și după aia", "și după aceea", "și pe urmă", "și", "si", "apoi", "după aia", "după aceea", "după care", "pe urmă"]
+the = ["un", "o", "niște"]
+orders = ["deschide", "deschizi", "deschideți", "deschide-mi", "închide", "închizi", "închideți", "pune", "pui", "puneți", "pune-mi", "dă", "dai", "dați", "dă-mi", "fă", "fa", "faci", "faceți", "fă-mi", "mergi", "mergeți", "du-te", "du-mă", "intră", "intri", "treci", "sari", "întoarce-te", "caută", "cauți", "căutați", "caută-mi", "găsește", "găsești", "găsește-mi", "apasă", "apeși", "apăsați", "scrie", "scrii", "scrieți", "scrie-i", "scrie-le", "scrie-mi", "trimite", "trimiți", "trimiteți", "trimite-i", "trimite-l", "trimite-o", "trimite-le", "trimite-mi", "șterge", "ștergi", "ștergeți", "șterge-l", "șterge-o", "răspunde", "răspunzi", "răspunde-i",
+    "citește", "citești", "citiți", "citește-mi", "spune", "spune-mi", "spune-i", "zi-mi", "zi-i", "arată", "arată-mi", "explică", "explică-mi", "rezumă", "tradu", "traduci", "traduceți", "amintește-mi", "adu-mi", "reamintește-mi", "anunță-mă", "trezește-mă", "ține minte", "notează", "notează-ți", "creează", "creează-mi", "adaugă", "adăugați", "mută", "muți", "copiază", "lipește", "salvează", "salvați", "publică", "postează", "distribuie", "desenează", "desenează-mi", "schimbă", "schimbi", "scoate", "scoți", "redenumește", "mărește", "micșorează", "crește", "scade", "pornește", "pornești", "oprește", "oprești", "activează", "dezactivează", "descarcă", "descarci", "instalează", "verifică", "verifici", "verificați", "bifează", "selectează", "alege", "cumpără", "comandă", "sună", "sună-l", "sună-o", "completează", "corectează", "minimizează", "maximizează", "derulează", "blochează", "dezabonează-mă", "anulează", "programează", "setează", "lansează", "redă", "continuă"]
+asks = ["ce", "care e", "care este", "care sunt", "cine", "cui", "cum", "când", "unde", "cât", "cat", "câtă", "câți", "câte", "de ce", "spune-mi", "zi-mi", "citește", "citește-mi", "explică", "explică-mi", "rezumă", "descrie", "verifică", "există"]
+tells = ["eu", "am", "sunt", "avem", "suntem", "noi", "cred", "e", "este", "era", "asta", "ăsta", "mi-a", "mi-e", "ieri", "azi", "de fapt", "mi se pare"]
+points = ["asta", "ăsta", "aia", "ăla", "astea", "ăștia", "acesta", "aceasta", "acela", "aceea", "acest", "această", "aici", "acolo", "l", "o", "le", "îl", "il", "selectat", "selectată", "selectate", "marcat", "marcată", "mouse", "mouse-ul"]
+more = ["un", "de", "de la", "la", "pe", "în", "in", "din", "cu", "fără", "pentru", "spre", "prin", "despre", "și", "si", "sau", "ori", "că", "ca", "dar", "dacă", "fiindcă", "deoarece", "să", "sa", "al", "ale", "cel", "cea", "cei", "cele", "lui", "numit", "numită", "ăă"]
+nothing = ["mulțumesc", "mersi", "vă mulțumesc", "mulțumesc pentru vizionare*", "mulțumim pentru vizionare*", "vă mulțumesc pentru vizionare*", "vă mulțumim pentru vizionare*", "vă mulțumesc pentru urmărire*", "mulțumesc pentru urmărire*", "nu uitați să vă abonați*", "nu uitați să dați like*", "nu uita să te abonezi*", "să ne vedem la următoarea mea rețetă*", "ne vedem în următorul video*", "ne vedem data viitoare", "subtitrarea realizată de*", "subtitrare realizată de*", "subtitrări realizate de*", "subtitrarea a fost realizată de*", "subtitrare amara org*"]
+line = ["linie nouă", "rând nou", "pe rândul următor"]
+paragraph = ["paragraf nou", "alineat nou"]
+edits = ["mai (scurt|scurtă|lung|lungă|politicos|politicoasă|prietenos|prietenoasă|formal|formală|simplu|simplă|clar|clară|direct|profesional|profesionist)", "mai puțin (formal|formală|lung|agresiv|tăios)", "(fă-l|fă-o|fa-l|fa-o) (mai|ca|să)", "(fă|fa) (textul|textul ăsta|asta) (mai|ca|să)", "(tradu|traduci|scurtează|rezumă|simplifică|corectează|rescrie|reformulează|îmbunătățește) [asta|textul|textul ăsta|greșelile|ortografia]", "(tradu-l|tradu-o|scurtează-l|scurteaz-o|rezumă-l|simplifică-l|corectează-l|corecteaz-o|rescrie-l|rescrie-o|reformulează-l)", "în (engleză|germană|franceză|italiană|spaniolă|portugheză|română|maghiară)", "ca [o ]listă"]
+
+[ro.wants]
+routine = ["când [eu ](zic|spun)", "de fiecare (dată|data) când", "ori de câte ori", "(rutină|rutina|rutine|rutinele)", "(mod|modul)", "(macro|macrou|macrouri|macrocomandă)", "(scurtătură|scurtătura|scurtături)", "(numește|denumește)", "(salvează|salvezi|salvați|salveaz-o)", "ține minte", "(memorează|memorezi)", "(adaugă|adaugi|adăugați)", "(scoate|scoți|șterge|ștergi|ștergeți|elimină|elimini)", "(uită|uiți) (de|asta|rutina)", "(schimbă|schimbi|modifică|modifici|editează|editezi)", "(creează|creezi)", "(configurează|configurezi)", "(te învăț|să te învăț|sa te invat)", "(învață|înveți)", "în loc (de|să|sa)", "in loc (de|sa)"]
+watch = ["(anunță|anunți|anunțați|anunțe)", "(spune|zi) mi", "(să|sa|să îmi|sa imi|îmi|imi) mi spui", "(îmi|imi|mi) (spui|zici)", "de știre", "(înștiințează|avertizează|avertizezi|alertează|notifică)", "(amintește|amintești|reamintește)", "mi aminte", "(trezește|trezești|sună|suni|cheamă|chemi) (mă|ma)", "(mă|ma) (trezești|suni|chemi)", "fiecare (mesaj|mail|e mail|email) [nou]", "toate (mesajele|mailurile|e mailurile|emailurile)", "(urmărește|urmărești|urmăriți|urmări|supraveghează|supraveghezi|monitorizează|monitorizezi)", "cu ochii (pe|pe ea|pe el)", "un ochi (pe|la)", "(spune|zi) ceva", "când", "(imediat|îndată) ce", "odată ce", "(așteaptă|aștepți|așteptați) (până|să|sa|ca|după)",
+    "(nu mai|să nu mai|sa nu mai) (urmări|urmărești|aștepta|aștepți|anunța|verifica)", "(oprește|oprești|opriți|încetează|anulează|anulezi|anulați|renunță)"]
+told = ["(spune|zi) mi", "(să|sa|să îmi|sa imi|îmi|imi) mi spui", "(îmi|imi|mi) (spui|zici)", "(spune|zi) ceva"]
+event = ["dacă", "(după|înainte) (ce|să|sa|ca)", "până (când|ce|se|nu)", "(cineva|oricine)"]
+keep = ["(ține|ții|țineți) minte", "(reține|rețineți|memorează|memorați|păstrează)", "(notează|notați|notează-ți|notează-mi|noteaz-o)", "(salvează|salvează-l|salvează-ți)", "nu (uita|uitați)", "(să|sa) nu (uiți|uitați)", "ca să știi", "ca sa stii"]
+drop = ["(uită|uiți|uitați)", "(șterge|ștergi|ștergeți|șterge-l|șterge-o|elimină|elimini|dezlipește|aruncă)", "(scoate|scoți|scoateți|scoate-l|scoate-o)", "nu mai (am|e|este) nevoie", "nu (mai|o mai|îl mai) (vreau|trebuie|îmi trebuie)"]
+never = ["nu (uita|uiți|uitați)", "(uită-te|uite)"]
+lesson = ["(uite|uită-te|privește|priviți) [la mine ]cum", "uită-te la mine", "(fii|fiți) (atent|atentă|atenți)", "(învață|înveți)", "te învăț", "(îți|iti|ți|ti) arăt", "cum [o |îl |se ](fac|face) [eu]", "(exact |la fel )ca mine", "ca mine", "după mine", "(imită|copiază) (mă|ma)", "(lecție|lecția)"]
+schedule = ["pe {n} (ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)", "(pe întâi|pe 1) (ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)", "(în|in|la) fiecare", "(zilnic|săptămânal|lunar)", "(lunea|marțea|miercurea|joia|vinerea|sâmbăta|duminica)", "(luni|marți|miercuri|joi|vineri|sâmbătă|duminică)", "(mâine|poimâine|diseară|deseară)", "la noapte", "mai târziu", "la {n} [de] (secunde|minute|ore|zile|săptămâni)", "(programează|programezi|programați|planifică|planifici)",
+    "(peste|după|în|in) {n} [de] (secunde|minute|ore|zile|săptămâni)", "(peste|după|într-o|intr-o|într-un) [o |un ](secundă|minut|oră|ora|zi|săptămână)", "(peste|în|in) (jumătate de oră|un sfert de oră|o jumătate de oră|câteva minute|câteva ore|câteva zile|puțin timp)", "(la|pe la|de la|după|până la) ora {n}", "(la|de la|pe la) {n}", "la ora unu", "la (prânz|amiază|miezul nopții)", "(dimineața|dimineață|seara|după-amiaza|după-amiază|noaptea)", "(weekend|weekenduri|sfârșit de săptămână|sfârșitul săptămânii)", "(zilele|zile) lucrătoare", "în timpul săptămânii",
+    "(anulează|anulezi|anulați|oprește|oprești)", "(șterge|ștergi|elimină|scoate)", "nu mai (trimite|face|porni|deschide)"]
+not = ["(bună|azi|ieri|astăzi) (dimineața|dimineață|seara)", "(ieri|azi) (după-amiază|după-amiaza)", "(volumul|sunetul|sonorul|luminozitatea) la {n}", "{n} luni", "la {n} (la sută|procente)"]
+that = ["că", "ca", "faptul că", "despre faptul că"]
+beside = ["asta", "ăsta", "lucrul ăsta", "te rog", "vă rog", "bine", "pentru mine", "mi", "ți", "și"]
+
+[ro.numbers]
+words = ["zero", "unu", "doi", "trei", "patru", "cinci", "șase", "șapte", "opt", "nouă", "zece", "unsprezece", "doisprezece", "treisprezece", "paisprezece", "cincisprezece", "șaisprezece", "șaptesprezece", "optsprezece", "nouăsprezece", "douăzeci"]
+more = { "un" = 1, "o" = 1, "una" = 1, "două" = 2, "unșpe" = 11, "doișpe" = 12, "douăsprezece" = 12, "treișpe" = 13, "paișpe" = 14, "cinșpe" = 15, "cincișpe" = 15, "șaișpe" = 16, "șapteșpe" = 17, "optișpe" = 18, "nouășpe" = 19, "douăzeci și unu" = 21, "douăzeci si unu" = 21, "douăzeci și doi" = 22, "douăzeci si doi" = 22, "douăzeci și trei" = 23, "douăzeci si trei" = 23, "douăzeci și patru" = 24, "douăzeci si patru" = 24, "douăzeci și cinci" = 25, "douăzeci si cinci" = 25, "douăzeci și șase" = 26, "douăzeci si șase" = 26, "douăzeci și șapte" = 27, "douăzeci si șapte" = 27, "douăzeci și opt" = 28, "douăzeci si opt" = 28, "douăzeci și nouă" = 29, "douăzeci si nouă" = 29, "douăzeci și două" = 22, "douăzeci si două" = 22, "treizeci" = 30, "treizeci și unu" = 31, "treizeci si unu" = 31, "treizeci și doi" = 32, "treizeci si doi" = 32, "treizeci și trei" = 33, "treizeci si trei" = 33, "treizeci și patru" = 34, "treizeci si patru" = 34, "treizeci și cinci" = 35, "treizeci si cinci" = 35, "treizeci și șase" = 36, "treizeci si șase" = 36, "treizeci și șapte" = 37, "treizeci si șapte" = 37, "treizeci și opt" = 38, "treizeci si opt" = 38, "treizeci și nouă" = 39, "treizeci si nouă" = 39, "treizeci și două" = 32, "treizeci si două" = 32, "patruzeci" = 40, "patruzeci și unu" = 41, "patruzeci si unu" = 41, "patruzeci și doi" = 42, "patruzeci si doi" = 42, "patruzeci și trei" = 43, "patruzeci si trei" = 43, "patruzeci și patru" = 44, "patruzeci si patru" = 44, "patruzeci și cinci" = 45, "patruzeci si cinci" = 45, "patruzeci și șase" = 46, "patruzeci si șase" = 46, "patruzeci și șapte" = 47, "patruzeci si șapte" = 47, "patruzeci și opt" = 48, "patruzeci si opt" = 48, "patruzeci și nouă" = 49, "patruzeci si nouă" = 49, "patruzeci și două" = 42, "patruzeci si două" = 42, "cincizeci" = 50, "cincizeci și unu" = 51, "cincizeci si unu" = 51, "cincizeci și doi" = 52, "cincizeci si doi" = 52, "cincizeci și trei" = 53, "cincizeci si trei" = 53, "cincizeci și patru" = 54, "cincizeci si patru" = 54, "cincizeci și cinci" = 55, "cincizeci si cinci" = 55, "cincizeci și șase" = 56, "cincizeci si șase" = 56, "cincizeci și șapte" = 57, "cincizeci si șapte" = 57, "cincizeci și opt" = 58, "cincizeci si opt" = 58, "cincizeci și nouă" = 59, "cincizeci si nouă" = 59, "cincizeci și două" = 52, "cincizeci si două" = 52, "șaizeci" = 60, "șaizeci și unu" = 61, "șaizeci si unu" = 61, "șaizeci și doi" = 62, "șaizeci si doi" = 62, "șaizeci și trei" = 63, "șaizeci si trei" = 63, "șaizeci și patru" = 64, "șaizeci si patru" = 64, "șaizeci și cinci" = 65, "șaizeci si cinci" = 65, "șaizeci și șase" = 66, "șaizeci si șase" = 66, "șaizeci și șapte" = 67, "șaizeci si șapte" = 67, "șaizeci și opt" = 68, "șaizeci si opt" = 68, "șaizeci și nouă" = 69, "șaizeci si nouă" = 69, "șaizeci și două" = 62, "șaizeci si două" = 62, "șaptezeci" = 70, "șaptezeci și unu" = 71, "șaptezeci si unu" = 71, "șaptezeci și doi" = 72, "șaptezeci si doi" = 72, "șaptezeci și trei" = 73, "șaptezeci si trei" = 73, "șaptezeci și patru" = 74, "șaptezeci si patru" = 74, "șaptezeci și cinci" = 75, "șaptezeci si cinci" = 75, "șaptezeci și șase" = 76, "șaptezeci si șase" = 76, "șaptezeci și șapte" = 77, "șaptezeci si șapte" = 77, "șaptezeci și opt" = 78, "șaptezeci si opt" = 78, "șaptezeci și nouă" = 79, "șaptezeci si nouă" = 79, "șaptezeci și două" = 72, "șaptezeci si două" = 72, "optzeci" = 80, "optzeci și unu" = 81, "optzeci si unu" = 81, "optzeci și doi" = 82, "optzeci si doi" = 82, "optzeci și trei" = 83, "optzeci si trei" = 83, "optzeci și patru" = 84, "optzeci si patru" = 84, "optzeci și cinci" = 85, "optzeci si cinci" = 85, "optzeci și șase" = 86, "optzeci si șase" = 86, "optzeci și șapte" = 87, "optzeci si șapte" = 87, "optzeci și opt" = 88, "optzeci si opt" = 88, "optzeci și nouă" = 89, "optzeci si nouă" = 89, "optzeci și două" = 82, "optzeci si două" = 82, "nouăzeci" = 90, "nouăzeci și unu" = 91, "nouăzeci si unu" = 91, "nouăzeci și doi" = 92, "nouăzeci si doi" = 92, "nouăzeci și trei" = 93, "nouăzeci si trei" = 93, "nouăzeci și patru" = 94, "nouăzeci si patru" = 94, "nouăzeci și cinci" = 95, "nouăzeci si cinci" = 95, "nouăzeci și șase" = 96, "nouăzeci si șase" = 96, "nouăzeci și șapte" = 97, "nouăzeci si șapte" = 97, "nouăzeci și opt" = 98, "nouăzeci si opt" = 98, "nouăzeci și nouă" = 99, "nouăzeci si nouă" = 99, "nouăzeci și două" = 92, "nouăzeci si două" = 92, "sută" = 100, "o sută" = 100 }
+
+# the article is an ending: "deschide YouTube-ul"
+[ro.names]
+"YouTube" = "YouTube"
+"Spotify" = "Spotify"
+"Discord" = "Discord"
+"Gmail" = "Gmail"
+"Google" = "Google"
+"Chrome" = "Chrome"
+"Facebook" = "Facebook"
+"Messenger" = "Messenger"
+"WhatsApp" = "WhatsApp"
+"Instagram" = "Instagram"
+"TikTok" = "TikTok"
+"Twitter" = "Twitter"
+"Reddit" = "Reddit"
+"GitHub" = "GitHub"
+"Twitch" = "Twitch"
+"Amazon" = "Amazon"
+"Netflix" = "Netflix"
+"Steam" = "Steam"
+"Word" = "Word"
+"Excel" = "Excel"
+"PowerPoint" = "PowerPoint"
+"Outlook" = "Outlook"
+"Teams" = "Teams"
+"Notepad" = "Notepad"
+"Paint" = "Paint"
+"OneNote" = "OneNote"
+"Photoshop" = "Photoshop"
+"Firefox" = "Firefox"
+"Edge" = "Edge"
+"Zoom" = "Zoom"
+"Slack" = "Slack"
+"Telegram" = "Telegram"
+"LinkedIn" = "LinkedIn"
+"Skype" = "Skype"
+"Explorer" = "Explorer"
+"Notion" = "Notion"
+"browserul" = "browser"
+"browser-ul" = "browser"
+"browserului" = "browser"
+
+[ro.do]
+"this is a game" = ["(ăsta|asta|acesta) (e|este|îi) [un ]joc"]
+"this is not a game" = ["(ăsta|asta|acesta) nu (e|este|îi) [un ]joc"]
+"how much health do i have" = ["câtă viață [mai ]am", "cât hp [mai ]am"]
+"how much money do i have" = ["câți bani [mai ]am", "cât aur [mai ]am"]
+"what's the score" = ["(cât|cat|care) (e|este) scorul", "cum stăm cu scorul"]
+"when do i respawn" = ["când (reînviu|renasc|revin la viață|reapar)", "cât mai (e|am) până (reînviu|renasc|reapar)"]
+"tell me when i respawn" = ["(spune-mi|zi-mi|anunță-mă|anunta-ma) când (reînviu|renasc|revin la viață|reapar)"]
+"go back" = ["[dă |mergi |du-te |mergeți ]înapoi", "întoarce-te", "pagina (anterioară|precedentă|dinainte)", "înapoi la pagina (anterioară|precedentă)"]
+"go forward" = ["(mergi|du-te|dă) înainte", "o pagină înainte"]
+"refresh" = ["(reîncarcă|reîncărcați|actualizează|actualizați|reîmprospătează) [pagina|fila|tabul|asta]", "[dă ][un ]refresh [la pagină]"]
+"show numbers" = ["(arată|arată-mi|afișează|pune) numerele"]
+"hide numbers" = ["(ascunde|scoate) numerele"]
+"grid" = ["[(arată|arată-mi|afișează|pune) ](grila|grilă)"]
+"scroll down" = ["(dă|da|mergi|derulează|scroll|dă scroll) [mai |puțin |un pic |puțin mai |un pic mai ](jos|în jos|in jos)", "[puțin |un pic ]mai jos", "[în |in ]jos", "coboară [puțin|un pic|mai jos]"]
+"scroll up" = ["(dă|da|mergi|derulează|scroll|dă scroll) [mai |puțin |un pic |puțin mai |un pic mai ](sus|în sus|in sus)", "[puțin |un pic ]mai sus", "[în |in ]sus", "urcă [puțin|un pic|mai sus]"]
+"scroll to the top" = ["[(mergi|du-te|dă|derulează) ][până ](sus de tot|la începutul paginii)", "(mergi|du-te) la început", "(mergi|du-te|dă) până sus"]
+"scroll to the bottom" = ["[(mergi|du-te|dă|derulează) ][până ](jos de tot|la sfârșitul paginii|la finalul paginii)", "(mergi|du-te) la (sfârșit|final)", "(mergi|du-te|dă) până jos"]
+"keep scrolling" = ["continuă să (derulezi|dai în jos|cobori)", "derulează (continuu|încontinuu|automat|singur)", "(derulează|dă în jos|dă in jos) până (zic|spun) (stop|gata)"]
+"faster" = ["[puțin |un pic |ceva ]mai (repede|rapid)"]
+"slower" = ["[puțin |un pic |ceva ]mai (încet|lent|domol)"]
+"that's enough" = ["ajunge", "[e |este |e de ]destul", "[e |este ]suficient", "e bine (așa|aici)", "până aici"]
+"next song" = ["[dă |pune |treci la |sari la ][melodia|piesa] următoare", "[dă |pune |treci la |sari la ]următoarea [melodie|piesă]", "sari peste (melodia|piesa) [asta]"]
+"previous song" = ["[dă |pune |înapoi la ](melodia|piesa) (anterioară|precedentă|dinainte)"]
+"pause" = ["pauză", "pune pauză [la muzică|la film|la clip]", "pune [muzica |filmul |clipul |melodia |videoclipul ]pe pauză", "(oprește|opriți) muzica"]
+"resume" = ["(continuă|reia|pornește) (muzica|melodia|filmul|clipul|videoclipul|redarea)", "dă play", "dă drumul la muzică"]
+"mute" = ["[dă |pune |treci ]pe mut", "(oprește|taie|scoate|închide) sunetul", "fără sunet"]
+"unmute" = ["(pornește|activează|repornește|reactivează) sunetul", "dă drumul la sunet", "dă sunetul înapoi"]
+"volume up" = ["[dă |da ][puțin |un pic |ceva ]mai tare", "(dă|da|fă) [puțin |un pic ](volumul|sunetul|muzica) [puțin |un pic ]mai tare", "(mărește|măriți|crește|ridică) [puțin |un pic ](volumul|sunetul) [puțin|un pic]", "volumul mai (tare|sus)"]
+"volume down" = ["(dă|da) [puțin |un pic |ceva ]mai (încet|jos volumul)", "(dă|da|fă) [puțin |un pic ](volumul|sunetul|muzica) [puțin |un pic ]mai (încet|jos)", "(micșorează|scade|reduce|coboară) [puțin |un pic ](volumul|sunetul) [puțin|un pic]", "volumul mai (încet|jos)"]
+"volume to {n}" = ["[(pune|dă|da|setează|fixează|setați|puneți) ]volumul la {n} [la sută|procente|de procente]", "volum {n}"]
+"minimize" = ["(minimizează|minimizați) [fereastra|fereastra asta|asta]", "micșorează fereastra", "minimizeaz-o"]
+"maximize" = ["(maximizează|maximizați) [fereastra|fereastra asta]", "mărește fereastra", "maximizează asta", "maximizeaz-o"]
+"full screen" = ["[pune |treci |dă ][filmul |clipul |videoclipul ]pe tot ecranul", "[mod |modul ]ecran complet", "[pune |treci ](în|in|pe) [modul ]ecran complet", "[pune |treci pe ]fullscreen"]
+"exit full screen" = ["(ieși|ieșiți) din [modul ](ecran complet|ecranul complet|fullscreen)", "(închide|oprește) (ecranul complet|modul ecran complet)"]
+"undo" = ["[dă ]undo", "anulează (ce ai făcut|ultima acțiune|ultima modificare)", "pune la loc [cum era]", "fă la loc", "(fă|pune) cum era [înainte]"]
+"close this tab" = ["închide (tabul|tab-ul|fila) [asta|ăsta|acesta|aceasta]", "închide (acest tab|această filă)", "închideți (tabul|fila)"]
+"next tab" = ["[(mergi|treci|du-te|comută|sari) la ](tabul|tab-ul|fila) (următor|următorul|următoare)", "[(mergi|treci|du-te|comută|sari) la ](următorul tab|următoarea filă)"]
+"previous tab" = ["[(mergi|treci|du-te|comută|înapoi|întoarce-te) la ](tabul|tab-ul|fila) (anterior|anterioară|precedent|precedentă|dinainte)"]
+"play the first one" = ["(pune|redă|deschide|pornește) (primul|prima|primul clip|primul videoclip|prima melodie)", "dă drumul la (primul|prima|primul clip)"]
+"play the second one" = ["(pune|redă|deschide|pornește) (al doilea|a doua|al doilea clip|al doilea videoclip|a doua melodie)", "dă drumul la (al doilea|a doua|al doilea clip)"]
+"move it to the other screen" = ["(mută|du|trimite) (asta|fereastra|fereastra asta) pe (celălalt ecran|celălalt monitor|al doilea ecran|al doilea monitor)", "(mut-o|mută-l|du-o|mută-o) pe (celălalt ecran|celălalt monitor|al doilea ecran|al doilea monitor)"]
+"take a screenshot" = ["[(fă|fa|faci|faceți) ][o ]captură [de ecran]", "(fă|fa|faci) [un ](screenshot|print screen|printscreen)", "screenshot"]
+"show the desktop" = ["(arată|arată-mi|afișează) (desktopul|desktop-ul)", "minimizează (tot|toate ferestrele)"]
+"search {site} for {words}" = ["(caută|cauți|căutați) pe {site} [după] {words}", "(caută|cauți|căutați) {words} pe {site}", "caută-mi pe {site} {words}", "caută-mi {words} pe {site}"]
+"search for {words}" = ["(caută|cauți|căutați|caută-mi) pe (net|internet|web) [după] {words}", "(caută|cauți|căutați|caută-mi) {words} pe (net|internet|web)"]
+"set a timer for {n} seconds" = ["(pune|puneți|pune-mi|setează|setează-mi|pornește|fă-mi) un (timer|cronometru|temporizator) (de|pentru|la|pe) {n} [de] secunde", "(timer|cronometru|temporizator) [de|pentru] {n} [de] secunde"]
+"set a timer for {n} minutes" = ["(pune|puneți|pune-mi|setează|setează-mi|pornește|fă-mi) un (timer|cronometru|temporizator) (de|pentru|la|pe) {n} (minut|minute|de minute)", "(timer|cronometru|temporizator) [de|pentru] {n} [de] minute"]
+"set a timer for {n} hours" = ["(pune|puneți|pune-mi|setează|setează-mi|pornește|fă-mi) un (timer|cronometru|temporizator) (de|pentru|la|pe) {n} (oră|ora|ore|de ore)", "(timer|cronometru|temporizator) [de|pentru] {n} (oră|ora|ore)"]
+"set a timer for {n} minutes for {words}" = ["(pune|puneți|pune-mi|setează|setează-mi|pornește|fă-mi) un (timer|cronometru|temporizator) de {n} (minut|minute|de minute) pentru {words}"]
+"wake me at {n}" = ["(trezește-mă|trezeste-ma|mă trezești|ma trezesti) la [ora ]{n}"]
+"set an alarm for {n}" = ["(pune|puneți|pune-mi|setează|setează-mi|fă-mi) (alarma|o alarmă|alarmă|ceasul) (la|pentru|la ora|pentru ora) {n}", "alarmă la [ora ]{n}"]
+"remind me in {n} minutes to {words}" = ["(amintește-mi|adu-mi aminte|reamintește-mi) (peste|în|in) {n} (minut|minute|de minute) (să|sa|de|despre|că|ca) {words}", "peste {n} (minut|minute|de minute) (amintește-mi|adu-mi aminte) (să|sa|de|despre|că|ca) {words}"]
+"close {x}" = ["(închide|închizi|închideți|închide-mi) [aplicația|programul] {x}", "(închide|închizi|închideți|închide-mi) {x} ul"]
+"click {x}" = ["(apasă|apeși|apăsați) [pe|butonul|pe butonul] {x}", "(dă|da|dai|dați|fă|fa) (clic|click) pe [butonul|linkul] {x}", "(clic|click) pe [butonul|linkul] {x}"]
+"go to {x}" = ["(mergi|du-te|mergeți|du-mă|du-ma|treci|comută|întoarce-te) (la|pe) [tabul|tab-ul|fila] {x}", "(intră|intri|intrați) pe {x}"]
+"open {x}" = ["(deschide|deschizi|deschideți|deschide-mi|lansează) [aplicația|programul] {x}", "(deschide|deschizi|deschideți|deschide-mi|lansează) {x} ul", "pornește (aplicația|programul) {x}"]
+"be quiet" = ["taci [din gură]", "liniște", "nu [mai ]vorbi", "să nu [mai ]vorbești", "[pe ]mod silențios", "[pe ]modul silențios"]
+"you can talk again" = ["poți [să ]vorbești [din nou|iar]", "poți vorbi [din nou|iar]", "vorbește din nou"]
+"hold on a second" = ["stai", "(o secundă|un moment|o clipă|un minut|un pic)", "(stai|așteaptă|dă-mi) (puțin|un pic|o secundă|un moment|o clipă|un minut)"]
+"say that again" = ["(mai spune|mai zi) (o dată|o data|încă o dată)", "(spune|zi) (din nou|încă o dată)", "repetă [asta|ce ai spus|ce ai zis]", "ce ai (spus|zis)"]
+"go on" = ["continuă [să vorbești|ce spuneai|ce ziceai]", "(spune|zi) mai departe", "ce (spuneai|ziceai)", "și restul"]
+"i'm back" = ["m-am întors", "am revenit", "sunt (aici|înapoi) [din nou]"]
+"type everything i say" = ["scrie [tot ]ce (spun|zic|dictez)", "[începe |pornește ]dictarea", "dictare", "[mod |modul ]dictare", "vreau să dictez", "îți dictez"]
+"done" = ["gata", "am terminat", "(asta e|asta-i|asta a fost) tot", "(încheie|oprește|termină) dictarea", "gata dictarea"]
+"scratch that" = ["șterge (asta|ce am spus|ce am zis|ultima propoziție|ultima frază)", "taie (asta|ultima propoziție|ultima frază)"]
+"you do the rest" = ["[acum ](fă|fa|termină) [tu ]restul", "[acum ][și ]tu (faci|termini) restul", "restul (fă-l|îl faci) tu", "fă-le [tu ]pe (celelalte|restul)"]
+"watch me do the first one" = ["eu [o |îl ](fac|fac pe) (primul|prima) și tu (faci restul|restul)", "(uite|uită-te) cum [o |îl ](fac|fac pe) (primul|prima)"]
+"hang up" = ["la revedere", "pa", "pa pa", "noapte bună", "pe mâine", "pe curând", "închide (apelul|conversația|convorbirea)", "închide-te", "nu mai asculta", "ne auzim (mai târziu|mâine)"]
+"check this before i send it" = ["(verifică|uită-te la|corectează) (asta|mailul|mailul ăsta|mailul meu|e-mailul|emailul|mesajul|mesajul ăsta|mesajul meu) înainte (să-l trimit|sa-l trimit|să trimit|sa trimit|să o trimit)", "(sunt|am|vezi greșeli|sunt ceva) greșeli în (mail|mailul ăsta|mesaj|mesajul ăsta)", "pot să-l trimit așa", "e bun de trimis"]
+
+[ro.says]
+"That's a game, and I never press or type in one. If it isn't, say: this is not a game." = "Ăsta e un joc, iar în jocuri nu apăs și nu scriu niciodată nimic. Dacă nu e, spune: ăsta nu e un joc."
+"{} is a game now. I leave it alone." = "{} e acum un joc. Nu mă ating de el."
+"{} is not a game. I work in it as usual." = "{} nu e un joc. Lucrez acolo ca de obicei."
+"You have {} health." = "Ai viața la {}."
+"You are back." = "Ai revenit în joc."
+"You are alive." = "Ești în viață."
+"You are dead until the next round." = "Ai murit. Revii în runda următoare."
+"You lead {} to {}, in round {}." = "Conduceți cu {} la {}, în runda {}."
+"You are behind, {} to {}, in round {}." = "Pierdeți cu {} la {}, în runda {}."
+"It is {} all, in round {}." = "E egalitate la {}, în runda {}."
+"Okay, I go on leaving it alone." = "Bine, nu mă ating de el nici de acum înainte."
+"That did not work: {}." = "Nu a mers: {}."
+"That did not work: it does not scroll any further that way." = "În direcția asta nu se mai poate derula."
+"On it." = "Mă ocup."
+"Working on it." = "Lucrez la asta."
+"Bear with me." = "Mai am nevoie de un moment."
+"Nearly there." = "Aproape gata."
+"Let me check." = "Stai să verific."
+"Looking it up." = "Caut acum."
+"One sec, checking." = "O secundă, verific."
+"Hmm, let me think." = "Hmm, stai să mă gândesc."
+"Good question. Give me a second." = "Bună întrebare. Dă-mi o secundă."
+"Let me think about that." = "Trebuie să mă gândesc puțin."
+"It's all typed in and ready on {}. It says: \"{}\" Should I press {}?" = "Totul e completat și pregătit pe {}. Scrie: \"{}\" Aș apăsa pe {}. Să fac asta?"
+"It's all typed in and ready. It says: \"{}\" Should I press {}?" = "Totul e completat și pregătit. Scrie: \"{}\" Aș apăsa pe {}. Să fac asta?"
+"Should I send \"{}\" in {}?" = "Aș trimite \"{}\" în {}. Să fac asta?"
+"Should I type \"{}\" in {}?" = "Aș scrie \"{}\" în {}. Să fac asta?"
+"It says: {} Should I press {}?" = "Scrie: {} Aș apăsa pe {}. Să fac asta?"
+"Should I press {}?" = "Aș apăsa pe {}. Să fac asta?"
+"Should I open {}?" = "Aș deschide {}. Să fac asta?"
+"This is not in your request: {}." = "Asta nu apare în cererea ta: {}."
+"{}. Should I?" = "{}. Să fac asta?"
+"{}. Should I let it do that?" = "{}. Să fac asta?"
+"{} wants something." = "{} vrea ceva."
+"Something changed there meanwhile." = "Între timp s-a schimbat ceva acolo."
+"That was quick. Read it first, and then yes once more." = "Ai răspuns foarte repede. Citește întâi, apoi mai spune o dată „da”."
+"Stopped. {} step had already run." = "M-am oprit. Se făcuse deja {} pas."
+"Stopped. {} steps had already run." = "M-am oprit. Pași făcuți deja: {}."
+"Stopped before I changed anything." = "M-am oprit înainte să schimb ceva."
+"Stopped in the middle of a step, so part of it may be there." = "M-am oprit în mijlocul unui pas, așa că o parte din el s-ar putea să fie deja făcută."
+"Stopped in the middle of a step, so part of it may be there. Say undo that and I take it back." = "M-am oprit în mijlocul unui pas, așa că o parte din el s-ar putea să fie deja făcută. Spune „anulează ce ai făcut” și dau înapoi."
+"I did not do it: {}. Nothing was sent or changed." = "Nu am făcut asta: {}. Nu s-a trimis și nu s-a schimbat nimic."
+"Okay, I left that page alone." = "Bine, nu am deschis pagina aceea."
+"I did not do it: {}. What I had done before that stays." = "Nu am făcut asta: {}. Ce făcusem înainte rămâne."
+"Something broke on my side, so I stopped. If you do not see it done, ask me once more." = "Ceva nu a mers la mine, așa că m-am oprit. Dacă vezi că nu s-a făcut, cere-mi încă o dată."
+"Something broke on my side after {} step, so I stopped. Tell me what is still missing." = "Ceva nu a mers la mine după {} pas, așa că m-am oprit. Spune-mi ce mai lipsește."
+"Something broke on my side after {} steps, so I stopped. Tell me what is still missing." = "Ceva nu a mers la mine, așa că m-am oprit. Pași făcuți până atunci: {}. Spune-mi ce mai lipsește."
+"Okay, I left it as it was." = "Bine, am lăsat totul cum era."
+"I could not press {}: {}." = "Nu am putut apăsa pe {}: {}."
+"I could not fill in {}: {}." = "Nu am putut completa {}: {}."
+"I could not choose {}: {}." = "Nu am putut alege {}: {}."
+"I could not do one of the steps: {}." = "Nu am putut face unul dintre pași: {}."
+"The step before it went through." = "Pasul de dinainte a reușit."
+"The {} steps before it went through." = "Pașii de dinainte au reușit, în total {}."
+"Do that one yourself, or tell me another way." = "Fă tu pasul ăsta sau spune-mi altă cale."
+"it is not there any more" = "nu mai este acolo"
+"the window changed while I was asking you" = "fereastra s-a schimbat în timp ce te întrebam"
+"{} cannot be pressed right now" = "acum nu se poate apăsa pe {}"
+"the program did not take it" = "programul nu a acceptat"
+"the program did not answer in time" = "programul nu a răspuns la timp"
+"I did not get that step right" = "nu mi-a ieșit bine pasul ăsta"
+"The program did not answer in time, so I cannot tell whether that went through. If you do not see it done, ask me once more." = "Programul nu a răspuns la timp, așa că nu știu dacă a reușit. Dacă vezi că nu s-a făcut, cere-mi încă o dată."
+"I found no way to do the rest. Say it in other words, or tell me what to press." = "Nu am găsit cum să fac restul. Spune-mi cu alte cuvinte sau spune-mi pe ce să apăs."
+"nothing changed there" = "acolo nu s-a schimbat nimic"
+"no window is open in front" = "nu e nicio fereastră deschisă în față"
+"the cursor is in no box" = "cursorul nu e în niciun câmp"
+"that is a game, and I never press or type in one" = "ăsta e un joc, iar în jocuri nu apăs și nu scriu niciodată nimic"
+"Windows did not let me" = "Windows nu m-a lăsat"
+"I pressed {}, but the window says: {}" = "Am apăsat pe {}, dar în fereastră scrie: {}"
+"I pressed {}, and the window says: {}" = "Am apăsat pe {}, iar în fereastră scrie: {}"
+"I pressed {}, but nothing in the window changed, so I cannot tell whether it worked." = "Am apăsat pe {}, dar în fereastră nu s-a schimbat nimic, așa că nu știu dacă a mers."
+"I chose {}, and in the menu it has a tick now." = "Am ales {}, iar în meniu are acum bifă."
+"I chose {}, and in the menu its tick is gone now." = "Am ales {}, iar în meniu nu mai are bifă."
+"I pressed {}, and the window closed after that, so I cannot look there any more." = "Am apăsat pe {}, iar apoi fereastra s-a închis, așa că nu mai pot verifica acolo."
+"I found no way to do that, so I changed nothing. Say it in other words, or tell me what to press." = "Nu am găsit cum să fac asta, așa că nu am schimbat nimic. Spune-mi cu alte cuvinte sau spune-mi pe ce să apăs."
+"I pressed {}, but {}." = "Am apăsat pe {}, dar {}."
+"I chose {}, but {}." = "Am ales {}, dar {}."
+"I did it, but {}." = "Am făcut asta, dar {}."
+"I do not see {} anywhere" = "nu văd {} nicăieri"
+"{} is still there" = "{} e tot acolo"
+"it is not the page I expected" = "nu e pagina la care mă așteptam"
+"{} is still off" = "{} e tot pe oprit"
+"{} is still on" = "{} e tot pe pornit"
+"{} says {} and not {}" = "la {} scrie {}, nu {}"
+"I cannot see that it changed anything" = "nu văd să se fi schimbat ceva"
+"It says {} now." = "Acum scrie {}."
+"Tell me if that is not what you wanted." = "Spune-mi dacă nu asta ai vrut."
+"I did it." = "Am făcut asta."
+"The window does not show it, though." = "Totuși, în fereastră nu se vede."
+"Click into the box first" = "Dă întâi clic în câmp"
+"Dictating" = "Dictare"
+"Say \"done\" to end" = "Spune „gata” ca să închei"
+"Let go to type it" = "Eliberează tasta ca să scriu"
+"Press the key again to end" = "Apasă din nou tasta ca să închei"
+"Done. {} word typed" = "Gata. {} cuvânt scris"
+"Done. {} words typed" = "Gata. Cuvinte scrise: {}"
+"Was that you? Say it again, a little louder." = "Tu ai vorbit? Mai spune o dată, puțin mai tare."
+"Only the key counts for a yes. Press {} when Yes is marked." = "Pentru „da” contează doar tasta. Apasă {} când Yes este marcat."
+"A spoken yes does not count here. Rest the mouse on Yes." = "Aici nu contează un „da” rostit. Ține mouse-ul pe Yes."
+"I heard the screen reader there. Say it again when it is quiet." = "Am auzit cititorul de ecran. Mai spune o dată când tace."
+"I cannot tell you from the screen reader. Press {}, then Alt + Y for yes." = "Nu te pot deosebi de cititorul de ecran. Apasă {}, apoi Alt + Y pentru „da”."
+"{} is running, so it reads and I stay quiet" = "{} rulează, așa că el citește, iar eu tac"
+"{} belongs to another program, so the key stays {}" = "{} aparține altui program, așa că tasta rămâne {}"
+"Somebody else can be heard on this PC, so this one needs a click." = "Pe acest PC se mai aude cineva, așa că aici e nevoie de un clic."
+"The window this was for is gone, so I did nothing." = "Fereastra pentru care era asta nu mai există, așa că nu am făcut nimic."
+"You wanted {} at {}. I was closed then, or the PC was asleep." = "Ai cerut {}, la {}. Atunci eu nu rulam sau PC-ul era în repaus."
+"{} was due at {}. I was closed then, or the PC was asleep." = "{}: trebuia la {}. Atunci eu nu rulam sau PC-ul era în repaus."
+"Okay, {}." = "Bine, {}."
+"Done: {}." = "Gata: {}."
+"{} is open already." = "{} rulează deja."
+"{}: time's up." = "{}: a expirat timpul."
+"Quiet. Still working" = "Tac. Lucrez în continuare"
+"Talking again" = "Vorbesc din nou"
+"Listening" = "Te ascult"
+"On hold. Say \"I'm back\"" = "În așteptare. Spune „m-am întors”"
+"Dictating. Say \"done\" to end" = "Dictare. Spune „gata” ca să închei"
+"Took that back" = "Am șters asta"
+"Stopped scrolling" = "Am oprit derularea"
+"Your turn" = "E rândul tău"
+"Your turn: type your password." = "E rândul tău: scrie-ți parola."
+"Your turn: type in the code." = "E rândul tău: introdu codul."
+"Your turn: show that you are human." = "E rândul tău: arată că ești om."
+"Your turn: confirm it on your phone." = "E rândul tău: confirmă pe telefon."
+"Your turn: sign in." = "E rândul tău: conectează-te la cont."
+"Your turn: do your part here, then say done." = "E rândul tău: fă-ți partea aici, apoi spune gata."
+"Your turn: Windows asks whether to allow this, and only you can say yes or no." = "E rândul tău: Windows întreabă dacă permiți asta și numai tu poți spune da sau nu."
+"Your turn: this window runs as administrator, so only you can press anything in it. Say done when I should go on." = "E rândul tău: fereastra asta rulează ca administrator, așa că numai tu poți apăsa ceva în ea. Spune gata când pot continua."
+"Your turn: this program asks something, and only you can answer it there." = "E rândul tău: programul ăsta întreabă ceva și numai tu poți răspunde acolo."
+"Something else needs you now, so I let that one go." = "Acum e nevoie de tine în altă parte, așa că am renunțat la cererea de dinainte."
+"I waited ten minutes and let it go. Ask me again if you still want it." = "Am așteptat zece minute și am renunțat. Cere-mi din nou dacă mai vrei."
+"The page I waited for is closed, so I let it go." = "Pagina pe care o așteptam s-a închis, așa că am renunțat."
+"Stopped. I do not wait for it any more." = "M-am oprit. Nu mai aștept."
+"You wrote {}, but that day is a {}." = "Ai scris {}, dar ziua aceea e {}."
+"The day {} does not exist." = "Ziua {} nu există."
+"The total {} does not fit the numbers above it." = "Totalul {} nu se potrivește cu cifrele de deasupra."
+"The total says {}, but it adds up to {}." = "La total scrie {}, dar suma e {}."
+"The sum {} makes {}, not {}." = "Calculul {} dă {}, nu {}."
+"You wrote {}, but the number says {}." = "Ai scris {}, dar cifra spune {}."
+"It starts with {}, but it goes to {}." = "Începe cu {}, dar e adresat către {}."
+"You mention an attachment, but nothing is attached." = "Pomenești de un atașament, dar nu e atașat nimic."
+"{} still has to be filled in." = "Mai trebuie completat: {}."
+"The word {} stands there twice." = "Cuvântul {} apare de două ori la rând."
+"The address {} looks mistyped." = "Adresa {} pare scrisă greșit."
+"The subject is empty." = "Subiectul e gol."
+"It says {} in one place and {} in another." = "Într-un loc scrie {}, iar în altul {}."
+"You wrote {}, that should be {}." = "Ai scris {}, corect ar fi {}."
+"And one more." = "Și încă ceva."
+"And {} more." = "Și încă {}."
+"Click into the text you are writing first, then ask me again." = "Dă întâi clic în textul pe care îl scrii, apoi cere-mi din nou."
+"Dates, sums and names look right, but I could not check the spelling." = "Datele, sumele și numele par corecte, dar nu am putut verifica ortografia."
+"I found no mistakes." = "Nu am găsit greșeli."
+"I found no mistakes, but I only checked the spelling of the first part. The rest was too long." = "Nu am găsit greșeli, dar am verificat ortografia doar în prima parte. Restul era prea lung."
+
+# as they stand on buttons, with ș and ț, with ş and ţ, and without any of them
+[ro.presses]
+unsubscribe = ["dezabonează-te", "dezaboneaza-te", "dezabonează-mă", "dezaboneaza-ma", "dezabonează", "dezaboneaza", "dezabonați-vă", "dezabonaţi-vă", "dezabonati-va", "dezabonați", "dezabonaţi", "dezabonati", "dezabonare",
+    "dezabonează-l", "dezaboneaza-l", "anulează abonamentul", "anuleaza abonamentul", "anulați abonamentul", "anulaţi abonamentul", "anulati abonamentul", "anulare abonament", "anularea abonamentului", "renunță la abonament",
+    "renunţă la abonament", "renunta la abonament", "renunțați la abonament", "renunţaţi la abonament", "renuntati la abonament", "reziliază", "reziliaza", "reziliați", "reziliaţi", "reziliati"]
+block = ["blochează", "blocheaza", "blochează-l", "blocheaza-l", "blocheaz-o", "blochează-i", "blocheaza-i", "blocați", "blocaţi", "blocati", "blocați-l", "blocaţi-l", "blocati-l", "blocare contact", "blocare utilizator",
+    "blocare număr", "blocare numar", "blocare expeditor", "blocare persoană", "blocare persoana"]
+leave = ["părăsește", "părăseşte", "paraseste", "părăsiți", "părăsiţi", "parasiti", "părăsire", "parasire", "ieși din grupul", "ieşi din grupul", "iesi din grupul", "ieși din grup", "ieşi din grup", "iesi din grup",
+    "ieși din canalul", "ieşi din canalul", "iesi din canalul", "ieși din canal", "ieşi din canal", "iesi din canal", "ieși din serverul", "ieşi din serverul", "iesi din serverul", "ieși din server", "ieşi din server",
+    "iesi din server", "ieși din conversația", "ieşi din conversaţia", "iesi din conversatia", "ieși din conversație", "ieşi din conversaţie", "iesi din conversatie", "ieși din discuția", "ieşi din discuţia", "iesi din discutia",
+    "ieși din chatul", "ieşi din chatul", "iesi din chatul", "ieși din chat", "ieşi din chat", "iesi din chat", "ieși din comunitatea", "ieşi din comunitatea", "iesi din comunitatea", "ieși din comunitate", "ieşi din comunitate",
+    "iesi din comunitate", "ieși din întâlnirea", "ieşi din întâlnirea", "iesi din intalnirea", "ieși din întâlnire", "ieşi din întâlnire", "iesi din intalnire", "ieși din ședința", "ieşi din şedinţa", "iesi din sedinta",
+    "ieși din apelul", "ieşi din apelul", "iesi din apelul", "ieși din apel", "ieşi din apel", "iesi din apel", "ieși din camera", "ieşi din camera", "iesi din camera", "ieși din echipa", "ieşi din echipa", "iesi din echipa",
+    "ieși din organizația", "ieşi din organizaţia", "iesi din organizatia", "ieși din lista", "ieşi din lista", "iesi din lista", "ieși din clubul", "ieşi din clubul", "iesi din clubul", "ieși din spațiul", "ieşi din spaţiul",
+    "iesi din spatiul", "ieșiți din grupul", "ieşiţi din grupul", "iesiti din grupul", "ieșiți din grup", "ieşiţi din grup", "iesiti din grup", "ieșiți din canalul", "ieşiţi din canalul", "iesiti din canalul", "ieșiți din canal",
+    "ieşiţi din canal", "iesiti din canal", "ieșiți din serverul", "ieşiţi din serverul", "iesiti din serverul", "ieșiți din server", "ieşiţi din server", "iesiti din server", "ieșiți din conversația", "ieşiţi din conversaţia",
+    "iesiti din conversatia", "ieșiți din conversație", "ieşiţi din conversaţie", "iesiti din conversatie", "ieșiți din discuția", "ieşiţi din discuţia", "iesiti din discutia", "ieșiți din chatul", "ieşiţi din chatul",
+    "iesiti din chatul", "ieșiți din chat", "ieşiţi din chat", "iesiti din chat", "ieșiți din comunitatea", "ieşiţi din comunitatea", "iesiti din comunitatea", "ieșiți din comunitate", "ieşiţi din comunitate",
+    "iesiti din comunitate", "ieșiți din întâlnirea", "ieşiţi din întâlnirea", "iesiti din intalnirea", "ieșiți din întâlnire", "ieşiţi din întâlnire", "iesiti din intalnire", "ieșiți din ședința", "ieşiţi din şedinţa",
+    "iesiti din sedinta", "ieșiți din apelul", "ieşiţi din apelul", "iesiti din apelul", "ieșiți din apel", "ieşiţi din apel", "iesiti din apel", "ieșiți din camera", "ieşiţi din camera", "iesiti din camera", "ieșiți din echipa",
+    "ieşiţi din echipa", "iesiti din echipa", "ieșiți din organizația", "ieşiţi din organizaţia", "iesiti din organizatia", "ieșiți din lista", "ieşiţi din lista", "iesiti din lista", "ieșiți din clubul", "ieşiţi din clubul",
+    "iesiti din clubul", "ieșiți din spațiul", "ieşiţi din spaţiul", "iesiti din spatiul", "ieșire din grupul", "ieşire din grupul", "iesire din grupul", "ieșire din grup", "ieşire din grup", "iesire din grup",
+    "ieșire din canalul", "ieşire din canalul", "iesire din canalul", "ieșire din canal", "ieşire din canal", "iesire din canal", "ieșire din serverul", "ieşire din serverul", "iesire din serverul", "ieșire din server",
+    "ieşire din server", "iesire din server", "ieșire din conversația", "ieşire din conversaţia", "iesire din conversatia", "ieșire din conversație", "ieşire din conversaţie", "iesire din conversatie", "ieșire din discuția",
+    "ieşire din discuţia", "iesire din discutia", "ieșire din chatul", "ieşire din chatul", "iesire din chatul", "ieșire din chat", "ieşire din chat", "iesire din chat", "ieșire din comunitatea", "ieşire din comunitatea",
+    "iesire din comunitatea", "ieșire din comunitate", "ieşire din comunitate", "iesire din comunitate", "ieșire din întâlnirea", "ieşire din întâlnirea", "iesire din intalnirea", "ieșire din întâlnire", "ieşire din întâlnire",
+    "iesire din intalnire", "ieșire din ședința", "ieşire din şedinţa", "iesire din sedinta", "ieșire din apelul", "ieşire din apelul", "iesire din apelul", "ieșire din apel", "ieşire din apel", "iesire din apel",
+    "ieșire din camera", "ieşire din camera", "iesire din camera", "ieșire din echipa", "ieşire din echipa", "iesire din echipa", "ieșire din organizația", "ieşire din organizaţia", "iesire din organizatia", "ieșire din lista",
+    "ieşire din lista", "iesire din lista", "ieșire din clubul", "ieşire din clubul", "iesire din clubul", "ieșire din spațiul", "ieşire din spaţiul", "iesire din spatiul"]
+unfriend = ["elimină din prieteni", "elimina din prieteni", "eliminați din prieteni", "eliminaţi din prieteni", "eliminati din prieteni", "șterge din prieteni", "şterge din prieteni", "sterge din prieteni", "scoate din prieteni",
+    "elimină din lista de prieteni", "elimina din lista de prieteni", "eliminați din lista de prieteni", "eliminaţi din lista de prieteni", "eliminati din lista de prieteni", "șterge din lista de prieteni",
+    "şterge din lista de prieteni", "sterge din lista de prieteni", "ștergeți din lista de prieteni", "ştergeţi din lista de prieteni", "stergeti din lista de prieteni", "scoate din lista de prieteni", "anulează prietenia",
+    "anuleaza prietenia", "anulați prietenia", "anulaţi prietenia", "anulati prietenia", "elimină prietenul", "elimina prietenul", "șterge prietenul", "şterge prietenul", "sterge prietenul", "elimină prieten", "elimina prieten",
+    "șterge prieten", "şterge prieten", "sterge prieten"]
+unfollow = ["nu mai urmări", "nu mai urmari", "nu mai urmăresc", "nu mai urmaresc", "nu mai urmăriți", "nu mai urmăriţi", "nu mai urmariti", "nu mai urmărești", "nu mai urmăreşti", "nu mai urmaresti", "anulează urmărirea",
+    "anuleaza urmarirea", "anulați urmărirea", "anulaţi urmărirea", "anulati urmarirea"]
+report = ["raportează", "raporteaza", "raportați", "raportaţi", "raportati", "raportare", "semnalează", "semnaleaza", "semnalați", "semnalaţi", "semnalati", "reclamă utilizatorul", "reclama utilizatorul"]
+decline = ["refuză", "refuza", "refuzați", "refuzaţi", "refuzati", "refuz", "respinge", "respingeți", "respingeţi", "respingeti", "respingere"]
+cancel = ["anulează", "anuleaza", "anulați", "anulaţi", "anulati", "anulare", "revocă", "revoca", "revocați", "revocaţi", "revocati", "revocare", "reziliază", "reziliaza", "reziliați", "reziliaţi", "reziliati"]
+ask = ["invită", "invita", "invitați", "invitaţi", "invitati", "urmărește", "urmăreşte", "urmareste", "urmăriți", "urmăriţi", "urmariti", "urmăresc", "urmaresc", "abonează-te", "aboneaza-te", "abonați-vă", "abonaţi-vă",
+    "abonati-va", "abonare", "conectează-te cu", "conecteaza-te cu"]
+archive = ["arhivează", "arhiveaza", "arhivați", "arhivaţi", "arhivati", "arhivare"]
+nouns = ["grupul", "grup", "canalul", "canal", "serverul", "server", "conversația", "conversaţia", "conversatia", "conversație", "conversaţie", "conversatie", "discuția", "discuţia", "discutia", "chatul", "chat", "comunitatea",
+    "comunitate", "întâlnirea", "intalnirea", "întâlnire", "intalnire", "ședința", "şedinţa", "sedinta", "apelul", "apel", "camera", "echipa", "organizația", "organizaţia", "organizatia", "lista", "clubul", "spațiul", "spaţiul",
+    "spatiul", "grupului", "canalului", "serverului", "comunității", "comunităţii", "comunitatii", "utilizatorul", "utilizator", "contul", "cont", "contactul", "contact", "persoana", "persoană", "persoana asta", "expeditorul",
+    "expeditor", "numărul", "numarul", "număr", "numar", "abonatul", "membrul", "newsletterul", "newsletter", "mailurile", "e-mailurile", "prieteni", "lista de prieteni", "toți", "toţi", "toti", "toate", "tot", "pe cineva"]
+lets = ["permite", "permiteți", "permiteţi", "permiteti", "acceptă", "accepta", "acceptați", "acceptaţi", "acceptati", "accept", "aprobă", "aproba", "aprobați", "aprobaţi", "aprobati", "sunt de acord", "de acord", "întotdeauna",
+    "intotdeauna", "mereu", "da", "confirmă", "confirma", "confirmați", "confirmaţi", "confirmati", "confirm", "acordă", "acorda", "acordați", "acordaţi", "acordati", "ai încredere", "ai incredere", "am încredere",
+    "am incredere", "autorizează", "autorizeaza", "autorizați", "autorizaţi", "autorizati", "activează", "activeaza", "activați", "activaţi", "activati", "activare", "dezactivează", "dezactiveaza", "dezactivați", "dezactivaţi",
+    "dezactivati", "dezactivare", "deblochează", "deblocheaza", "deblocați", "deblocaţi", "deblocati", "pornește", "porneşte", "porneste", "porniți", "porniţi", "porniti", "oprește", "opreşte", "opreste", "opriți", "opriţi",
+    "opriti", "conectează-te", "conecteaza-te", "conectați-vă", "conectaţi-vă", "conectati-va", "conectare", "conectează", "conecteaza", "conectați", "conectaţi", "conectati", "autentificare", "autentifică-te", "autentifica-te",
+    "intră în cont", "intra in cont", "înregistrează-te", "inregistreaza-te", "înregistrare", "inregistrare", "creează cont", "creeaza cont", "continuă cu", "continua cu", "continuați cu", "continuaţi cu", "continuati cu"]
+mild = ["îmi place", "imi place", "apreciază", "apreciaza", "apreciez", "favorit", "favorite", "salvează", "salveaza", "salvați", "salvaţi", "salvati", "fixează", "fixeaza", "fixați", "fixaţi", "fixati", "bifează", "bifeaza",
+    "bifați", "bifaţi", "bifati", "selectează", "selecteaza", "selectați", "selectaţi", "selectati", "alege", "alegeți", "alegeţi", "alegeti", "adaugă", "adauga", "adăugați", "adăugaţi", "adaugati", "marchează", "marcheaza",
+    "marcați", "marcaţi", "marcati", "citit", "citite", "citește", "citeşte", "citeste", "gata", "finalizat", "terminat", "extinde", "extindeți", "extindeţi", "extindeti", "restrânge", "restrange", "arată", "arata", "arătați",
+    "arătaţi", "aratati", "afișează", "afişează", "afiseaza", "afișați", "afişaţi", "afisati", "ascunde", "ascundeți", "ascundeţi", "ascundeti", "vezi", "mai mult", "mai multe", "deschide", "deschideți", "deschideţi",
+    "deschideti", "închide", "inchide", "închideți", "închideţi", "inchideti", "redă", "reda", "copiază", "copiaza", "copiați", "copiaţi", "copiati", "copiere"]
+say_unsubscribe = ["dezabonează", "dezaboneaza", "dezabonează-mă", "dezaboneaza-ma", "dezabonezi", "dezabonați", "dezabonaţi", "dezabonati", "dezabonați-mă", "dezabonaţi-mă", "dezabonati-ma", "dezaboneze", "anulează abonamentul",
+    "anuleaza abonamentul", "anulezi abonamentul", "renunță la abonament", "renunţă la abonament", "renunta la abonament", "renunți la abonament", "renunţi la abonament", "renunti la abonament", "renunță la abonamentul",
+    "renunţă la abonamentul", "renunta la abonamentul", "anulează-mi abonamentul", "anuleaza-mi abonamentul", "scoate-mă de pe listă", "scoate-ma de pe lista", "scoate-mă de pe lista"]
+say_block = ["blochează", "blocheaza", "blochează-l", "blocheaza-l", "blochează-i", "blocheaza-i", "blochează-le", "blocheaza-le", "blocheaz-o", "blocheaza-o", "blochezi", "blocați-l", "blocaţi-l", "blocati-l", "blocheze"]
+say_leave = ["părăsește", "părăseşte", "paraseste", "părăsești", "părăseşti", "parasesti", "părăsiți", "părăsiţi", "parasiti", "ieși de pe server", "ieşi de pe server", "iesi de pe server", "ieși din grupul", "ieşi din grupul",
+    "iesi din grupul", "ieși din grup", "ieşi din grup", "iesi din grup", "ieși din canalul", "ieşi din canalul", "iesi din canalul", "ieși din canal", "ieşi din canal", "iesi din canal", "ieși din serverul", "ieşi din serverul",
+    "iesi din serverul", "ieși din server", "ieşi din server", "iesi din server", "ieși din conversația", "ieşi din conversaţia", "iesi din conversatia", "ieși din conversație", "ieşi din conversaţie", "iesi din conversatie",
+    "ieși din discuția", "ieşi din discuţia", "iesi din discutia", "ieși din chatul", "ieşi din chatul", "iesi din chatul", "ieși din chat", "ieşi din chat", "iesi din chat", "ieși din comunitatea", "ieşi din comunitatea",
+    "iesi din comunitatea", "ieși din comunitate", "ieşi din comunitate", "iesi din comunitate", "ieși din întâlnirea", "ieşi din întâlnirea", "iesi din intalnirea", "ieși din întâlnire", "ieşi din întâlnire",
+    "iesi din intalnire", "ieși din ședința", "ieşi din şedinţa", "iesi din sedinta", "ieși din apelul", "ieşi din apelul", "iesi din apelul", "ieși din apel", "ieşi din apel", "iesi din apel", "ieși din camera",
+    "ieşi din camera", "iesi din camera", "ieși din echipa", "ieşi din echipa", "iesi din echipa", "ieși din organizația", "ieşi din organizaţia", "iesi din organizatia", "ieși din lista", "ieşi din lista", "iesi din lista",
+    "ieși din clubul", "ieşi din clubul", "iesi din clubul", "ieși din spațiul", "ieşi din spaţiul", "iesi din spatiul", "ieșiți din grupul", "ieşiţi din grupul", "iesiti din grupul", "ieșiți din grup", "ieşiţi din grup",
+    "iesiti din grup", "ieșiți din canalul", "ieşiţi din canalul", "iesiti din canalul", "ieșiți din canal", "ieşiţi din canal", "iesiti din canal", "ieșiți din serverul", "ieşiţi din serverul", "iesiti din serverul",
+    "ieșiți din server", "ieşiţi din server", "iesiti din server", "ieșiți din conversația", "ieşiţi din conversaţia", "iesiti din conversatia", "ieșiți din conversație", "ieşiţi din conversaţie", "iesiti din conversatie",
+    "ieșiți din discuția", "ieşiţi din discuţia", "iesiti din discutia", "ieșiți din chatul", "ieşiţi din chatul", "iesiti din chatul", "ieșiți din chat", "ieşiţi din chat", "iesiti din chat", "ieșiți din comunitatea",
+    "ieşiţi din comunitatea", "iesiti din comunitatea", "ieșiți din comunitate", "ieşiţi din comunitate", "iesiti din comunitate", "ieșiți din întâlnirea", "ieşiţi din întâlnirea", "iesiti din intalnirea", "ieșiți din întâlnire",
+    "ieşiţi din întâlnire", "iesiti din intalnire", "ieșiți din ședința", "ieşiţi din şedinţa", "iesiti din sedinta", "ieșiți din apelul", "ieşiţi din apelul", "iesiti din apelul", "ieșiți din apel", "ieşiţi din apel",
+    "iesiti din apel", "ieșiți din camera", "ieşiţi din camera", "iesiti din camera", "ieșiți din echipa", "ieşiţi din echipa", "iesiti din echipa", "ieșiți din organizația", "ieşiţi din organizaţia", "iesiti din organizatia",
+    "ieșiți din lista", "ieşiţi din lista", "iesiti din lista", "ieșiți din clubul", "ieşiţi din clubul", "iesiti din clubul", "ieșiți din spațiul", "ieşiţi din spaţiul", "iesiti din spatiul", "ieși de pe grupul",
+    "ieşi de pe grupul", "iesi de pe grupul", "ieși de pe grup", "ieşi de pe grup", "iesi de pe grup", "ieși de pe canalul", "ieşi de pe canalul", "iesi de pe canalul", "ieși de pe canal", "ieşi de pe canal", "iesi de pe canal",
+    "ieși de pe serverul", "ieşi de pe serverul", "iesi de pe serverul", "ieși de pe conversația", "ieşi de pe conversaţia", "iesi de pe conversatia", "ieși de pe conversație", "ieşi de pe conversaţie", "iesi de pe conversatie",
+    "ieși de pe discuția", "ieşi de pe discuţia", "iesi de pe discutia", "ieși de pe chatul", "ieşi de pe chatul", "iesi de pe chatul", "ieși de pe chat", "ieşi de pe chat", "iesi de pe chat", "ieși de pe comunitatea",
+    "ieşi de pe comunitatea", "iesi de pe comunitatea", "ieși de pe comunitate", "ieşi de pe comunitate", "iesi de pe comunitate", "ieși de pe întâlnirea", "ieşi de pe întâlnirea", "iesi de pe intalnirea", "ieși de pe întâlnire",
+    "ieşi de pe întâlnire", "iesi de pe intalnire", "ieși de pe ședința", "ieşi de pe şedinţa", "iesi de pe sedinta", "ieși de pe apelul", "ieşi de pe apelul", "iesi de pe apelul", "ieși de pe apel", "ieşi de pe apel",
+    "iesi de pe apel", "ieși de pe camera", "ieşi de pe camera", "iesi de pe camera", "ieși de pe echipa", "ieşi de pe echipa", "iesi de pe echipa", "ieși de pe organizația", "ieşi de pe organizaţia", "iesi de pe organizatia",
+    "ieși de pe lista", "ieşi de pe lista", "iesi de pe lista", "ieși de pe clubul", "ieşi de pe clubul", "iesi de pe clubul", "ieși de pe spațiul", "ieşi de pe spaţiul", "iesi de pe spatiul", "scoate-mă din grupul",
+    "scoate-ma din grupul", "scoate-mă din grup", "scoate-ma din grup", "scoate-mă din canalul", "scoate-ma din canalul", "scoate-mă din canal", "scoate-ma din canal", "scoate-mă din serverul", "scoate-ma din serverul",
+    "scoate-mă din server", "scoate-ma din server", "scoate-mă din conversația", "scoate-mă din conversaţia", "scoate-ma din conversatia", "scoate-mă din conversație", "scoate-mă din conversaţie", "scoate-ma din conversatie",
+    "scoate-mă din discuția", "scoate-mă din discuţia", "scoate-ma din discutia", "scoate-mă din chatul", "scoate-ma din chatul", "scoate-mă din chat", "scoate-ma din chat", "scoate-mă din comunitatea",
+    "scoate-ma din comunitatea", "scoate-mă din comunitate", "scoate-ma din comunitate", "scoate-mă din întâlnirea", "scoate-ma din intalnirea", "scoate-mă din întâlnire", "scoate-ma din intalnire", "scoate-mă din ședința",
+    "scoate-mă din şedinţa", "scoate-ma din sedinta", "scoate-mă din apelul", "scoate-ma din apelul", "scoate-mă din apel", "scoate-ma din apel", "scoate-mă din camera", "scoate-ma din camera", "scoate-mă din echipa",
+    "scoate-ma din echipa", "scoate-mă din organizația", "scoate-mă din organizaţia", "scoate-ma din organizatia", "scoate-mă din lista", "scoate-ma din lista", "scoate-mă din clubul", "scoate-ma din clubul",
+    "scoate-mă din spațiul", "scoate-mă din spaţiul", "scoate-ma din spatiul"]
+say_unfriend = ["elimină-l din prieteni", "elimina-l din prieteni", "elimin-o din prieteni", "scoate-l din prieteni", "scoate-o din prieteni", "șterge-l din prieteni", "şterge-l din prieteni", "sterge-l din prieteni",
+    "șterge-o din prieteni", "şterge-o din prieteni", "sterge-o din prieteni", "elimină din prieteni", "elimina din prieteni", "scoate din prieteni", "anulează prietenia", "anuleaza prietenia", "anulezi prietenia"]
+writes = ["scrie", "scrii", "scrie-i", "scrie-le", "scrie-mi", "scrieți", "scrieţi", "scrieti", "spune", "spune-i", "spune-le", "spune-mi", "spui", "zi", "zi-i", "zi-le", "răspunde", "raspunde", "răspunde-i", "raspunde-i",
+    "răspunde-le", "raspunde-le", "caută", "cauta", "cauți", "cauţi", "cauti", "caută-mi", "cauta-mi", "citește", "citeşte", "citeste", "citește-mi", "citeşte-mi", "citeste-mi", "citești", "citeşti", "citesti", "explică",
+    "explica", "explică-mi", "explica-mi", "tradu", "traduce", "notează", "noteaza", "dictează", "dicteaza", "arată", "arata", "arată-mi", "arata-mi", "afișează", "afişează", "afiseaza", "vezi", "vezi-mi"]
+never = ["nu", "n-ai", "n-o", "nu-l", "nu-i", "niciodată", "niciodata", "nici", "fără", "fara", "cum", "de ce", "dacă", "daca", "oare", "să nu", "sa nu", "nimeni", "cine", "ce", "a ieșit", "a ieşit", "a iesit", "au ieșit",
+    "au ieşit", "au iesit"]

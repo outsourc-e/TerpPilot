@@ -1,0 +1,492 @@
+# Polish. The comment at the top of ../languages.toml explains every list, README.md here the rest.
+
+[pl]
+name = "Polski"
+english = "Polish"
+windows = 0x15
+please = ["proszę", "proszę cię", "bardzo proszę", "poproszę", "hej", "terp", "ok", "okej", "dobra", "no dobra", "no weź", "weź", "możesz", "możesz mi", "mógłbyś", "mogłabyś", "mógłbyś mi", "mogłabyś mi",
+    "czy możesz", "czy mógłbyś", "czy mogłabyś", "czy mógłbyś mi", "czy mogłabyś mi", "czy możesz mi", "mi", "teraz", "już", "to teraz", "szybko", "szybciutko", "dzięki", "dziękuję", "z łaski swojej",
+    "bądź tak miły i", "bądź tak miła i", "i"]
+calls = ["hej", "ej", "cześć", "halo", "hello", "ok", "okej", "słuchaj"]
+yes = ["tak", "zrób to", "potwierdzam", "tak wyślij", "tak wyślij to", "tak zrób to", "tak usuń", "tak usuń to", "tak skasuj", "tak skasuj to", "tak dawaj", "tak śmiało", "tak oczywiście", "tak jasne",
+    "jasne że tak", "oczywiście że tak", "pewnie że tak", "wyślij to"]
+no = ["nie", "nic", "nigdy", "żaden", "żadna", "żadne", "żadnym", "stop", "stój", "czekaj", "poczekaj", "zaczekaj", "chwila", "chwilę", "chwileczkę", "moment", "ale", "anuluj", "zostaw", "odpuść", "zapomnij",
+    "przestań", "przerwij", "wstrzymaj", "wstrzymaj się", "lepiej", "jeszcze", "później", "potem", "tylko", "jednak", "raczej", "oprócz", "prócz", "poza"]
+stop = ["stop", "stój", "przestań", "przestań to robić", "przestań z tym", "przestać", "przerwij", "przerwij to", "przerwać", "zatrzymaj", "zatrzymaj to", "zatrzymaj się", "zatrzymaj wszystko", "anuluj",
+    "anuluj to", "anuluj wszystko", "anulować", "zostaw", "zostaw to", "odpuść", "odpuść to", "daj spokój", "daj temu spokój", "zapomnij o tym", "nieważne", "nieistotne", "dość", "dosyć", "dość tego",
+    "stop natychmiast", "natychmiast stop", "natychmiast przestań", "przestań natychmiast", "w tej chwili przestań", "przestań w tej chwili"]
+sounds = ["o", "oj", "ojej", "och", "ach", "ej", "e", "eee", "y", "yy", "yyy", "um", "hm", "hmm", "no", "o nie", "no nie", "oj nie", "oh", "ah", "boże", "o boże", "mój boże", "matko", "o matko", "jezu", "o jezu",
+    "rany", "o rany", "kurczę", "kurde", "cholera", "kurwa", "ups", "sorry", "sorki", "przepraszam", "wybacz", "chwila", "chwileczkę", "moment", "momencik", "sekunda", "czekaj czekaj"]
+agrees = ["czemu nie", "dlaczego nie", "czemu by nie", "nie ma sprawy", "nie ma problemu", "żaden problem", "bez problemu", "nie widzę przeszkód"]
+instead = ["chodziło mi o", "chodzi mi o", "miałem na myśli", "miałam na myśli", "mam na myśli", "raczej ten", "raczej ta", "raczej to", "raczej do", "raczej tamten", "raczej tamta", "tamten", "tamta", "tamto",
+    "tamtą", "tamtego", "tamtej", "ten drugi", "ta druga", "to drugie", "tę drugą", "tego drugiego", "tej drugiej", "ten pierwszy", "ta pierwsza", "to pierwsze", "tę pierwszą", "ten ostatni", "ta ostatnia",
+    "to ostatnie", "ten następny", "ta następna", "ten poprzedni", "ta poprzednia", "ten na górze", "ten na dole", "ta na górze", "ta na dole", "ten z", "ta z", "to z", "ten od", "ta od", "ten czerwony",
+    "ten niebieski", "ten zielony", "ten nowy", "ten stary", "ten większy", "ten mniejszy", "ten po lewej", "ten po prawej", "ta po lewej", "ta po prawej", "to po lewej", "to po prawej", "drugi", "druga",
+    "drugie", "drugą", "pierwszy", "pierwsza", "pierwsze", "pierwszą", "trzeci", "trzecia", "trzecie", "trzecią", "następny", "następna", "następną", "poprzedni", "poprzednia", "poprzednią", "inny", "inna",
+    "inne", "inną", "innego", "innej", "tylko ten", "tylko ta", "tylko te", "tylko tę", "tylko pierwszy", "tylko pierwszą", "do", "dla", "na tym drugim", "na tej drugiej", "w tym drugim", "w tej drugiej",
+    "oba", "obie", "oboje"]
+go = ["czy mam to zrobić"]
+risky = ["wyślij", "wyślij teraz", "usuń", "skasuj", "usuwam", "opublikuj", "publikuj", "kup", "kupuję", "kupuj", "zapłać", "płacę", "zapłacę", "zamów", "zamawiam", "sprzedaj", "wystaw na sprzedaż", "przelej",
+    "wypłać", "wpłać", "opłać", "doładuj", "dopłać", "postaw zakład", "odinstaluj", "nadpisz", "zastąp", "zamień wszystko", "zamień wszystkie", "porzuć", "opróżnij", "wyloguj", "wyloguj się",
+    "zamknij system", "wyłącz komputer", "uruchom ponownie", "uruchom mimo to", "uruchom jako administrator", "dezaktywuj", "autoryzuj", "upoważnij", "unieważnij", "cofnij dostęp", "odbierz dostęp",
+    "wycofaj zgodę", "przenieś do kosza", "do kosza", "wyczyść dane", "wyczyść dane przeglądania", "wyczyść czat", "wyczyść rozmowę", "wyczyść pamięć", "wyczyść kosz", "wyczyść schowek",
+    "przywróć ustawienia", "przywróć domyślne", "zakończ zadanie", "zakończ proces", "anuluj zamówienie", "anuluj rezerwację", "anuluj wizytę", "anuluj abonament", "zamknij konto", "zamknij rachunek",
+    "wypowiedz umowę", "rozwiąż umowę", "podpisz umowę", "wyjdź z grupy", "wyjdź z serwera", "zrezygnuj z", "wyłącz ochronę", "wyłącz zaporę", "wyłącz zabezpieczenia", "wyłącz antywirus",
+    "rozpocznij transmisję", "rozpocznij transmisję na żywo", "transmituj na żywo", "przekaż darowiznę"]
+first = ["=potwierdź", "potwierdzam", "potwierdź i", "zatwierdź", "zatwierdzam", "udostępnij", "odpowiedz", "=prześlij", "prześlij odpowiedź", "prześlij formularz", "=przekaż", "zainstaluj", "instaluj",
+    "zaktualizuj teraz", "aktualizuj teraz", "zaktualizuj i", "aktualizuj i", "=uruchom", "uruchom teraz", "=zresetuj", "=resetuj", "=formatuj", "=sformatuj", "zezwól", "zezwalaj", "zezwalam", "pozwól",
+    "udziel", "przyznaj", "akceptuj", "zaakceptuj", "akceptuję", "zgadzam się", "wyrażam zgodę", "ufaj", "zaufaj", "subskrybuj", "zasubskrybuj", "zapisz się", "złóż", "wesprzyj", "podaruj", "podpisz",
+    "podpisuję", "rezerwuję", "=wyłącz", "kosz", "=zadzwoń", "zadzwoń teraz", "postuj", "podaj dalej", "dodaj do chrome", "dodaj rozszerzenie", "kontynuuj z", "kontynuuj przez", "zaloguj się przez",
+    "zaloguj się z", "zaloguj się kontem", "licytuj", "zalicytuj"]
+link = ["usuń", "skasuj", "wypisz się", "anuluj subskrypcję", "zrezygnuj z subskrypcji", "zrezygnuj z newslettera", "wyloguj", "wyloguj się", "kup teraz", "kupuję i płacę", "zapłać", "zapłać teraz", "zamawiam",
+    "złóż zamówienie", "potwierdzam", "dezaktywuj", "zamknij konto"]
+and = ["i potem", "i następnie", "a potem", "a następnie", "a później", "i wtedy", "potem", "następnie", "oraz", "i"]
+the = ["na", "w", "tego", "tej", "tych", "mój", "moja", "moje", "mojego", "mojej", "moją", "moich", "mojemu", "swój", "swoją", "swoje", "swojego", "jakiś", "jakąś", "jakieś"]
+orders = ["otwórz", "otwieraj", "otworzyć", "odpal", "odpalić", "uruchom", "uruchomić", "zamknij", "zamykaj", "zamknąć", "włącz", "włączyć", "wyłącz", "wyłączyć", "puść", "puszczaj", "puścić", "odtwórz",
+    "odtwarzaj", "odtworzyć", "graj", "zagraj", "zatrzymaj", "zatrzymać", "zapauzuj", "wstrzymaj", "wstrzymać", "wznów", "wznowić", "szukaj", "szukać", "poszukaj", "poszukać", "wyszukaj", "wyszukać",
+    "znajdź", "znaleźć", "wygoogluj", "wygugluj", "idź", "pójdź", "przejdź", "przejść", "wejdź", "wejść", "wróć", "wrócić", "cofnij", "cofnąć", "przełącz", "przełączyć", "kliknij", "klikaj", "kliknąć",
+    "naciśnij", "nacisnąć", "wciśnij", "wcisnąć", "stuknij", "przewiń", "przewijaj", "przewinąć", "scrolluj", "zjedź", "napisz", "napisać", "pisz", "wpisz", "wpisać", "zapisz", "zapisać", "wyślij", "wysłać",
+    "prześlij", "przesłać", "przekaż", "odpisz", "odpisać", "odpowiedz", "odpowiedzieć", "usuń", "usunąć", "skasuj", "skasować", "wykasuj", "dodaj", "dodać", "dopisz", "stwórz", "stworzyć", "utwórz",
+    "utworzyć", "zrób", "zrobić", "przygotuj", "narysuj", "narysować", "przenieś", "przenieść", "przesuń", "przesunąć", "kopiuj", "skopiuj", "skopiować", "wklej", "wkleić", "wytnij", "pokaż", "pokazać",
+    "ukryj", "ukryć", "schowaj", "przeczytaj", "przeczytać", "czytaj", "powiedz", "powiedzieć", "wyjaśnij", "wyjaśnić", "wytłumacz", "streść", "podsumuj", "przetłumacz", "przetłumaczyć", "sprawdź",
+    "sprawdzić", "policz", "oblicz", "popraw", "poprawić", "zmień", "zmienić", "ustaw", "ustawić", "nastaw", "nastawić", "podgłośnij", "pogłośnij", "przycisz", "ścisz", "wycisz", "zaznacz", "zaznaczyć",
+    "wybierz", "wybrać", "pobierz", "pobrać", "ściągnij", "zainstaluj", "odinstaluj", "wydrukuj", "drukuj", "opublikuj", "udostępnij", "kup", "kupić", "zamów", "zadzwoń", "przypomnij", "przypominaj",
+    "zapamiętaj", "zanotuj", "obudź", "odśwież", "odświeżyć", "minimalizuj", "zminimalizuj", "zmaksymalizuj", "obróć", "podświetl", "daj", "uporządkuj", "posprzątaj", "opisz", "porównaj", "nagraj", "anuluj"]
+asks = ["co", "czego", "czym", "czemu", "kto", "kogo", "komu", "kim", "jak", "jaki", "jaka", "jakie", "jakiego", "jakiej", "jaką", "kiedy", "gdzie", "dokąd", "skąd", "dlaczego", "po co", "ile", "ilu", "który",
+    "która", "które", "którą", "którego", "której", "czy", "czyj", "czyja", "czyje", "powiedz", "przeczytaj", "czytaj", "wyjaśnij", "wytłumacz", "opisz", "streść", "podsumuj", "sprawdź", "policz"]
+tells = ["ja", "jestem", "jesteśmy", "mam", "mamy", "my", "myślę", "chyba", "właściwie", "wydaje mi się", "to jest", "to był", "to była", "to było", "to źle", "on", "ona", "oni", "mój", "moja", "moje", "moi",
+    "wczoraj", "byłem", "byłam", "okazuje się", "w sumie", "w porządku", "na razie", "na pewno", "na szczęście"]
+points = ["to", "tego", "temu", "tym", "ten", "ta", "te", "tę", "tą", "tej", "tych", "tutaj", "tu", "tam", "zaznaczone", "zaznaczony", "zaznaczoną", "zaznaczonego", "zaznaczony tekst", "wybrane", "podświetlone",
+    "kursor", "kursorem", "myszka", "myszką", "pod myszką", "ponownie"]
+more = ["do", "na", "w", "we", "z", "ze", "od", "dla", "o", "po", "przez", "pod", "nad", "przy", "za", "u", "bez", "i", "a", "oraz", "albo", "lub", "ale", "że", "żeby", "aby", "bo", "ponieważ", "jeśli",
+    "jeżeli", "gdy", "kiedy", "który", "która", "które", "mój", "moja", "moje", "moją", "mojego", "mojej", "ten", "tę", "nowy", "nową", "mi", "e", "eee", "y", "yy", "yyy", "nazwie", "czyli"]
+nothing = ["dziękuję", "dziękuję bardzo", "dziękuję za uwagę*", "dziękuję za oglądanie*", "dziękuję za obejrzenie*", "dziękuję państwu*", "dzięki za oglądanie*", "dzięki za obejrzenie*", "dzięki za uwagę*",
+    "napisy stworzone*", "napisy wykonane*", "napisy by*", "napisy tłumaczenie*", "zdjęcia i montaż*", "zapraszam do subskrypcji*", "zapraszam do subskrybowania*", "zapraszam na kolejny*",
+    "do zobaczenia w następnym*", "do zobaczenia w kolejnym*", "nie zapomnij zasubskrybować*", "nie zapomnijcie zasubskrybować*", "wszelkie prawa zastrzeżone*"]
+line = ["nowa linia", "nowa linijka", "nowy wiersz", "następna linijka", "od nowej linii", "od nowej linijki", "od nowego wiersza"]
+paragraph = ["nowy akapit", "następny akapit", "od nowego akapitu"]
+edits = ["[trochę |bardziej |mniej ](krócej|krótszy|dłużej|dłuższy|uprzejmiej|grzeczniej|formalnie|formalny|oficjalnie|luźniej|prościej|jaśniej|konkretniej|profesjonalnie)",
+    "(zrób|napisz|sformułuj|przerób) (to|ten tekst|tekst) (krócej|dłużej|uprzejmiej|grzeczniej|bardziej|mniej|trochę|luźniej|prościej|jaśniej|inaczej|od nowa|na|jako|po)",
+    "(skróć|wydłuż|uprość|popraw|przetłumacz|przeredaguj|streść|rozwiń|ulepsz) [to|ten tekst|tekst|błędy|literówki|ortografię|pisownię|interpunkcję|to na|to po]",
+    "(po|na) (angielsku|angielski|niemiecku|niemiecki|polsku|polski|hiszpańsku|hiszpański|francusku|francuski|włosku|włoski|ukraińsku|ukraiński)", "(jako lista|jako listę|w punktach)"]
+
+# names of programs and sites the way they are declined and spelt by ear: "otwórz Discorda", "na jutubie"
+[pl.names]
+"youtuba" = "YouTube"
+"youtubie" = "YouTube"
+"youtube'a" = "YouTube"
+"youtube'ie" = "YouTube"
+"youtubowi" = "YouTube"
+"jutub" = "YouTube"
+"jutuba" = "YouTube"
+"jutubie" = "YouTube"
+"jutjub" = "YouTube"
+"jutjuba" = "YouTube"
+"jutjubie" = "YouTube"
+"googla" = "Google"
+"googlu" = "Google"
+"googlach" = "Google"
+"google'a" = "Google"
+"google'u" = "Google"
+"gugle" = "Google"
+"gugla" = "Google"
+"guglu" = "Google"
+"twittera" = "Twitter"
+"twitterze" = "Twitter"
+"reddita" = "Reddit"
+"reddicie" = "Reddit"
+"githuba" = "GitHub"
+"githubie" = "GitHub"
+"twitcha" = "Twitch"
+"twitchu" = "Twitch"
+"amazona" = "Amazon"
+"amazonie" = "Amazon"
+"facebooka" = "Facebook"
+"facebooku" = "Facebook"
+"fejsa" = "Facebook"
+"fejsie" = "Facebook"
+"fejs" = "Facebook"
+"fejsbuk" = "Facebook"
+"fejsbuka" = "Facebook"
+"fejsbuku" = "Facebook"
+"instagrama" = "Instagram"
+"instagramie" = "Instagram"
+"insta" = "Instagram"
+"messengera" = "Messenger"
+"messengerze" = "Messenger"
+"whatsappa" = "WhatsApp"
+"whatsappie" = "WhatsApp"
+"telegrama" = "Telegram"
+"telegramie" = "Telegram"
+"discorda" = "Discord"
+"discordzie" = "Discord"
+"diskorda" = "Discord"
+"diskord" = "Discord"
+"tiktoka" = "TikTok"
+"tiktoku" = "TikTok"
+"linkedina" = "LinkedIn"
+"linkedinie" = "LinkedIn"
+"spotifaja" = "Spotify"
+"spotifaju" = "Spotify"
+"spotifaj" = "Spotify"
+"spotifya" = "Spotify"
+"netflixa" = "Netflix"
+"netfliksa" = "Netflix"
+"netflixie" = "Netflix"
+"netfliksie" = "Netflix"
+"slacka" = "Slack"
+"slacku" = "Slack"
+"gmaila" = "Gmail"
+"gmailu" = "Gmail"
+"chroma" = "Chrome"
+"chromie" = "Chrome"
+"chrome'a" = "Chrome"
+"firefoxa" = "Firefox"
+"firefoksa" = "Firefox"
+"edge'a" = "Edge"
+"worda" = "Word"
+"wordzie" = "Word"
+"excela" = "Excel"
+"excelu" = "Excel"
+"eksela" = "Excel"
+"powerpointa" = "PowerPoint"
+"powerpoincie" = "PowerPoint"
+"outlooka" = "Outlook"
+"outlooku" = "Outlook"
+"teamsy" = "Teams"
+"teamsów" = "Teams"
+"teamsach" = "Teams"
+"zooma" = "Zoom"
+"zoomie" = "Zoom"
+"skype'a" = "Skype"
+"skajpa" = "Skype"
+"steama" = "Steam"
+"steamie" = "Steam"
+"photoshopa" = "Photoshop"
+"painta" = "Paint"
+"paincie" = "Paint"
+"notiona" = "Notion"
+"obsa" = "OBS"
+"messa" = "Messenger"
+"wikipedię" = "Wikipedia"
+"wikipedii" = "Wikipedia"
+"terppilota" = "TerpPilot"
+"przeglądarka" = "browser"
+"przeglądarkę" = "browser"
+"przeglądarki" = "browser"
+"menedżer zadań" = "task manager"
+"menadżer zadań" = "task manager"
+"menedżera zadań" = "task manager"
+"menadżera zadań" = "task manager"
+"kalkulator" = "calculator"
+"kalkulatora" = "calculator"
+"notatnik" = "notepad"
+"notatnika" = "notepad"
+"eksplorator plików" = "file explorer"
+"eksploratora plików" = "file explorer"
+"youtube'em" = "YouTube"
+"youtubem" = "YouTube"
+"facebookiem" = "Facebook"
+"fejsem" = "Facebook"
+"discordem" = "Discord"
+"googlem" = "Google"
+"gmailem" = "Gmail"
+"spotifajem" = "Spotify"
+"nową kartę" = "new tab"
+"nową zakładkę" = "new tab"
+"nowe okno" = "new window"
+"ustawień" = "Ustawienia"
+"kalendarza" = "Kalendarz"
+"pocztę" = "Poczta"
+"poczty" = "Poczta"
+
+[pl.wants]
+routine = ["(gdy|kiedy|jak|jeśli) [tylko |ja ](powiem|mówię)", "(zawsze|za każdym razem|ilekroć) [gdy|kiedy|jak]", "rutyn*", "(tryb|trybu|trybem)", "(makro|makra)", "(skrót|skróty|skrótu)", "nazwij (to|go|ją)",
+    "(zapisz|zapisać|zapamiętaj|zapamiętać)", "(dodaj|dodać|dopisz|dorzuć|dołóż)", "(usuń|usunąć|skasuj|skasować|wykasuj|wyrzuć|zapomnij)", "(zmień|zmienić|edytuj|zmodyfikuj)",
+    "(stwórz|stworzyć|utwórz|utworzyć)", "(skonfiguruj|skonfigurować)", "(naucz|nauczyć) się", "(nauczę|uczę|pokażę) cię", "zamiast"]
+watch = ["(daj|dawaj|dać) (mi |nam |)znać", "(powiedz|mów|powiesz) (mi|nam)", "(powiadom|powiadamiaj|zawiadom|zawiadamiaj|poinformuj|informuj|ostrzeż|ostrzegaj|obudź|zawołaj|uprzedź) (mnie|nas)",
+    "(mnie|nas) (powiadom|powiadomić|powiadamiać|ostrzec|poinformować|zawiadomić)", "(przypomnij|przypominaj) mi",
+    "(każdy|każdego|każdej|każdym) [nowy |nowego |nowej |nowym ](mail|mailu|maila|wiadomość|wiadomości|sms|smsie)", "(obserwuj|obserwować|monitoruj|monitorować|śledź|śledzić|pilnuj|pilnować)",
+    "(miej|mieć) [to |ją |go |](oko|na oku)", "(uważaj|uważać) na", "(powiedz|mów) coś", "(kiedy|gdy)", "jak tylko", "jak (się|skończy|przyjdzie|napisze|odpisze|zadzwoni)",
+    "(poczekaj|zaczekaj|czekaj|czekać|poczekać) (aż|na|do)", "(przestań|przestać|zapomnij|anuluj|anulować|zatrzymaj|przerwij)"]
+told = ["(powiedz|mów|powiesz) (mi|nam)", "(daj|dawaj|dać) (mi |nam |)znać", "(powiedz|mów) coś"]
+event = ["(czy|jeśli|jeżeli)", "(zanim|dopóki|aż)", "(ktoś|ktokolwiek|kogoś)"]
+keep = ["(zapamiętaj|zapamiętać|pamiętaj|zanotuj|zanotować|notuj|odnotuj)", "zapisz (sobie|że)", "nie (zapomnij|zapominaj)", "(miej|mieć) (na uwadze|w pamięci)", "(weź|wziąć) pod uwagę",
+    "(żebyś wiedział*|wiedz że)"]
+drop = ["(zapomnij|zapomnieć|usuń|usunąć|skasuj|skasować|wykasuj|wymaż|wyrzuć|wykreśl|zdejmij|odklej)", "(pozbądź|pozbyć) się", "nie (potrzebuję|chcę) już",
+    "(już|więcej) nie (potrzebuję|chcę|potrzebna|potrzebne)"]
+lesson = ["(patrz|popatrz|spójrz|zobacz|przyjrzyj się|obserwuj|naśladuj|nagraj|nagrywaj)", "jak [ja |to |ja to ](robię|zrobię|się robi|się to robi)", "(pokażę|pokazuję|pokaże) (ci|tobie)", "(naucz|ucz) się",
+    "(tak jak ja|tak samo jak ja|po mnie)", "lekcj*"]
+schedule = ["{n} (stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)", "(każdy|każdą|każde|każdego|każdej)",
+    "co {n} (sekund|sekundy|minut|minuty|godzin|godziny|dni|tygodnie|tygodni)", "co (minutę|godzinę|dzień|tydzień|miesiąc|kwadrans|pół godziny|parę minut|kilka minut|chwilę|rano|wieczór|noc)",
+    "(codziennie|cotygodniowo|co tydzień|cogodzinnie)", "(dzień roboczy|dni robocze|dni powszednie|w tygodniu)", "(weekend|weekendy|weekendu)", "(jutro|pojutrze|jutra)",
+    "(dziś|dzisiaj) (wieczorem|w nocy|po południu|o)", "(później|za chwilę|za jakiś czas)", "(zaplanuj|zaplanować|harmonogram*)",
+    "(za|po) {n} (sekundę|sekundy|sekund|minutę|minuty|minut|minutach|godzinę|godziny|godzin|godzinach|dzień|dni|dniach|tydzień|tygodnie|tygodni)",
+    "(za|po) (sekundę|minutę|godzinę|dzień|tydzień|miesiąc|pół godziny|półtorej godziny|kwadrans|parę minut|kilka minut|parę godzin|kilka godzin)", "(o|od|przed|po|około|koło) {n}",
+    "(o|przed|po|około) (północy|północ|południu|południem|południe|godzinie)",
+    "(w|we|na|w następny|w następną|w przyszły|w przyszłą|w ten|w tę) (poniedziałek|wtorek|środę|czwartek|piątek|sobotę|niedzielę)", "(poniedziałki|wtorki|środy|czwartki|piątki|soboty|niedziele)",
+    "(poniedziałkami|wtorkami|środami|czwartkami|piątkami|sobotami|niedzielami)", "(rano|wieczorem|po południu|w południe|w nocy|nad ranem|wieczorami|rankiem)",
+    "(anuluj|anulować|zatrzymaj|przerwij|usuń|usunąć|skasuj|skasować|wykasuj)", "(przestań|przestać)"]
+not = ["(dziś|dzisiaj|wczoraj) rano", "wczoraj (wieczorem|w nocy|po południu|o {n})", "dzień dobry"]
+that = ["że", "iż", "żeby", "aby"]
+beside = ["sobie", "mi", "proszę", "to", "dobrze", "na przyszłość"]
+never = ["nie zapomnij", "nie zapominaj", "nie zapomnieć", "żebyś nie zapomniał", "żebyś nie zapomniała", "nie usuwaj", "nie kasuj"]
+
+[pl.presses]
+say_unsubscribe = ["(wypisz|wypisać|wypisuj) (mnie|się|nas)", "(anuluj|anulować|zakończ|wycofaj) [moją |tę |tą |swoją ]subskrypcję", "(zrezygnuj|zrezygnować) z [tej |mojej |tego ](subskrypcji|newslettera|biuletynu)",
+    "(odsubskrybuj|odsubskrybować)"]
+say_block = ["(zablokuj|blokuj|zablokować|blokować)"]
+say_leave = ["(opuść|opuścić|opuszczam)", "(wyjdź|wyjść|wypisz mnie|wypisz się|odejdź) z [tej |tego ](grupy|kanału|serwera|czatu|rozmowy|zespołu|społeczności|spotkania|połączenia)"]
+say_unfriend = ["(usuń|usunąć|wyrzuć|wyrzucić|skasuj) [go |ją |ich |tę osobę ](ze|z grona) znajomych", "ze znajomych"]
+nouns = ["grupa", "grupę", "grupy", "serwer", "serwera", "kanał", "kanału", "czat", "czatu", "rozmowa", "rozmowę", "rozmowy", "konwersację", "społeczność", "społeczności", "spotkanie", "spotkania", "połączenie",
+    "pokój", "zespół", "zespołu", "organizację", "przestrzeń", "klub", "listę", "użytkownik", "użytkownika", "konto", "kontakt", "osoba", "osobę", "profil", "nadawca", "nadawcę", "numer", "newsletter",
+    "newslettera", "maile", "wiadomości", "wszystkich", "wszystko"]
+writes = ["napisz", "napisać", "pisz", "wpisz", "wpisać", "dopisz", "powiedz", "powiedzieć", "szukaj", "poszukaj", "wyszukaj", "wyszukać", "znajdź", "wygoogluj", "przeczytaj", "czytaj", "odpisz", "odpowiedz",
+    "przekaż", "zapytaj", "spytaj", "wyjaśnij", "wytłumacz", "przetłumacz", "zanotuj", "zapisz"]
+never = ["nie", "nigdy", "bez", "jak", "dlaczego", "czemu", "po co", "jeśli", "jeżeli", "gdyby", "kiedy", "co się stanie", "czy mogę", "czy można", "czy da się", "czy mam", "czy powinienem", "czy powinnam",
+    "czy warto", "czy on", "czy ona", "czy ktoś"]
+
+[pl.numbers]
+words = ["zero", "jeden", "dwa", "trzy", "cztery", "pięć", "sześć", "siedem", "osiem", "dziewięć", "dziesięć", "jedenaście", "dwanaście", "trzynaście", "czternaście", "piętnaście", "szesnaście", "siedemnaście",
+    "osiemnaście", "dziewiętnaście", "dwadzieścia"]
+# the hours as they are said: siódma, o siódmej, na siódmą
+more = { "jedna" = 1, "jedną" = 1, "jedno" = 1, "dwie" = 2, "pół godziny" = 30, "sto" = 100, "dwadzieścia jeden" = 21, "dwadzieścia dwa" = 22, "dwadzieścia trzy" = 23, "dwadzieścia cztery" = 24, "dwadzieścia pięć" = 25, "dwadzieścia sześć" = 26, "dwadzieścia siedem" = 27, "dwadzieścia osiem" = 28, "dwadzieścia dziewięć" = 29, "dwadzieścia dwie" = 22, "trzydzieści" = 30, "trzydzieści jeden" = 31, "trzydzieści dwa" = 32, "trzydzieści trzy" = 33, "trzydzieści cztery" = 34, "trzydzieści pięć" = 35, "trzydzieści sześć" = 36, "trzydzieści siedem" = 37, "trzydzieści osiem" = 38, "trzydzieści dziewięć" = 39, "trzydzieści dwie" = 32, "czterdzieści" = 40, "czterdzieści jeden" = 41, "czterdzieści dwa" = 42, "czterdzieści trzy" = 43, "czterdzieści cztery" = 44, "czterdzieści pięć" = 45, "czterdzieści sześć" = 46, "czterdzieści siedem" = 47, "czterdzieści osiem" = 48, "czterdzieści dziewięć" = 49, "czterdzieści dwie" = 42, "pięćdziesiąt" = 50, "pięćdziesiąt jeden" = 51, "pięćdziesiąt dwa" = 52, "pięćdziesiąt trzy" = 53, "pięćdziesiąt cztery" = 54, "pięćdziesiąt pięć" = 55, "pięćdziesiąt sześć" = 56, "pięćdziesiąt siedem" = 57, "pięćdziesiąt osiem" = 58, "pięćdziesiąt dziewięć" = 59, "pięćdziesiąt dwie" = 52, "sześćdziesiąt" = 60, "sześćdziesiąt jeden" = 61, "sześćdziesiąt dwa" = 62, "sześćdziesiąt trzy" = 63, "sześćdziesiąt cztery" = 64, "sześćdziesiąt pięć" = 65, "sześćdziesiąt sześć" = 66, "sześćdziesiąt siedem" = 67, "sześćdziesiąt osiem" = 68, "sześćdziesiąt dziewięć" = 69, "sześćdziesiąt dwie" = 62, "siedemdziesiąt" = 70, "siedemdziesiąt jeden" = 71, "siedemdziesiąt dwa" = 72, "siedemdziesiąt trzy" = 73, "siedemdziesiąt cztery" = 74, "siedemdziesiąt pięć" = 75, "siedemdziesiąt sześć" = 76, "siedemdziesiąt siedem" = 77, "siedemdziesiąt osiem" = 78, "siedemdziesiąt dziewięć" = 79, "siedemdziesiąt dwie" = 72, "osiemdziesiąt" = 80, "osiemdziesiąt jeden" = 81, "osiemdziesiąt dwa" = 82, "osiemdziesiąt trzy" = 83, "osiemdziesiąt cztery" = 84, "osiemdziesiąt pięć" = 85, "osiemdziesiąt sześć" = 86, "osiemdziesiąt siedem" = 87, "osiemdziesiąt osiem" = 88, "osiemdziesiąt dziewięć" = 89, "osiemdziesiąt dwie" = 82, "dziewięćdziesiąt" = 90, "dziewięćdziesiąt jeden" = 91, "dziewięćdziesiąt dwa" = 92, "dziewięćdziesiąt trzy" = 93, "dziewięćdziesiąt cztery" = 94, "dziewięćdziesiąt pięć" = 95, "dziewięćdziesiąt sześć" = 96, "dziewięćdziesiąt siedem" = 97, "dziewięćdziesiąt osiem" = 98, "dziewięćdziesiąt dziewięć" = 99, "dziewięćdziesiąt dwie" = 92, "pierwsza" = 1, "pierwszej" = 1, "pierwszą" = 1, "druga" = 2, "drugiej" = 2, "drugą" = 2, "trzecia" = 3, "trzeciej" = 3, "trzecią" = 3, "czwarta" = 4, "czwartej" = 4, "czwartą" = 4, "piąta" = 5, "piątej" = 5, "piątą" = 5, "szósta" = 6, "szóstej" = 6, "szóstą" = 6, "siódma" = 7, "siódmej" = 7, "siódmą" = 7, "ósma" = 8, "ósmej" = 8, "ósmą" = 8, "dziewiąta" = 9, "dziewiątej" = 9, "dziewiątą" = 9, "dziesiąta" = 10, "dziesiątej" = 10, "dziesiątą" = 10, "jedenasta" = 11, "jedenastej" = 11, "jedenastą" = 11, "dwunasta" = 12, "dwunastej" = 12, "dwunastą" = 12, "trzynasta" = 13, "trzynastej" = 13, "trzynastą" = 13, "czternasta" = 14, "czternastej" = 14, "czternastą" = 14, "piętnasta" = 15, "piętnastej" = 15, "piętnastą" = 15, "szesnasta" = 16, "szesnastej" = 16, "szesnastą" = 16, "siedemnasta" = 17, "siedemnastej" = 17, "siedemnastą" = 17, "osiemnasta" = 18, "osiemnastej" = 18, "osiemnastą" = 18, "dziewiętnasta" = 19, "dziewiętnastej" = 19, "dziewiętnastą" = 19, "dwudziesta" = 20, "dwudziestej" = 20, "dwudziestą" = 20, "dwudziesta pierwsza" = 21, "dwudziestej pierwszej" = 21, "dwudziestą pierwszą" = 21, "dwudziesta druga" = 22, "dwudziestej drugiej" = 22, "dwudziestą drugą" = 22, "dwudziesta trzecia" = 23, "dwudziestej trzeciej" = 23, "dwudziestą trzecią" = 23, "dwudziesta czwarta" = 24, "dwudziestej czwartej" = 24, "dwudziestą czwartą" = 24 }
+
+[pl.do]
+"this is a game" = ["to [jest ]gra"]
+"this is not a game" = ["to nie [jest ]gra", "to nie jest żadna gra"]
+"how much health do i have" = ["ile [ja ]mam [jeszcze ](życia|zdrowia|punktów życia|hp)", "ile [jeszcze ]zostało mi (życia|zdrowia)", "ile (życia|zdrowia|hp) mi zostało"]
+"how much money do i have" = ["ile [ja ]mam [jeszcze ](pieniędzy|kasy|złota|forsy)"]
+"what's the score" = ["jaki [jest |mamy ]wynik", "ile jest w meczu"]
+"when do i respawn" = ["kiedy się (odrodzę|odradzam|zrespię)", "za ile się (odrodzę|odradzam|zrespię)"]
+"tell me when i respawn" = ["(powiedz mi|daj [mi ]znać) (kiedy|gdy|jak) się (odrodzę|zrespię)"]
+"go back" = ["wróć", "wstecz", "cofnij się [o stronę]", "(wróć|wrócić|cofnij się|przejdź|idź) do poprzedniej strony", "poprzednia strona", "idź wstecz", "wróć się", "z powrotem"]
+"go forward" = ["(idź|przejdź) (dalej|do przodu|naprzód)", "do przodu"]
+"refresh" = ["(odśwież|odświeżyć|przeładuj|przeładować) [stronę|tę stronę|kartę|to]", "(załaduj|wczytaj) stronę (ponownie|jeszcze raz|od nowa)"]
+"show numbers" = ["(pokaż|pokazać|wyświetl|włącz) [mi ](numery|numerki|cyferki)"]
+"hide numbers" = ["(ukryj|ukryć|schowaj|wyłącz) (numery|numerki|cyferki)"]
+"grid" = ["(pokaż|włącz|wyświetl) siatkę", "siatka"]
+"scroll down" = ["(przewiń|przewinąć|zjedź|zjechać|scrolluj|przesuń|zescrolluj) [trochę |jeszcze |jeszcze trochę |troszkę |kawałek ](w dół|niżej)", "(zjedź|przewiń) (trochę|kawałek)",
+    "[trochę |jeszcze |jeszcze trochę |troszkę ]niżej", "[trochę |jeszcze ]w dół", "przewiń (niżej|w dół) (trochę|jeszcze)"]
+"scroll up" = ["(przewiń|przewinąć|wjedź|podjedź|scrolluj|przesuń|zescrolluj) [trochę |jeszcze |jeszcze trochę |troszkę |kawałek ](w górę|do góry|wyżej)", "[trochę |jeszcze |jeszcze trochę |troszkę ]wyżej",
+    "[trochę |jeszcze ](w górę|do góry)"]
+"scroll to the top" = ["[(przewiń|zjedź|wjedź|wróć|idź|przejdź|scrolluj) ](na samą górę|na górę [strony]|na sam początek|na początek [strony])"]
+"scroll to the bottom" = ["[(przewiń|zjedź|idź|przejdź|scrolluj) ](na sam dół [strony]|na dół [strony]|na sam koniec|na koniec [strony])"]
+"keep scrolling" = ["(przewijaj|scrolluj) [dalej|cały czas|sam|powoli|bez przerwy]", "(przewijaj|scrolluj) (aż|dopóki nie) powiem (stop|dość|przestań)"]
+"faster" = ["[trochę ]szybciej", "przyspiesz [trochę]"]
+"slower" = ["[trochę ]wolniej", "zwolnij [trochę]"]
+"that's enough" = ["wystarczy", "starczy", "tyle wystarczy", "to wystarczy", "[tu|tutaj] jest dobrze", "tu dobrze"]
+"next song" = ["(następna|kolejna) (piosenka|melodia)", "następny (utwór|kawałek)", "(puść|włącz|odtwórz|daj) (następną|kolejną) (piosenkę|melodię)", "(puść|włącz|odtwórz|daj) (następny|kolejny) (utwór|kawałek)",
+    "(pomiń|przewiń|przeskocz) (tę |)piosenkę", "(pomiń|przeskocz) (ten |)utwór"]
+"previous song" = ["poprzednia piosenka", "poprzedni utwór", "(puść|włącz|odtwórz|daj|wróć do) (poprzednią piosenkę|poprzedni utwór|poprzedniej piosenki)"]
+"pause" = ["pauza", "(zapauzuj|spauzuj|zapauzować|wstrzymaj|wstrzymać) [to|muzykę|piosenkę|film|wideo|filmik|odtwarzanie|utwór|podcast]",
+    "(zatrzymaj|zatrzymać) [tę |ten |to ](muzykę|piosenkę|film|wideo|filmik|odtwarzanie|utwór|podcast)", "(zrób|daj|włącz) pauzę"]
+"resume" = ["(wznów|wznowić|odpauzuj) [to|muzykę|piosenkę|film|wideo|filmik|odtwarzanie|utwór|podcast]", "(graj|odtwarzaj|puść) dalej", "kontynuuj (odtwarzanie|muzykę|film)", "puść [to ]dalej"]
+"mute" = ["(wycisz|wyciszyć) [to|dźwięk|muzykę|film|wszystko|komputer]", "(wyłącz|wyłączyć) dźwięk", "bez dźwięku"]
+"unmute" = ["(włącz|włączyć|przywróć) [z powrotem |znowu ]dźwięk", "(wyłącz|cofnij) wyciszenie", "odcisz"]
+"volume up" = ["(podgłośnij|podgłośnić|pogłośnij|pogłośnić|zgłośnij) [to |trochę |to trochę ][dźwięk|muzykę|głośność|głos|film|to] [trochę|bardziej]", "(to|muzykę) [trochę ](podgłośnić|pogłośnić)",
+    "(zrób|daj|puść) [to |muzykę ][trochę ]głośniej", "(muzyka|muzykę|dźwięk) [trochę ]głośniej", "[trochę |jeszcze ]głośniej", "(zwiększ|zwiększyć) głośność [trochę]"]
+"volume down" = ["(przycisz|przyciszyć|ścisz|ściszyć) [to |trochę |to trochę ][dźwięk|muzykę|głośność|głos|film|to] [trochę|bardziej]", "(to|muzykę) [trochę ](ściszyć|przyciszyć)",
+    "(zrób|daj|puść) [to |muzykę ][trochę ]ciszej", "(muzyka|muzykę|dźwięk) [trochę ]ciszej", "[trochę |jeszcze ]ciszej", "(zmniejsz|zmniejszyć) głośność [trochę]"]
+"volume to {n}" = ["[(ustaw|ustawić|daj|zmień|zrób|podgłośnij|ścisz|przycisz|zwiększ|zmniejsz) ]głośność (na|do) {n} [procent|procenta|procentów]", "głośność {n} [procent]",
+    "(podgłośnij|ścisz|przycisz) (na|do) {n} [procent|procentów]"]
+"minimize" = ["(zminimalizuj|zminimalizować|minimalizuj) [to|okno|to okno]", "(schowaj|zwiń) (okno|to okno)"]
+"maximize" = ["(zmaksymalizuj|zmaksymalizować|maksymalizuj) [to|okno|to okno]", "powiększ (okno|to okno)"]
+"full screen" = ["[(włącz|włączyć|daj|zrób|przejdź na|przejdź w|pokaż) ][to |film |wideo ](pełny ekran|pełen ekran)",
+    "[(włącz|daj|pokaż|puść|zrób) ][to |film |wideo ]na (pełny ekran|pełen ekran|cały ekran|pełnym ekranie|całym ekranie)", "tryb pełnoekranowy"]
+"exit full screen" = ["(wyłącz|wyłączyć|zamknij|zakończ|opuść) (pełny ekran|tryb pełnoekranowy)", "(wyjdź|wyjść) z (pełnego ekranu|trybu pełnoekranowego)"]
+"undo" = ["(cofnij|cofnąć) [to|ostatnią zmianę|tę zmianę|ostatnią rzecz]", "odkręć to", "przywróć jak było"]
+"close this tab" = ["(zamknij|zamykaj|zamknąć) (tę |tą |bieżącą |)(kartę|zakładkę)"]
+"next tab" = ["(następna|kolejna) (karta|zakładka)", "(przejdź|idź|przełącz|przełącz się) (do|na) (następnej|następną|kolejnej|kolejną) (karty|kartę|zakładki|zakładkę)"]
+"previous tab" = ["poprzednia (karta|zakładka)", "(przejdź|idź|wróć|przełącz|przełącz się) (do|na) (poprzedniej|poprzednią) (karty|kartę|zakładki|zakładkę)"]
+"play the first one" = ["(puść|włącz|odtwórz|otwórz|odpal) [ten |tę |to ](pierwszy|pierwszą|pierwsze|pierwszy film|pierwszy filmik|pierwszą piosenkę|pierwsze wideo)"]
+"play the second one" = ["(puść|włącz|odtwórz|otwórz|odpal) [ten |tę |to ](drugi|drugą|drugie|drugi film|drugi filmik|drugą piosenkę|drugie wideo)"]
+"move it to the other screen" = ["(przenieś|przenieść|przesuń|przerzuć|daj) (to|okno|to okno|je) na (drugi|inny|drugim) (ekran|monitor)"]
+"take a screenshot" = ["(zrób|zrobić|wykonaj) [mi ](zrzut ekranu|zrzut|screena|screenshota|screenshot|screen|skrina)", "zrzut ekranu", "screenshot"]
+"show the desktop" = ["(pokaż|pokazać) [mi ]pulpit", "(zminimalizuj|minimalizuj) wszystko", "(zminimalizuj|zwiń|schowaj) wszystkie okna"]
+"search {site} for {words}" = ["(szukaj|szukać|poszukaj|poszukać|wyszukaj|wyszukać|znajdź|znaleźć) [mi ](na|w) {site} {words}", "(szukaj|szukać|poszukaj|poszukać|wyszukaj|wyszukać|znajdź|znaleźć) [mi ]{words} (na|w) {site}"]
+"search for {words}" = ["(szukaj|szukać|poszukaj|poszukać|wyszukaj|wyszukać) [mi ]{words}", "(szukaj|szukać|poszukaj|poszukać|wyszukaj|wyszukać) [mi ](w internecie|w sieci|w necie) {words}",
+    "(szukaj|szukać|poszukaj|poszukać|wyszukaj|wyszukać) [mi ]{words} (w internecie|w sieci|w necie)", "(wygoogluj|wygooglaj|wygugluj|zgoogluj) [mi ]{words}"]
+"set a timer for {n} seconds" = ["(ustaw|ustawić|nastaw|nastawić|włącz|włączyć|uruchom|zrób|daj) [mi ](minutnik|timer|stoper) na {n} (sekundę|sekundy|sekund)", "(minutnik|timer) [na] {n} (sekundy|sekund)",
+    "odliczaj {n} (sekundy|sekund)"]
+"set a timer for {n} minutes" = ["(ustaw|ustawić|nastaw|nastawić|włącz|włączyć|uruchom|zrób|daj) [mi ](minutnik|timer|stoper) na {n} [minutę|minuty|minut]", "(minutnik|timer) [na] {n} [minutę|minuty|minut]",
+    "odliczaj {n} (minuty|minut)"]
+"set a timer for {n} hours" = ["(ustaw|ustawić|nastaw|nastawić|włącz|włączyć|uruchom|zrób|daj) [mi ](minutnik|timer|stoper) na {n} (godzinę|godziny|godzin)", "(minutnik|timer) [na] {n} (godzinę|godziny|godzin)"]
+"set a timer for {n} minutes for {words}" = ["(ustaw|ustawić|nastaw|nastawić|włącz|włączyć|uruchom|zrób|daj) [mi ](minutnik|timer|stoper) na {n} (minutę|minuty|minut) (na|do|dla) {words}",
+    "(minutnik|timer) na {n} (minutę|minuty|minut) (na|do|dla) {words}"]
+"wake me at {n}" = ["(obudź|obudzić|zbudź) mnie o [godzinie ]{n} [00]"]
+"set an alarm for {n}" = ["(ustaw|ustawić|nastaw|nastawić|włącz|zrób|daj) [mi ](budzik|alarm) na [godzinę ]{n} [00]", "(budzik|alarm) na [godzinę ]{n} [00]"]
+"remind me in {n} minutes to {words}" = ["(przypomnij|przypomnieć) mi za {n} (minutę|minuty|minut) [o tym] [żeby|aby|by|o|że] {words}", "za {n} (minutę|minuty|minut) przypomnij mi [żeby|aby|by|o|że] {words}"]
+"close {x}" = ["(zamknij|zamykaj|zamknąć) [mi |proszę ][okno |program |aplikację |kartę |zakładkę ]{x}", "(zamknij|zamykaj|zamknąć) (kartę|zakładkę|okno) z {x}"]
+"click {x}" = ["(kliknij|kliknąć|klikaj|naciśnij|nacisnąć|wciśnij|wcisnąć|stuknij) [w |na |przycisk |w przycisk |na przycisk |ikonę |link |w link |przycisk z napisem ]{x}"]
+"go to {x}" = ["(przejdź|przejść|idź|pójdź|wejdź|wejść|wróć|wrócić|przełącz się|przełącz) (do|na) [karty |kartę |zakładki |zakładkę |okna |okno |strony |stronę ]{x}", "(wejdź|wejść) w {x}"]
+"open {x}" = ["(otwórz|otwieraj|otworzyć|odpal|odpalić|uruchom|uruchomić) [mi |proszę ][program |aplikację |stronę |kartę |zakładkę ]{x}"]
+"be quiet" = ["cisza", "(bądź|siedź) cicho", "cicho [bądź]", "zamknij się", "zamilcz", "nic nie mów", "nie (mów|odzywaj się|gadaj)", "tryb cichy", "przymknij się"]
+"you can talk again" = ["możesz (znowu |już |znów |)(mówić|gadać|się odzywać)", "mów znowu", "odezwij się"]
+"hold on a second" = ["(chwila|chwilę|chwilkę|chwileczkę|moment|momencik|sekunda|sekundę|sekundkę|minutka)", "(poczekaj|zaczekaj|czekaj) (chwilę|chwilkę|chwileczkę|moment|momencik|sekundę|sekundkę|minutę)",
+    "daj mi (chwilę|chwilkę|sekundę|moment|minutę)"]
+"say that again" = ["(powtórz|powtórzyć) [to|to jeszcze raz|jeszcze raz|ostatnie]", "powiedz [to ]jeszcze raz", "co (powiedziałeś|powiedziałaś|mówiłeś|mówiłaś)"]
+"go on" = ["(mów|opowiadaj|czytaj) dalej", "kontynuuj", "co (chciałeś|chciałaś) powiedzieć", "a (co z resztą|reszta)", "dokończ [to ]co (mówiłeś|mówiłaś)"]
+"i'm back" = ["już jestem", "[już ](wróciłem|wróciłam)", "[już ]jestem z powrotem", "jestem znowu"]
+"type everything i say" = ["(pisz|zapisuj|wpisuj|notuj) [wszystko ][to ]co (mówię|powiem)", "dyktowanie", "(włącz|zacznij|rozpocznij) dyktowanie", "tryb dyktowania", "(będę|chcę) (dyktować|dyktował|dyktowała)", "dyktuję"]
+"done" = ["gotowe", "skończone", "(skończyłem|skończyłam)", "koniec [dyktowania]", "(zakończ|wyłącz|skończ) dyktowanie", "to (wszystko|koniec)"]
+"scratch that" = ["(usuń|usunąć|skasuj|wykasuj|wykreśl|wymaż) (to|ostatnie|to ostatnie|ostatnie zdanie|ostatnie słowa)"]
+"you do the rest" = ["[teraz ](zrób|dokończ) [ty ]resztę", "[teraz ]ty (zrób|dokończ) resztę", "resztę (zrób|dokończ) ty", "(zrób|dokończ) pozostałe"]
+"watch me do the first one" = ["ja zrobię (pierwszy|pierwszą|pierwsze) a ty (resztę|zrób resztę|zrobisz resztę)", "(patrz|zobacz|popatrz) jak robię (pierwszy|pierwszą|pierwsze)"]
+"hang up" = ["do widzenia", "do zobaczenia", "do jutra", "do usłyszenia", "na razie", "pa [pa]", "dobranoc", "rozłącz [się]", "(zakończ|skończ) rozmowę", "koniec rozmowy", "wyłącz się", "przestań słuchać"]
+"check this before i send it" = ["sprawdź (to|tego maila|ten mail|tę wiadomość|mojego maila|moją wiadomość) zanim (to |go |ją |)wyślę", "sprawdź (to|tego maila|ten mail|tę wiadomość|mojego maila|moją wiadomość) przed wysłaniem",
+    "(czy |)(są|mam) [tu |tutaj |jakieś ]błędy w (tym|tym mailu|tej wiadomości|moim mailu|mojej wiadomości)", "(czy |)mogę to [już |tak ]wysłać", "czy to [już ]można [tak ]wysłać"]
+
+[pl.says]
+"That's a game, and I never press or type in one. If it isn't, say: this is not a game." = "To jest gra, a w grach niczego nie naciskam ani nie piszę. Jeśli to nie gra, powiedz: to nie jest gra."
+"{} is a game now. I leave it alone." = "„{}” to teraz gra. Nie ruszam jej."
+"{} is not a game. I work in it as usual." = "„{}” to nie gra. Pracuję tam jak zwykle."
+"You have {} health." = "Masz {} zdrowia."
+"You are back." = "Znowu jesteś w grze."
+"You are alive." = "Żyjesz."
+"You are dead until the next round." = "Nie żyjesz do następnej rundy."
+"You lead {} to {}, in round {}." = "Prowadzicie {} do {}, runda {}."
+"You are behind, {} to {}, in round {}." = "Przegrywacie {} do {}, runda {}."
+"It is {} all, in round {}." = "Remis, po {}, runda {}."
+"Okay, I go on leaving it alone." = "Dobrze, dalej tego nie ruszam."
+"That did not work: {}." = "To się nie udało: {}."
+"That did not work: it does not scroll any further that way." = "W tę stronę nie da się już dalej przewinąć."
+"On it." = "Już się robi."
+"Working on it." = "Pracuję nad tym."
+"Bear with me." = "Jeszcze chwilka."
+"Nearly there." = "Prawie gotowe."
+"Let me check." = "Już sprawdzam."
+"Looking it up." = "Już szukam."
+"One sec, checking." = "Sekunda, sprawdzam."
+"Hmm, let me think." = "Hmm, niech pomyślę."
+"Good question. Give me a second." = "Dobre pytanie. Daj mi sekundę."
+"Let me think about that." = "Muszę się chwilę zastanowić."
+"It's all typed in and ready on {}. It says: \"{}\" Should I press {}?" = "Wszystko jest wpisane, miejsce: {}. Treść: \"{}\" Chcę nacisnąć: {}. Czy mam to zrobić?"
+"It's all typed in and ready. It says: \"{}\" Should I press {}?" = "Wszystko jest wpisane. Treść: \"{}\" Chcę nacisnąć: {}. Czy mam to zrobić?"
+"Should I send \"{}\" in {}?" = "Chcę wysłać \"{}\", miejsce: {}. Czy mam to zrobić?"
+"Should I type \"{}\" in {}?" = "Chcę wpisać \"{}\", miejsce: {}. Czy mam to zrobić?"
+"It says: {} Should I press {}?" = "Jest tam napisane: {} Chcę nacisnąć: {}. Czy mam to zrobić?"
+"Should I press {}?" = "Chcę nacisnąć: {}. Czy mam to zrobić?"
+"Should I open {}?" = "Chcę otworzyć: {}. Czy mam to zrobić?"
+"This is not in your request: {}." = "Tego nie ma w twoim poleceniu: {}."
+"{}. Should I?" = "{}. Czy mam to zrobić?"
+"{}. Should I let it do that?" = "{}. Czy mam to zrobić?"
+"{} wants something." = "{} czegoś chce."
+"Something changed there meanwhile." = "W międzyczasie coś się tam zmieniło."
+"That was quick. Read it first, and then yes once more." = "Szybko poszło. Najpierw to przeczytaj, a potem powiedz tak jeszcze raz."
+"Stopped. {} step had already run." = "Zatrzymane. Wykonany wcześniej krok: {}."
+"Stopped. {} steps had already run." = "Zatrzymane. Kroki wykonane wcześniej: {}."
+"Stopped before I changed anything." = "Zatrzymane, zanim cokolwiek się zmieniło."
+"Stopped in the middle of a step, so part of it may be there." = "Zatrzymane w połowie kroku, więc część mogła już zostać zrobiona."
+"Stopped in the middle of a step, so part of it may be there. Say undo that and I take it back." = "Zatrzymane w połowie kroku, więc część mogła już zostać zrobiona. Powiedz cofnij to, a wszystko wróci."
+"I did not do it: {}. Nothing was sent or changed." = "Niezrobione: {}. Nic nie zostało wysłane ani zmienione."
+"Okay, I left that page alone." = "Dobrze, ta strona nie została otwarta."
+"I did not do it: {}. What I had done before that stays." = "Niezrobione: {}. To, co było zrobione wcześniej, zostaje."
+"Something broke on my side, so I stopped. If you do not see it done, ask me once more." = "Coś poszło nie tak po mojej stronie, więc przerywam. Jeśli nie widzisz efektu, poproś mnie jeszcze raz."
+"Something broke on my side after {} step, so I stopped. Tell me what is still missing." = "Coś poszło nie tak po mojej stronie (wykonany krok: {}), więc przerywam. Powiedz mi, czego jeszcze brakuje."
+"Something broke on my side after {} steps, so I stopped. Tell me what is still missing." = "Coś poszło nie tak po mojej stronie (wykonane kroki: {}), więc przerywam. Powiedz mi, czego jeszcze brakuje."
+"Okay, I left it as it was." = "Dobrze, wszystko zostaje tak, jak było."
+"I could not press {}: {}." = "Nie udało się nacisnąć „{}”: {}."
+"I could not fill in {}: {}." = "Nie udało się wypełnić „{}”: {}."
+"I could not choose {}: {}." = "Nie udało się wybrać „{}”: {}."
+"I could not do one of the steps: {}." = "Nie udało się wykonać jednego z kroków: {}."
+"The step before it went through." = "Poprzedni krok się udał."
+"The {} steps before it went through." = "Poprzednie kroki się udały, było ich {}."
+"Do that one yourself, or tell me another way." = "Zrób to samodzielnie albo podaj mi inny sposób."
+"it is not there any more" = "już tego tam nie ma"
+"the window changed while I was asking you" = "okno się zmieniło, zanim padła odpowiedź"
+"{} cannot be pressed right now" = "„{}” nie da się teraz nacisnąć"
+"the program did not take it" = "program tego nie przyjął"
+"the program did not answer in time" = "program nie odpowiedział na czas"
+"I did not get that step right" = "ten krok się nie udał"
+"The program did not answer in time, so I cannot tell whether that went through. If you do not see it done, ask me once more." = "Program nie odpowiedział na czas, więc nie wiem, czy to się udało. Jeśli nie widzisz efektu, poproś mnie jeszcze raz."
+"I found no way to do the rest. Say it in other words, or tell me what to press." = "Nie znam sposobu na resztę. Powiedz to innymi słowami albo powiedz mi, co nacisnąć."
+"nothing changed there" = "nic się tam nie zmieniło"
+"no window is open in front" = "na wierzchu nie ma otwartego okna"
+"the cursor is in no box" = "kursor nie stoi w żadnym polu"
+"that is a game, and I never press or type in one" = "to jest gra, a w grach niczego nie naciskam ani nie piszę"
+"Windows did not let me" = "Windows na to nie pozwolił"
+"I pressed {}, but the window says: {}" = "Przycisk „{}” został naciśnięty, ale w oknie jest napisane: {}"
+"I pressed {}, and the window says: {}" = "Przycisk „{}” został naciśnięty, a w oknie jest napisane: {}"
+"I pressed {}, but nothing in the window changed, so I cannot tell whether it worked." = "Przycisk „{}” został naciśnięty, ale w oknie nic się nie zmieniło, więc nie wiem, czy to zadziałało."
+"I chose {}, and in the menu it has a tick now." = "Wybrane: {}. W menu jest to teraz zaznaczone."
+"I chose {}, and in the menu its tick is gone now." = "Wybrane: {}. W menu nie jest to już zaznaczone."
+"I pressed {}, and the window closed after that, so I cannot look there any more." = "Przycisk „{}” został naciśnięty, a potem okno się zamknęło, więc nie mogę już tam zajrzeć."
+"I found no way to do that, so I changed nothing. Say it in other words, or tell me what to press." = "Nie znam na to sposobu, więc nic się nie zmieniło. Powiedz to innymi słowami albo powiedz mi, co nacisnąć."
+"I pressed {}, but {}." = "Przycisk „{}” został naciśnięty, ale {}."
+"I chose {}, but {}." = "Wybrane: {}, ale {}."
+"I did it, but {}." = "Zrobione, ale {}."
+"I do not see {} anywhere" = "nigdzie nie widzę {}"
+"{} is still there" = "{} nadal tam jest"
+"it is not the page I expected" = "to nie jest strona, która miała się otworzyć"
+"{} is still off" = "opcja „{}” jest nadal wyłączona"
+"{} is still on" = "opcja „{}” jest nadal włączona"
+"{} says {} and not {}" = "w polu „{}” jest {}, a nie {}"
+"I cannot see that it changed anything" = "nie widzę, żeby coś się zmieniło"
+"It says {} now." = "Teraz jest tam napisane: {}."
+"Tell me if that is not what you wanted." = "Powiedz mi, jeśli nie o to chodziło."
+"I did it." = "Zrobione."
+"The window does not show it, though." = "W oknie jednak tego nie widać."
+"Click into the box first" = "Najpierw kliknij w pole"
+"Dictating" = "Dyktowanie"
+"Say \"done\" to end" = "Powiedz „gotowe”, aby zakończyć"
+"Let go to type it" = "Puść, a tekst się wpisze"
+"Press the key again to end" = "Naciśnij klawisz jeszcze raz, aby zakończyć"
+"Done. {} word typed" = "Gotowe. Wpisano {} słowo"
+"Done. {} words typed" = "Gotowe. Liczba wpisanych słów: {}"
+"Was that you? Say it again, a little louder." = "Czy to twój głos? Powiedz to jeszcze raz, trochę głośniej."
+"Only the key counts for a yes. Press {} when Yes is marked." = "Jako „tak” liczy się tylko klawisz. Naciśnij {}, gdy zaznaczone jest Yes."
+"A spoken yes does not count here. Rest the mouse on Yes." = "Tutaj powiedziane „tak” się nie liczy. Przytrzymaj mysz nad Yes."
+"I heard the screen reader there. Say it again when it is quiet." = "Słychać było czytnik ekranu. Powtórz, kiedy ucichnie."
+"I cannot tell you from the screen reader. Press {}, then Alt + Y for yes." = "Nie odróżniam twojego głosu od czytnika ekranu. Naciśnij {}, a potem Alt + Y, aby potwierdzić."
+"{} is running, so it reads and I stay quiet" = "{} działa i czyta na głos, więc ja milczę"
+"{} belongs to another program, so the key stays {}" = "{} należy do innego programu, więc klawisz to nadal {}"
+"Somebody else can be heard on this PC, so this one needs a click." = "Na tym komputerze słychać kogoś jeszcze, więc tutaj potrzebne jest kliknięcie."
+"The window this was for is gone, so I did nothing." = "Okna, którego to dotyczyło, już nie ma, więc nic się nie stało."
+"You wanted {} at {}. I was closed then, or the PC was asleep." = "W planie było: {}, godzina {}. Program TerpPilot był wtedy zamknięty albo komputer był uśpiony."
+"{} was due at {}. I was closed then, or the PC was asleep." = "{}: termin minął o {}. Program TerpPilot był wtedy zamknięty albo komputer był uśpiony."
+"Okay, {}." = "Dobrze, {}."
+"Done: {}." = "Gotowe: {}."
+"{} is open already." = "Już otwarte: {}."
+"{}: time's up." = "{}: czas minął."
+"Quiet. Still working" = "Cicho. Pracuję dalej"
+"Talking again" = "Znowu mówię"
+"Listening" = "Słucham"
+"On hold. Say \"I'm back\"" = "Czekam. Powiedz „już jestem”"
+"Dictating. Say \"done\" to end" = "Dyktowanie. Powiedz „gotowe”, aby zakończyć"
+"Took that back" = "Cofnięte"
+"Stopped scrolling" = "Przewijanie zatrzymane"
+"Your turn" = "Twoja kolej"
+"Your turn: type your password." = "Twoja kolej: wpisz swoje hasło."
+"Your turn: type in the code." = "Twoja kolej: wpisz kod."
+"Your turn: show that you are human." = "Twoja kolej: potwierdź, że jesteś człowiekiem."
+"Your turn: confirm it on your phone." = "Twoja kolej: potwierdź to na telefonie."
+"Your turn: sign in." = "Twoja kolej: zaloguj się."
+"Your turn: do your part here, then say done." = "Twoja kolej: zrób tu swoją część, a potem powiedz gotowe."
+"Your turn: Windows asks whether to allow this, and only you can say yes or no." = "Twoja kolej: Windows pyta, czy na to pozwolić, i tylko ty możesz odpowiedzieć tak lub nie."
+"Your turn: this window runs as administrator, so only you can press anything in it. Say done when I should go on." = "Twoja kolej: to okno działa jako administrator, więc tylko ty możesz w nim cokolwiek nacisnąć. Powiedz gotowe, kiedy mam kontynuować."
+"Your turn: this program asks something, and only you can answer it there." = "Twoja kolej: ten program o coś pyta i tylko ty możesz tam odpowiedzieć."
+"Something else needs you now, so I let that one go." = "Teraz potrzebuje cię coś innego, więc tamto odpuszczam."
+"I waited ten minutes and let it go. Ask me again if you still want it." = "Czekam już dziesięć minut, więc to odpuszczam. Poproś mnie jeszcze raz, jeśli nadal tego chcesz."
+"The page I waited for is closed, so I let it go." = "Strona, na którą czekam, jest zamknięta, więc to odpuszczam."
+"Stopped. I do not wait for it any more." = "Zatrzymane. Już na to nie czekam."
+"You wrote {}, but that day is a {}." = "W tekście jest „{}”, ale ten dzień to {}."
+"The day {} does not exist." = "Dzień {} nie istnieje."
+"The total {} does not fit the numbers above it." = "Suma {} nie zgadza się z liczbami powyżej."
+"The total says {}, but it adds up to {}." = "Jako suma podane jest {}, ale wychodzi {}."
+"The sum {} makes {}, not {}." = "Działanie {} daje {}, a nie {}."
+"You wrote {}, but the number says {}." = "Słownie jest „{}”, ale liczba to {}."
+"It starts with {}, but it goes to {}." = "Na początku jest „{}”, ale adresatem jest {}."
+"You mention an attachment, but nothing is attached." = "Wspominasz o załączniku, ale nic nie jest załączone."
+"{} still has to be filled in." = "Trzeba jeszcze uzupełnić: {}."
+"The word {} stands there twice." = "Słowo „{}” stoi tam dwa razy."
+"The address {} looks mistyped." = "Adres {} wygląda na błędnie wpisany."
+"The subject is empty." = "Temat jest pusty."
+"It says {} in one place and {} in another." = "W jednym miejscu jest {}, a w innym {}."
+"You wrote {}, that should be {}." = "Jest „{}”, a powinno być „{}”."
+"And one more." = "I jeszcze jedno."
+"And {} more." = "I jeszcze {}."
+"Click into the text you are writing first, then ask me again." = "Najpierw kliknij w tekst, który piszesz, a potem poproś mnie jeszcze raz."
+"Dates, sums and names look right, but I could not check the spelling." = "Daty, sumy i nazwiska wyglądają dobrze, ale nie udało się sprawdzić pisowni."
+"I found no mistakes." = "Nie widzę żadnych błędów."
+"I found no mistakes, but I only checked the spelling of the first part. The rest was too long." = "Nie widzę żadnych błędów, ale pisownia jest sprawdzona tylko w pierwszej części. Reszta była za długa."

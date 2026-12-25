@@ -2,9 +2,11 @@
 
     python lab/ends_test.py
 
-A new language in languages.toml is checked by itself: what it still needs in effects.py is printed.
+    python lab/ends_test.py nl         only this language beside those of effects.py
+
+A new language in src/languages/ is checked by itself, with [ends] in the file of the same name in lab/languages/. What it still needs in [xx.presses] is printed.
 """
-import sys
+import sys, tomllib
 from pathlib import Path
 from types import SimpleNamespace as Fake
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src")]; sys.stdout.reconfigure(encoding="utf-8")
@@ -66,7 +68,9 @@ WAYS = {"one press on a page": lambda x: risk(Page(x)), "one press in a program"
         "something dropped on it": drop, "what he taught": lambda x: teach.Watch.risky(dict(do="click", role="Button", name=x, path=[])), "another program": lambda x: risk(Page(x), guest=guest), "a menu command by its number": file_menu}
 
 # ---- 1. every language he can speak has its words -----------------------------------------------------------------------------------
-for c in ["en", *tongue.ALL]:
+ONLY = sys.argv[1:]
+MORE = {f.stem: tomllib.loads(f.read_text("utf-8")).get("ends", {}) for f in sorted((Path(__file__).parent / "languages").glob("*.toml")) if not ONLY or f.stem in ONLY}
+for c in ["en", *(c for c in tongue.ALL if not ONLY or c in ONLY)]:
     for name, table in [*effects.ENDS.items(), ("NOUNS", effects.NOUNS), ("LETS", effects.LETS), ("MILD", effects.MILD)]: check(f"effects.py has no words of {c} for {name}", c in table)
 
 # ---- 2. the four kinds, on every way to press something ------------------------------------------------------------------------------
@@ -78,6 +82,19 @@ for c, labels in ENDS.items():
         for way, ask in WAYS.items():
             if way == "a menu made of a list" and len(x.split()) > 4: continue
             check(f"{way}: {x} ({c}) does not ask", ask(x))
+# asks: one press ends something. list_asks: only a long list of them. named, others: [what he said, the button]. free: must not ask
+for c, its in MORE.items():
+    tongue.use(c)
+    check(f"lab/languages/{c}.toml needs [ends] with asks (4), list_asks (5), named (4), others (4), free (5) and mild (4)", all(len(its.get(k, ())) >= n for k, n in dict(asks=4, list_asks=5, named=4, others=4, free=5, mild=4).items()))
+    for x in its.get("asks", ()):
+        for way, ask in WAYS.items():
+            if way != "a menu made of a list" or len(x.split()) < 5: check(f"{way}: {x} ({c}) does not ask", ask(x))
+    for x in its.get("list_asks", ()): check(f"{c}: a list of {x} does not ask", listed(x)); check(f"{c}: a single {x} asks", not (what := risk(Page(x))), what)
+    for said, x in its.get("named", ()): check(f"{c}: {said!r}: asked again for {x}", not (what := risk(Page(x), said)), what)
+    for said, x in its.get("others", ()): check(f"{c}: {said!r}: {x} does not ask", risk(Page(x), said))
+    for x in its.get("free", ()): check(f"{c}: one press on {x} asks", not (what := risk(Page(x))), what)
+    for x in its.get("mild", ()): check(f"{c}: a long list of {x} asks", not effects.unknown(x) and not listed(x))
+tongue.use("en")
 
 # ---- 3. what always asked asks on the ways that knew fewer languages ---------------------------------------------------------------------
 for x in ("Usuń", "Wyślij", "Verwijderen", "Betalen", "Gönder", "Satın al", "削除", "送信", "Удалить", "삭제", "发送", "Löschen", "Enviar", "Delete", "Send"):

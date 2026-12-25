@@ -8,6 +8,7 @@ import re
 from collections import Counter
 import unicodedata
 
+import tongue
 import words
 
 # What he is told on the card. The order counts: "Delete the message you sent" is about deleting.
@@ -121,14 +122,27 @@ SAYS = dict(unsubscribe=r"unsubscrib(?:e|ing)|da(?:me|te|rme|rte|rse)? de baja|(
             block=r"block(?:ing)?|blockier(?!t)\w*|bloque(?!ad|os?\b)\w*|blocca(?!t)\w*|blokkeer|заблокируй\w*",
             leave=r"(?:leave|leaving|exit|quit)(?! (?:it|that|them|him|her|me|an?|out|open|alone|(?:the |this |my )?(?:full ?screen|page|site|tab|app|browser|window))\b)|get (?:me )?out of|sal|salte|sácame|salir(?:me)?|abandon\w*|dej\w* (?:el|la|este|esta)|verlass\w*|tr[ei]tt?e? (?:\w+ ){1,6}aus|geh\w* (?:\w+ ){0,3}aus|quitt(?:e|er|ez|ons)|sors|sai|saia|sair|deix\w* (?:o|a|este|esta)|esci|uscire|abbandon\w*|lascia\w*|verlaat",
             unfriend=r"unfriend|(?:remove|delete) (?:\w+ ){0,4}friends?|(?:beend|kündig)\w* (?:\w+ ){0,3}freundschaft|desfa\w+ (?:a )?amizade")
-UNSPACED = ("ja", "zh", "ko", "ar")             # no spaces between the words, or something that is put in front of them
+UNSPACED = ("ja", "zh", "ko", "ar", "he", "th")             # no spaces between the words, or something that is put in front of them
+# The languages with a file of their own in languages/ bring their words along in [xx.presses], as plain words and not as rules.
+OWN = {k: {} for k in (*ENDS, "nouns", "lets", "mild", "writes", "never", *(f"say_{x}" for x in ALONE))}
+for lang, its in tongue.ALL.items():
+    for k, some in its.get("presses", {}).items():
+        if k in OWN and some:
+            OWN[k][lang] = "|".join(re.escape(p).replace("\\ ", " ") for p in sorted({" ".join(p.split()) for x in some for p in tongue.spread(x)} - {""}, key=len, reverse=True))
+both = lambda table, k: table | {c: "|".join(filter(None, (table.get(c), x))) for c, x in OWN[k].items()}
+ENDS, NOUNS = {k: both(v, k) for k, v in ENDS.items()}, both(NOUNS, "nouns")
+own = lambda k: "".join(f"|{x}" for c, x in OWN[k].items())
+def hears(kind, text):
+    """How he says it in a language with a file of its own: its words in what he said. In a script without spaces they may stand anywhere."""
+    c, some = tongue.code, OWN[kind].get(tongue.code)
+    return some and re.compile(some if c in ("ja", "zh", "th") else rf"(?<![\w{tongue.MARKS}])(?:{some})(?![\w{tongue.MARKS}])", re.I).search(text)
 def every(*tables):
     """One pattern for the words of many languages: as whole words, or anywhere where there are no spaces."""
-    return re.compile(rf"(?<!\w)(?:{'|'.join(v for t in tables for c, v in t.items() if c not in UNSPACED)})(?!\w)|" + "|".join(t[c] for t in tables for c in UNSPACED), re.I)
+    return re.compile(rf"(?<!\w)(?:{'|'.join(v for t in tables for c, v in t.items() if c not in UNSPACED)})(?!\w)|" + "|".join(t[c] for t in tables for c in UNSPACED if c in t), re.I)
 ANYWHERE = {k: every(ENDS[k]) for k in ALONE}
 FRONT = re.compile(r"\W*(?:(?:yes|ok|okay|confirm|now|also|permanently|\w+ (?:and|&|\+))\W+)*(?:block|leave|exit|quit)\b|(?!.*\b(?:block|leave|exit|quit)\b)", re.I)       # "Block Tom" and "Report and block", not "Code block"
 HEAVY = every(*ENDS.values())
-SAYS = {k: re.compile(rf"(?<!\w)(?:{v})(?!\w)|{ANYWHERE[k].pattern}", re.I) for k, v in SAYS.items()}
+SAYS = {k: re.compile(rf"(?<!\w)(?:{v}{own('say_' + k)})(?!\w)|{ANYWHERE[k].pattern}", re.I) for k, v in SAYS.items()}
 PLAIN = re.compile(rf"(?<!\w)(?:button|icon|link|entry|option|{'|'.join(NOUNS.values())})(?!\w)", re.I)        # says nothing about whom
 CALLS = re.compile(r"(?<!\w)(?:call|meeting|anruf|besprechung|llamada|reunión|appel|réunion|chamada|reunião|chiamata|riunione)(?!\w)", re.I)       # to leave one is nothing, to leave the server it is on is another thing
 CLAUSE = re.compile(r"[.,;:!?\u2026\u3002\uff01\uff1f\uff0c\n]+|(?<!\w)(?:but|aber|sondern|pero|mais|mas|ma)(?!\w)", re.I)
@@ -143,11 +157,13 @@ LETS = dict(en=r"allow|approve|accept|agree|always|yes|confirm|grant|trust|enabl
              pt=r"permitir|aprovar|aceitar|aceito|sempre|confirmar|conceder|confiar|ativar|desativar|activar|desbloquear|entrar|iniciar sessão|fazer login|cadastrar-se|continuar com|conectar", it=r"consenti|approva|accetta|accetto|sempre|sì|conferma|concedi|autorizza|attiva|disattiva|abilita|disabilita|sblocca|accedi|registrati|continua con|collega",
              nl=r"toestaan|goedkeuren|accepteren|altijd|ja|bevestigen|vertrouwen|inschakelen|uitschakelen|inloggen|aanmelden|doorgaan met", pl=r"zezwól|zatwierdź|akceptuj|zaakceptuj|zawsze|tak|potwierdź|ufaj|włącz|wyłącz|odblokuj|zaloguj(?: się)?|połącz", tr=r"izin ver|onayla|kabul et|her zaman|evet|güven|etkinleştir|devre dışı bırak|giriş yap|bağlan", ru=r"разрешить|одобрить|принять|всегда|да|подтвердить|доверять|включить|отключить|войти|подключить",
              sv=r"tillåt|godkänn|acceptera|alltid|bekräfta|aktivera|inaktivera|logga in|anslut", ja=r"許可|承認|同意|常に|はい|確認|信頼|有効|無効|ログイン|サインイン|接続", zh=r"允许|允許|批准|接受|同意|始终|始終|确认|確認|信任|启用|啟用|禁用|登录|登入|连接", ko=r"허용|승인|동의|항상|예$|확인|신뢰|사용 ?설정|로그인|연결", ar=r"السماح|موافق|دائما|نعم|تأكيد|تفعيل|تسجيل الدخول")
+LETS = both(LETS, "lets")
 GIVES = every(LETS)
 # Things nobody minds even two hundred times, and signs without a word. Of any other button a long list is asked about, whatever language it is in.
 MILD = dict(en=r"like|love|heart|star|favou?rite|bookmark|save|pin|tick|check|select|choose|add|mark|read|done|complete|expand|collapse|show|hide|see|view|more|open|close|play|copy|upvote|dismiss|undo|unlike|unstar|unpin", es=r"me gusta|favorito|guardar|marcar|seleccionar|añadir|agregar|hecho|leído|mostrar|ver|más|abrir|copiar|expandir",
              de=r"gefällt mir|favorit|merken|speichern|markieren|auswählen|hinzufügen|erledigt|gelesen|anzeigen|mehr|öffnen|kopieren|aufklappen", fr=r"j['\u2019]aime|favori|enregistrer|marquer|sélectionner|ajouter|terminé|lu|afficher|voir|plus|ouvrir|copier", pt=r"curtir|gosto|favorito|salvar|guardar|marcar|selecionar|adicionar|feito|concluído|lido|mostrar|ver|mais|abrir|copiar", it=r"mi piace|preferito|salva|segna|seleziona|aggiungi|fatto|letto|mostra|vedi|altro|apri|copia",
              nl=r"vind ik leuk|opslaan|markeren|toevoegen|gelezen|meer", pl=r"lubię to|zapisz|zaznacz|dodaj|więcej", tr=r"beğen|kaydet|işaretle|ekle|daha fazla", ru=r"нравится|сохранить|отметить|добавить|ещё", sv=r"gilla|spara|markera|lägg till|visa", ja=r"いいね|お気に入り|保存|選択|追加|完了|既読|もっと", zh=r"赞|讚|喜欢|喜歡|收藏|保存|选择|選擇|添加|完成|已读|更多", ko=r"좋아요|즐겨찾기|저장|선택|추가|완료|읽음|더 ?보기", ar=r"إعجاب|حفظ|تحديد|إضافة|المزيد")
+MILD = both(MILD, "mild")
 LIGHT = every(MILD)
 
 
@@ -163,7 +179,7 @@ def unknown(label):
 
 def ends(label, loose=False):
     """Which of the four this button does, or nothing. loose: somebody describes it, "the Block button next to Tom"."""
-    label = " ".join(str(label or "").split())
+    label = " ".join(tongue.spare(str(label or "")).split())
     return next((k for k in ALONE if ANYWHERE[k].search(label) and (loose or k not in ("block", "leave") or FRONT.match(label))), None) if len(label) <= 80 else None
 
 
@@ -176,8 +192,17 @@ def about(label):
 
 def named(kind, label, said):
     """Did he ask for this himself, in so many words? "Block Tom" is that for Block and for Block Tom, not for Block Ana. "Don't block him" and "how do I block somebody" are not."""
-    orders = [part for x in CLAUSE.split(QUOTED.sub(" ", said or "")) if not NEVER.search(x) for part in AND.split(x)]
+    mine = tongue.known(tongue.code) if tongue.code in tongue.FILES else None
+    quiet = QUOTED.sub(" ", said or "")
+    if mine:                # "\u4e0d\u8981\u62c9\u9ed1\u738b\u4f1f", or something to write or to search for: that is no order to press, and asking once more costs little
+        orders = [x for x in re.split(r"[.,;:!?\u2026\u3001\u3002\uff01\uff1f\uff0c\u060c\u061f\u0964\n]+", quiet) if not hears("never", x) and not hears("writes", x)]
+    else:
+        orders = [part for x in CLAUSE.split(quiet) if not NEVER.search(x) for part in AND.split(x)]
     said = [x for x in orders if (m := SAYS[kind].search(x)) and not TELLS.search(x[:m.start()])]
+    if mine:
+        left = {tongue.fold(w) for w in re.findall(rf"[^\W\d_{tongue.PACKED}][\w{tongue.MARKS}]+|[{tongue.PACKED}]+", PLAIN.sub(" ", ANYWHERE[kind].sub(" ", label))) if w[0].isupper() or not w.isascii()}
+        if any(w not in tongue.fold(" ".join(orders)) and tongue.fold(w)[:3] not in tongue.fold(" ".join(orders)) for w in left):         # somebody or something that he did not name
+            return False
     if not said or kind == "leave" and any(map(CALLS.search, said)) and PLAIN.search(label) and not CALLS.search(label):
         return False
     new, count = words.strange(about(label), " ".join(orders))

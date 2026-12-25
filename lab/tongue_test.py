@@ -2,9 +2,11 @@
 
     python lab/tongue_test.py
 
-A new language in languages.toml is checked by itself. Add sentences of your own to SAID below. What it writes down behind WRONG is what to change.
+    python lab/tongue_test.py nl       only this language beside the first five
+
+A new language in src/languages/ is checked by itself, with the sentences in the file of the same name in lab/languages/. What it writes down behind WRONG is what to change.
 """
-import queue, re, sys, tempfile, threading, time
+import queue, re, sys, tempfile, threading, time, tomllib
 from pathlib import Path
 from types import SimpleNamespace as Fake
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src")]; sys.stdout.reconfigure(encoding="utf-8")
@@ -50,19 +52,23 @@ def known(command):
 
 FILL = dict(n="7", x="Discord", site="youtube", words="lofi beats", when="tomorrow at 7:30", items="Zebra, Kiwi")
 THERE = {"es": ("mañana a las siete y media", "Zebra y Kiwi"), "de": ("morgen um halb acht", "Zebra und Kiwi"), "fr": ("demain à sept heures et demie", "Zebra et Kiwi"), "pt": ("amanhã às sete e meia", "Zebra e Kiwi"), "it": ("domani alle sette e mezza", "Zebra e Kiwi")}
+CLIPS = {f.stem: tomllib.loads(f.read_text("utf-8")) for f in sorted((Path(__file__).parent / "languages").glob("*.toml"))}
+THERE |= {c: tuple(x["there"]) for c, x in CLIPS.items() if "there" in x}
 EVERY = own.everything()
 def does(command):
     """The same with the add-ons, and with what may be going on: something rings, a request waits for him, OBS is open."""
     tongue.use("en")
     try: return known(command) or any(None not in own.asked(EVERY, command, going) for going in ("", "ringing", "waiting", "obs"))
     finally: tongue.use(c)
+if ONLY := set(sys.argv[1:]):
+    for c in set(tongue.ALL) - {"es", "de", "fr", "pt", "it"} - ONLY: del tongue.ALL[c]
 for w in tongue.WRONG: ok(w, False)
 if "es" not in tongue.ALL: sys.exit("\n".join(tongue.WRONG))
 whole = tongue.ALL["es"]
 for c, d in tongue.ALL.items():
-    for k in ("do", "says", "cards", "about", "gaps"): ok(f"{c}.{k}: missing {set(whole[k]) - set(d[k])}, unknown {set(d[k]) - set(whole[k])}", set(whole[k]) == set(d[k]))
+    for k in ("do", "says", "cards", "about", "gaps"): ok(f"{c}.{k}: missing {set(whole[k]) - set(d.get(k, ()))}, unknown {set(d.get(k, ())) - set(whole[k])}", set(whole[k]) == set(d.get(k, ())))
     ok(f"{c}: numbers from 0 to 20 are needed", len(d["numbers"]["words"]) == 21)
-    for english, line in [x for k in ("says", "cards", "about", "gaps") for x in d[k].items()]: ok(f"{c}: {line!r} needs {english.count('{}')} times {{}}", line.count("{}") == english.count("{}"))
+    for english, line in [x for k in ("says", "cards", "about", "gaps") for x in d.get(k, {}).items()]: ok(f"{c}: {line!r} needs {english.count('{}')} times {{}}", line.count("{}") == english.count("{}"))
     tongue.use(c)
     ok(f"{c}.wants: a list is missing", {"routine", "watch", "schedule"} <= set(d.get("wants", ())))
     for kind in set(d.get("wants", ())) - {"not"}:
@@ -73,7 +79,7 @@ for c, d in tongue.ALL.items():
         ok(f"{c}: nothing happens for {want!r}", does(want) or numbered(want))
         for p in patterns:
             for said in tongue.spread(p):
-                said = " ".join(said.split()).format(**(fill | dict(zip(("when", "items"), THERE[c]))))
+                said = " ".join(said.split()).format(**(fill | dict(zip(("when", "items"), THERE.get(c, ("?", "?"))))))
                 ok(f"{c}: {said!r} gives {tongue.en(said)!r} instead of {want!r}", tongue.en(said) == want)
                 ok(f"{c}: {said!r} is a command and a stop", not tongue.stops(said))
                 ok(f"{c}: {said!r} is a command and a yes", tongue.verdict(said) is not True)
@@ -88,13 +94,13 @@ for c, d in tongue.ALL.items():
         s = Fake(terppilot=Fake(window=None)); q = tongue.say(app.Session.question(s, what, item))
         ok(f"{c}: the question {q!r} is still English", "hould I" not in q)
         ok(f"{c}: {q!r} does not count as asked", words.puts(q, f"{what} {item}"))
-        ok(f"{c}: {q!r} counts as asked before it was all said", not words.puts(q[:q.rindex(".") + 1], f"{what} {item}"))
+        ok(f"{c}: {q!r} counts as asked before it was all said", not words.puts(q[:max(map(q.rfind, ".\u3002\u0964")) + 1], f"{what} {item}"))
         ok(f"{c}: a question about something else counts", not words.puts(q, "Delete invoices 2019"))
     # the same for a whole list, through the session itself: only the question as it was meant to be, first items and all
     for what, many in (('Press "Follow" on each of these 5', [f"{i}. Person {i}" for i in range(1, 6)]), ('Press "Delete" on this one', ["1. Standing mat, 5 euro"]), ("Press each of these 4", [f"{i}. Item {i}" for i in range(1, 5)]), ('Press "Add", then "OK" for each of these 24 rows', ["From stock.xlsx:", "Name, Age:", "1. Ada, 36", "2. Bo, 41"]),
                        ('Press "Save" for this row', ["1. Ada, 36"]), ('Press "Remove" for each of these 3', ["It asks: Sure?", "1. a", "2. b"]), ('Press "Remove" for this one', ["1. a"])):
         q, hears = asked(what, many)
-        ok(f"{c}: {q!r} is still English", not re.search("hould I|then|It asks|From|more, all", q)); ok(f"{c}: {q!r} does not count as asked", hears(q)); ok(f"{c}: only the end of {q!r} counts as asked", not hears(q[q.rindex(". ") + 2:])); ok(f"{c}: {q!r} counts before it was all said", not hears(q[:q.rindex(". ") + 1]))
+        ok(f"{c}: {q!r} is still English", not re.search("hould I|then|It asks|From|more, all", q)); ok(f"{c}: {q!r} does not count as asked", hears(q)); ok(f"{c}: only the end of {q!r} counts as asked", not hears(re.split(r"[.\u3002\u0964]\s*(?=.)", q)[-1])); ok(f"{c}: {q!r} counts before it was all said", not hears(q[:q.rindex(". ") + 1]))
         ok(f"{c}: a question about another list counts for {what!r}", not hears(asked('Press "Block" on each of these 9', [f"{i}. Somebody else {i}" for i in range(1, 10)])[0]))
     for x in d.get("wrong", ()): tongue.use("en"); ok(f"{c}: {x!r} is not seen as gone wrong", bulk.bad(f"{x.capitalize()}: 14.")); tongue.use(c)
     for x in ("Gespeichert", "Guardado", "Enregistré", "Salvo", "Salvato", "Ada, 36", "3 de 5", "Saved", "Possible", "Terrorismus", "Limited edition"): ok(f"{c}: {x!r} is seen as gone wrong", not bulk.bad(x))
@@ -307,6 +313,30 @@ for c, labels in [*MONEY.items(), *LOST.items()]:
 for c, labels in ORDINARY.items():
     for t in labels.split("|"): ok(f"{c}: {t!r} is held", not risk(t)); ok(f"{c}: a link {t!r} is held", not risk(t, "Hyperlink"))
 def head(label): return pilot.effects.card(label, dict(role="Button", label=label), [], label=label).get("head")
+# ---- the languages with a file of their own: what somebody who speaks one wrote down for it in lab/languages/ ----
+OWN_FILE = [c for c in tongue.ALL if c not in ("es", "de", "fr", "pt", "it")]
+NEEDS = dict(said=20, yes=4, unclear=6, no=5, stops=8, goes_on=5, other=4, only_no=4, held=25, ordinary=25, quiet=2, spoken=2)
+ENGLISH_SAYS = "yes|no|okay|ok|done|wait|now|here|this|that|and|the|it|me|him|her|so|more|all|on|in|up|down|left|right|next|back|good|great|thanks|hello|hi|play|send|open|close|search|time|day|help|one|two|ten|sure|fine|red|top|end|art|hat|men|war|die|gift|rest".split("|")
+for x in ENGLISH_SAYS: ok(f"the English {x!r} is a stop in {[c for c, d in tongue.ALL.items() if x in map(tongue.plain, d['stop'])]}", not tongue.stops(x))
+for c in OWN_FILE:
+    its = CLIPS.get(c, {}); tongue.use(c)
+    if lacks := [k for k, least in NEEDS.items() if len(its.get(k, ())) < least]: ok(f"{c}: lab/languages/{c}.toml needs more of {', '.join(f'{k} ({NEEDS[k]})' for k in lacks)}", False); continue
+    for text, want in its["said"].items(): ok(f"{c}: {text!r} gives {tongue.parts(text)} instead of {want}", tongue.parts(text) == (want or [text]))
+    for k, want in dict(yes=True, unclear=None, no=False).items():
+        for t in its[k]: ok(f"{c}: the answer {t!r} is {words.verdict(t)}, should be {want}", words.verdict(t) is want)
+    for t in its["stops"]: ok(f"{c}: {t!r} does not stop", words.is_stop(t) and words.called_off(t, "job") == "")
+    for t in its["goes_on"]: ok(f"{c}: {t!r} stops", not words.is_stop(t) and words.called_off(t, "job") is None)
+    for t in its["other"]: ok(f"{c}: what stands behind the no in {t!r} is lost", words.instead(t))
+    for t in its["only_no"]: ok(f"{c}: {t!r} is only a no", not words.instead(t))
+    for t in its["quiet"]: ok(f"{c}: {t!r}, made up out of quiet, is taken for words", tongue.has("nothing", t))
+    for t in its["spoken"]: ok(f"{c}: {t!r} counts as nothing", not tongue.has("nothing", t))
+    for kind, t, want in [(k, t, table == "asked") for table in ("asked", "not_asked") for k, some in its.get(table, {}).items() for t in some]: ok(f"{c}: {t!r} {'does not ask' if want else 'asks'} for {kind}", (tongue.rid(t) if kind == "drop" else tongue.wants(kind, t)) is want)
+    for t, want in its.get("told", {}).items(): ok(f"{c}: out of {t!r} it keeps {tongue.told(t)!r}", tongue.told(t) == want)
+    for code in ("en", c):
+        tongue.use(code)
+        for t in its["held"]: ok(f"{c}: the button {t!r} is not held", risk(t))
+        for t in its["ordinary"]: ok(f"{c}: the button {t!r} is held", not risk(t)); ok(f"{c}: a link {t!r} is held", not risk(t, "Hyperlink"))
+tongue.use("en")
 for t, want in {"Überweisung ausführen": "Transfer?", "Zahlung bestätigen": "Pay?", "Jetzt buchen": "Book?", "Gebot abgeben": "Bid?", "Kauf abschließen": "Buy?", "Ohne Speichern schließen": "Leave without saving?", "Laufwerk formatieren": "Format?", "Make payment": "Make payment?"}.items(): ok(f"the card for {t!r} says {head(t)!r}", head(t) == want)
 
 # a whole question: the yes counts only after it was put, in his language, and the language stays what it was meanwhile
@@ -345,7 +375,7 @@ long, short = np.zeros(3 * ears.RATE, np.float32), np.zeros(ears.RATE, np.float3
 m = Model("Abre YouTube", ("es", .95), ("en", .03)); ok("a longer sentence", ears.read(m, long) == "Abre YouTube" and (tongue.code, m.asked) == ("es", [None]))
 m = Model("Ja", ("de", .99)); ok("one word changes nothing", ears.read(m, short) and (tongue.code, m.asked) == ("es", ["es"]))
 m = Model("x", ("de", .5), ("es", .4)); ok("not sure", ears.read(m, long) and (tongue.code, m.asked) == ("es", [None, "es"]))
-m = Model("x", ("nl", .9), ("de", .05)); ok("a language it does not know", ears.read(m, long) and tongue.code == "es")
+m = Model("x", ("la", .9), ("de", .05)); ok("a language it does not know", ears.read(m, long) and tongue.code == "es")
 tongue.asked = True; m = Model("Ja", ("de", .99)); ok("not while a question is open", ears.read(m, long) and (tongue.code, m.asked) == ("es", ["es"])); tongue.asked = False
 tongue.use("es"); m = Model("Gracias."); ok("made up out of quiet", ears.read(m, long) == "" and m.asked == ["es"])
 del Model.many; m = Model("Open YouTube"); ok("the English model stays English", ears.read(m, long) == "Open YouTube" and m.asked == ["en"])
@@ -375,8 +405,8 @@ def spoiled(text):
 good = Path(tongue.__file__).with_name("languages.toml").read_text("utf-8")
 for what, text in (("no file", None), ("no TOML", good + "\n[nl\n")):
     got, why = spoiled(text); ok(f"{what}: {why}", got == {} and "cannot be read" in why)
-got, why = spoiled(good + '\n[nl]\nname = "Nederlands"\nstop = "stop"\n'); ok(f"half a language: {why}", set(got) == set(tongue.ALL) and "[nl]" in why and "stop" in why)
-nl = tongue.ALL["nl"] = dict(whole, do={"open {x}": ["open {y}"]}); tongue.use("nl"); ok("a command with a hole nobody knows", tongue.code == "en" and "nl" not in tongue.ALL and "[nl]" in tongue.WRONG[-1])
+got, why = spoiled(good + '\n[nl]\nname = "Nederlands"\nstop = "stop"\n'); ok(f"half a language: {why}", set(got) == {"es", "de", "fr", "pt", "it"} and "[nl]" in why and "stop" in why)
+tongue.ALL["zz"] = dict(whole, do={"open {x}": ["open {y}"]}); tongue.use("zz"); ok("a command with a hole nobody knows", tongue.code == "en" and "zz" not in tongue.ALL and "[zz]" in tongue.WRONG[-1])
 was, tongue.ALL = tongue.ALL, {}; none = tongue.Risky(pilot.STRONG.english, "risky", "first"); ok("without languages the English rule stands", none.search("Send") and not none.search("Weiter")); tongue.ALL = was
 
 # English is as it was

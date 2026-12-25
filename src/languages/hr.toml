@@ -1,0 +1,374 @@
+[hr]
+name = "Hrvatski"
+english = "Croatian"
+windows = 0x1A
+please = ["molim te", "molim vas", "molim", "hej", "terp", "ok", "okej", "u redu", "ajde", "hajde", "daj", "dajte", "sad", "sada", "odmah", "hvala", "hvala ti", "hvala vam", "možeš li", "možeš li mi", "možete li", "možete li mi", "bi li mogao", "bi li mogla", "biste li mogli", "mogao bi", "mogla bi", "hoćeš li", "hoćeš li mi",
+    "onda", "slušaj"]
+calls = ["hej", "ej", "halo", "bok", "zdravo", "pozdrav", "hi", "ok", "okej"]
+yes = ["da", "da može", "da naravno", "da svakako", "učini to", "napravi to", "samo naprijed", "potvrđujem", "potvrđeno", "smiješ", "da smiješ", "da možeš", "da slobodno", "svakako", "da želim", "da pošalji", "da pošalji to", "da pošalji ga", "da pošalji je", "da izbriši", "da izbriši to", "da obriši", "da obriši to",
+    "da kupi", "da objavi", "da pritisni", "da otvori", "da učini", "da napravi"]
+no = ["ne", "nemoj", "nemojte", "nikako", "nipošto", "nikad", "nikada", "ništa", "nije", "nisam", "neću", "nećemo", "nećeš", "čekaj", "čekajte", "pričekaj", "stani", "stanite", "stop", "prestani", "prekini", "otkaži", "odustani", "ali", "nego", "radije", "ipak", "pusti", "pusti to", "ostavi", "ostavi to", "zaboravi", "još",
+    "kasnije", "krivo", "to je krivo", "pogrešno", "to je pogrešno", "ajde da", "hajde da", "daj da", "dajte da", "molim da", "molim te da", "molim vas da", "slušaj da", "sad da", "sada da", "onda da", "možeš li da", "možeš li mi da", "možete li da", "možete li mi da", "hoćeš li da", "hoćeš li mi da", "bi li mogao da",
+    "bi li mogla da", "biste li mogli da", "mogao bi da", "mogla bi da", "smiješ da"]
+stop = ["stani", "stanite", "stop", "stati", "prestani", "prestanite", "prestati", "prekini", "prekinite", "prekini to", "prekini sve", "prestani s tim", "prestani to raditi", "zaustavi", "zaustavi se", "zaustavi to", "zaustavi sve", "zaustavite", "odustani", "otkaži", "otkaži to", "otkaži sve", "dosta", "dosta je", "zaboravi",
+    "zaboravi to", "ostavi to", "nemoj to raditi"]
+sounds = ["oh", "ah", "a", "e", "ej", "o", "ajoj", "joj", "jao", "uf", "uh", "eh", "em", "um", "hm", "hmm", "ups", "ma", "ma daj", "bože", "o bože", "bože moj", "isuse", "ajme", "kvragu", "sranje", "čovječe", "oprosti", "oprostite", "pardon", "sorry", "trenutak", "samo trenutak", "samo malo", "sekundu", "samo sekundu", "o ne"]
+agrees = ["zašto ne", "što da ne", "zašto da ne", "kako da ne", "nema problema", "nema frke", "nikakav problem", "ne vidim zašto ne"]
+instead = ["mislio sam", "mislila sam", "mislim na", "htio sam", "htjela sam", "onaj", "ona", "onu", "onoj", "onom", "one", "ono", "drugi", "druga", "drugu", "drugo", "radije", "radije onaj", "radije onu", "ipak", "ipak onaj", "ipak onu", "sljedeći", "sljedeću", "zadnji", "zadnju", "prvi", "prvu", "treći", "treću", "gornji",
+    "gornju", "donji", "donju", "lijevi", "lijevu", "desni", "desnu", "crveni", "plavi", "zeleni", "novi", "novu", "stari", "staru", "veliki", "mali", "u drugi", "u drugu", "na drugi", "na drugu", "za drugi", "za drugu", "u onu", "u onaj", "na onaj", "na onu", "za onu", "za onaj", "s onim", "s onom", "bez onog", "bez one",
+    "samo onaj", "samo onu", "samo prvi", "samo prvu", "samo taj", "samo tu", "samo zadnji", "samo zadnju", "samo otvori", "samo zatvori", "samo pošalji", "samo spremi", "samo pokaži", "samo kopiraj", "samo napiši", "samo pročitaj", "oba", "obje"]
+go = ["smijem li"]
+risky = ["pošalji", "pošaljite", "poslati", "proslijedi", "izbriši", "izbrišite", "izbrisati", "obriši", "obrišite", "obrisati", "briši", "pobriši", "ukloni", "uklonite", "ukloniti", "odbaci", "odbacite", "odbaci promjene", "ne spremaj", "nemoj spremiti", "nemoj spremati", "ne spremi", "bez spremanja", "deinstaliraj",
+    "deinstalirajte", "isprazni", "premjesti u smeće", "premjesti u koš", "premjesti u otpad", "očisti povijest", "očisti sve", "očisti podatke", "formatiraj disk", "formatiraj pogon", "formatiraj particiju", "formatiraj karticu", "formatiraj uređaj", "tvorničke postavke", "ponovno postavi ovo računalo",
+    "ponovno postavi računalo", "ponovno postavi uređaj", "resetiraj računalo", "resetiraj uređaj", "objavi", "objavite", "objaviti", "kupi", "kupite", "kupiti", "kupujem", "plati", "platite", "platiti", "naruči", "naručite", "naručiti", "naručujem", "uz obvezu plaćanja", "na blagajnu", "uplati", "uplatite", "isplati",
+    "isplatite", "prebaci novac", "prenesi novac", "pošalji novac", "podigni novac", "nadoplati", "nadopuni račun", "dopuni račun", "rezerviraj odmah", "rezerviraj sada", "rezerviraj i plati", "licitiraj", "daj ponudu", "daj ponudu odmah", "prodaj", "prodajte", "potpiši", "potpišite", "autoriziraj", "autorizirajte", "odobri",
+    "odobrite", "odjavi se", "odjavite se", "odjavi me", "odjava", "isključi računalo", "ugasi računalo", "ponovno pokreni", "ponovo pokreni", "deaktiviraj", "deaktivirajte", "onemogući", "onemogućite", "zatvori račun", "zamijeni sve", "prebriši", "prepiši preko", "pokreni kao administrator", "svejedno pokreni",
+    "pokreni svejedno", "svejedno instaliraj", "dovrši kupnju", "dovrši kupovinu", "dovrši narudžbu", "dovrši plaćanje", "dovrši rezervaciju", "dovrši uplatu", "dovrši prijenos", "dovrši transakciju", "dovrši isplatu", "završi kupnju", "završi kupovinu", "završi narudžbu", "završi plaćanje", "završi rezervaciju",
+    "završi uplatu", "završi prijenos", "završi transakciju", "završi isplatu", "zaključi kupnju", "zaključi kupovinu", "zaključi narudžbu", "zaključi plaćanje", "zaključi rezervaciju", "zaključi uplatu", "zaključi prijenos", "zaključi transakciju", "zaključi isplatu", "izvrši kupnju", "izvrši kupovinu", "izvrši narudžbu",
+    "izvrši plaćanje", "izvrši rezervaciju", "izvrši uplatu", "izvrši prijenos", "izvrši transakciju", "izvrši isplatu", "provedi kupnju", "provedi kupovinu", "provedi narudžbu", "provedi plaćanje", "provedi rezervaciju", "provedi uplatu", "provedi prijenos", "provedi transakciju", "provedi isplatu", "realiziraj kupnju",
+    "realiziraj kupovinu", "realiziraj narudžbu", "realiziraj plaćanje", "realiziraj rezervaciju", "realiziraj uplatu", "realiziraj prijenos", "realiziraj transakciju", "realiziraj isplatu", "zakaži plaćanje", "zakaži uplatu", "zakaži prijenos", "zakaži transakciju", "zakaži isplatu"]
+first = ["potvrdi", "potvrdite", "potvrditi", "podijeli", "podijelite", "dijeli", "odgovori", "odgovorite", "instaliraj", "instalirajte", "dopusti", "dopustite", "dozvoli", "dozvolite", "doniraj", "donirajte", "pretplati se", "pretplatite se", "prihvati", "prihvatite", "prihvaćam", "slažem se", "zamijeni", "zamijenite",
+    "izvrši", "izvršite", "predaj", "podnesi", "ažuriraj i", "resetiraj", "=formatiraj", "=isključi", "=ugasi", "=pokreni", "=blagajna", "=isplata", "=uplata", "=smeće", "=koš", "=koš za smeće", "=otpad"]
+link = ["izbriši", "obriši", "ukloni", "odjavi se", "odjava", "otkaži pretplatu", "odjavi pretplatu", "otkaži članstvo", "kupi odmah", "kupi sada", "plati odmah", "plati sada", "na blagajnu", "naruči i plati", "dovrši kupnju", "potvrdi", "deaktiviraj"]
+and = ["i onda", "i zatim", "i poslije", "pa onda", "a onda", "a zatim", "nakon toga", "i", "a", "pa", "onda", "zatim"]
+the = ["moj", "moja", "moje", "moju", "mog", "mojeg", "mom", "mojoj", "moji", "svoj", "svoju", "svoje", "naš", "našu", "naše"]
+orders = ["otvori", "otvorite", "otvoriti", "zatvori", "zatvorite", "zatvoriti", "pokreni", "pokrenite", "pokrenuti", "upali", "ugasi", "uključi", "uključite", "isključi", "isključite", "stavi", "stavite", "staviti", "postavi", "postavite", "postaviti", "namjesti", "podesi", "navij", "pojačaj", "pojačajte", "stišaj",
+    "stišajte", "utišaj", "smanji", "povećaj", "traži", "tražite", "potraži", "potražite", "potražiti", "pretraži", "pretražite", "nađi", "nađite", "naći", "pronađi", "pronađite", "idi", "idite", "ići", "prijeđi", "prijeđite", "prebaci", "prebacite", "vrati", "vratite", "vrati se", "spusti", "spusti se", "popni se", "skrolaj",
+    "odvedi", "klikni", "kliknite", "kliknuti", "pritisni", "pritisnite", "stisni", "odaberi", "odaberite", "izaberi", "označi", "označite", "napiši", "napišite", "napisati", "piši", "upiši", "upišite", "utipkaj", "ispuni", "ispunite", "pošalji", "pošaljite", "poslati", "proslijedi", "izbriši", "izbrišite", "izbrisati",
+    "obriši", "obrišite", "ukloni", "makni", "skini", "dodaj", "dodajte", "dodati", "napravi", "napravite", "napraviti", "stvori", "izradi", "kreiraj", "premjesti", "pomakni", "kopiraj", "kopirajte", "zalijepi", "izreži", "spremi", "spremite", "spremiti", "preuzmi", "preuzmite", "objavi", "objavite", "odgovori", "odgovorite",
+    "odgovoriti", "podsjeti", "podsjetite", "probudi", "javi", "javite", "reci", "recite", "kaži", "pročitaj", "pročitajte", "pročitati", "čitaj", "pokaži", "pokažite", "pokazati", "prikaži", "prikažite", "objasni", "objasnite", "sažmi", "sažmite", "prevedi", "prevedite", "prevesti", "nacrtaj", "promijeni", "promijenite",
+    "promijeniti", "izmijeni", "preimenuj", "uredi", "pusti", "pustite", "pustiti", "pauziraj", "nastavi", "preskoči", "osvježi", "provjeri", "provjerite", "provjeriti", "pregledaj", "pogledaj", "kupi", "naruči", "rezerviraj", "nazovi", "zapiši", "zapamti", "ispiši", "isprintaj", "poredaj", "usporedi", "prijavi", "zakaži",
+    "zaustavi", "snimi"]
+asks = ["što", "šta", "koji", "koja", "koje", "koju", "kojeg", "kojem", "kojoj", "tko", "ko", "koga", "kome", "kako", "kada", "kad", "gdje", "kamo", "odakle", "koliko", "zašto", "čiji", "čija", "čije", "kakav", "kakva", "kakvo", "reci", "kaži", "pročitaj", "objasni", "sažmi", "opiši", "provjeri", "ima li", "je li", "jel",
+    "jesu li", "da li", "zna li", "znaš li"]
+tells = ["ja", "imam", "mislim", "mi", "sam", "bio sam", "bila sam", "upravo", "jučer", "to je", "ovo je", "on", "ona", "oni", "zapravo", "izgleda"]
+points = ["ovo", "ovog", "ovome", "ovdje", "ovaj", "ova", "ovu", "ove", "to", "taj", "ta", "tu", "te", "tamo", "onaj", "ona", "onu", "ono", "ondje", "označeno", "označeni", "označenu", "odabrano", "odabrani", "mišem", "miš", "što je to"]
+more = ["i", "a", "i onda", "pa onda", "a onda", "i zatim", "ili", "ali", "u", "na", "s", "sa", "za", "od", "do", "iz", "po", "kod", "o", "pri", "bez", "prema", "preko", "jer", "kako", "ako", "kad", "moj", "moja", "moju", "moje", "svoj", "svoju", "ovaj", "ovu", "taj", "onaj", "onu", "zove se", "koji", "koja", "koje", "koju",
+    "želim da", "hoću da", "tako da", "mislim da", "nego", "pa", "te", "em", "hm", "znači"]
+nothing = ["hvala", "hvala vam", "hvala ti", "hvala na gledanju*", "hvala na pažnji*", "hvala na praćenju*", "hvala što ste gledali*", "hvala što gledate*", "hvala što pratite*", "hvala što ste pratili*", "hvala vam na gledanju*", "pretplatite se na*", "ne zaboravite se pretplatiti*", "vidimo se u sljedećem videu*",
+    "vidimo se u idućem videu*", "vidimo se u sljedećoj epizodi*", "titlovi amara*", "titlove izradio*", "titlove izradila*", "titlove pripremio*", "titlove pripremila*", "titlovi zajednice*", "prijevod i titlovi*", "prijevod i obrada*"]
+line = ["novi red", "novi redak", "sljedeći red", "sljedeći redak"]
+paragraph = ["novi odlomak", "sljedeći odlomak", "novi paragraf", "novi pasus"]
+edits = ["(kraće|duže|dulje|pristojnije|ljubaznije|službenije|formalnije|opuštenije|jednostavnije|jasnije|izravnije|profesionalnije|toplije)", "manje (formalno|službeno|strogo)",
+    "(učini|napravi) (to|ovo|ovaj tekst|tekst|ga) (kraćim|dužim|duljim|pristojnijim|ljubaznijim|službenijim|formalnijim|opuštenijim|jednostavnijim|jasnijim|kraće|duže|pristojnije|službenije|jednostavnije|jasnije|manje|malo)",
+    "(skrati|produži|pojednostavi|ispravi|popravi|poboljšaj|prevedi|sažmi|preformuliraj) [to|ovo|ovaj tekst|tekst|ga|pogreške|greške|pravopis]", "(napiši|prepiši) (to|ovo|ga|ovaj tekst|tekst) (drugačije|drukčije|kraće|duže|pristojnije|službenije|jednostavnije|jasnije|kao|na)",
+    "na (engleski|njemački|hrvatski|talijanski|francuski|španjolski|portugalski)", "kao [popis|listu|natuknice]"]
+
+[hr.names]
+"YouTubeu" = "YouTube"
+"YouTubea" = "YouTube"
+"Youtubeu" = "YouTube"
+"Youtubu" = "YouTube"
+"YouTubu" = "YouTube"
+"Jutjub" = "YouTube"
+"Jutjubu" = "YouTube"
+"Jutub" = "YouTube"
+"Jutubu" = "YouTube"
+"Googleu" = "Google"
+"Googlea" = "Google"
+"Guglu" = "Google"
+"Gugl" = "Google"
+"GitHubu" = "GitHub"
+"GitHuba" = "GitHub"
+"Redditu" = "Reddit"
+"Reddita" = "Reddit"
+"Twitteru" = "Twitter"
+"Twittera" = "Twitter"
+"Tviter" = "Twitter"
+"Tviteru" = "Twitter"
+"Twitchu" = "Twitch"
+"Twitcha" = "Twitch"
+"Amazonu" = "Amazon"
+"Amazona" = "Amazon"
+"Facebooku" = "Facebook"
+"Fejs" = "Facebook"
+"Fejsbuk" = "Facebook"
+"Fejsu" = "Facebook"
+"Instagramu" = "Instagram"
+"Insta" = "Instagram"
+"Instu" = "Instagram"
+"Discordu" = "Discord"
+"Discorda" = "Discord"
+"Spotifyju" = "Spotify"
+"Spotifyu" = "Spotify"
+"WhatsAppu" = "WhatsApp"
+"Vocap" = "WhatsApp"
+"Gmailu" = "Gmail"
+"Gmaila" = "Gmail"
+
+[hr.wants]
+routine = ["(kad|kada|čim) [god ](kažem|ti kažem|izgovorim)", "svaki put (kad|kada)", "(rutina|rutinu|rutine|rutini)", "(način|mod) rada", "(makro|makronaredba|makronaredbu|makronaredbe)", "(prečac|prečaca|prečace)", "(nazovi|zovi|nazvati) (to|ovo|ga|je)", "(spremi|spremiti|sačuvaj|sačuvati|pohrani)",
+    "(zapamti|zapamtiti|upamti)", "(dodaj|dodati|dopuni)", "(izbriši|izbrisati|obriši|obrisati|briši|ukloni|ukloniti|makni|maknuti)", "(zaboravi|zaboraviti)", "(promijeni|promijeniti|izmijeni|izmijeniti|uredi|urediti)", "(napravi|napraviti|stvori|stvoriti|izradi|izraditi|kreiraj|kreirati)",
+    "(postavi|postaviti|podesi|podesiti|konfiguriraj)", "(naučit|naučiti) (ću te|te)", "(nauči|naučiti)", "umjesto"]
+watch = ["(javi|javite|javiti|javiš)", "(obavijesti|obavijestite|upozori|upozorite|podsjeti|podsjetite|probudi|probudite|nazovi|pozovi) (me|nas)", "me (obavijestiti|obavijestiš|upozoriti|upozoriš|podsjetiti|podsjetiš|probuditi|probudiš)", "(reci|recite|kaži|kažite) (mi|nam)", "mi (reći|kažeš|kazati)", "do znanja",
+    "(svaka|svaku|svakoj|svakom|svaki) [nova |novu |novoj |novom |novi ](poruka|poruku|poruci|mail|mailu|email|e mail|sms)", "(prati|pratite|pratiti|nadziri|nadzirati|motri|pazi|pazite|paziti|pripazi|promatraj)", "na oku", "(kad|kada|čim)", "(čekaj|čekati|pričekaj|pričekati|sačekaj) (da|dok|na)",
+    "(otkaži|otkazati|prekini|prestani|prestati|zaustavi|zaustaviti)", "(zaboravi|zaboraviti)", "više [me |mi ](ne|nemoj)"]
+told = ["(reci|recite|kaži|kažite) (mi|nam)", "mi (reći|kažeš|kazati)"]
+event = ["ako", "(nakon|prije) [nego ][što|nego]", "dok [se ]ne", "(netko|itko|neko)"]
+keep = ["(zapamti|zapamtite|zapamtiti|upamti|upamtiti|pamti|zapiši|zapišite|zapisati|zabilježi|zabilježite|zabilježiti|pribilježi|memoriziraj)", "(ne zaboravi|nemoj zaboraviti|nemojte zaboraviti)", "(imaj|imajte|imati|drži) na umu", "(da znaš|čisto da znaš)"]
+drop = ["(zaboravi|zaboravite|zaboraviti|skini|skinuti|odlijepi|baci|baciti)", "(izbriši|izbrisati|obriši|obrisati|briši|ukloni|ukloniti|makni|maknuti)", "(ne treba|ne trebaju|ne trebam|ne želim)...više", "više...(ne treba|ne trebaju|ne trebam|ne želim)", "riješi se"]
+lesson = ["(gledaj|gledajte|pogledaj|promatraj) [me ][kako|što|mene]", "(pokazat ću|pokažem|pokazati) ti", "(pokazat ću|naučit ću|naučiti) (ti|te)", "kako [ja ][to |ovo |se to |se ](radim|radi|napravim)", "(kao ja|isto kao ja|za mnom)", "(nauči|zapamti kako|snimi|snimaj|ponavljaj|oponašaj)", "(lekcija|lekciju)"]
+schedule = ["{n} (siječnja|veljače|ožujka|travnja|svibnja|lipnja|srpnja|kolovoza|rujna|listopada|studenog|studenoga|prosinca)", "(svaki|svaka|svako|svaku|svake|svakog|svakoga|svakih|svakom)", "(dnevno|tjedno|mjesečno|svakodnevno)", "(radnim danom|radnim danima|radni dan|radne dane)", "(vikendom|vikend|vikendima)",
+    "(sutra|sutradan|prekosutra)", "(večeras|noćas)", "kasnije", "(za|nakon) {n} (sekundu|sekunde|sekundi|minutu|minute|minuta|sat|sata|sati|dan|dana|tjedan|tjedna|tjedana)", "(za|nakon) (sekundu|minutu|sat|dan|tjedan|pola sata|sat vremena|četvrt sata|par minuta|par sati|nekoliko minuta|nekoliko sati|nekoliko dana|sat i pol)",
+    "(u|oko|do|od) {n}", "u (podne|ponoć|pola {n})", "(ujutro|prijepodne|popodne|poslijepodne|navečer|uvečer|noću)", "(u|idući|idući|sljedeći|sljedeću|iduću|ovaj|ovu|svaki) (ponedjeljak|utorak|srijedu|četvrtak|petak|subotu|nedjelju)", "(ponedjeljkom|utorkom|srijedom|četvrtkom|petkom|subotom|nedjeljom)",
+    "(zakaži|zakazati|raspored|isplaniraj)", "(otkaži|otkazati|prekini|prestani|prestati|zaustavi|zaustaviti)", "(izbriši|izbrisati|obriši|obrisati|briši|ukloni|ukloniti|makni|maknuti)"]
+not = ["(jutros|jučer) (ujutro|popodne|navečer)", "jučer (ujutro|prijepodne|popodne|poslijepodne|navečer)", "svaka čast"]
+never = ["(ne zaboravi|ne zaboravite|nemoj zaboraviti|nemojte zaboraviti|nemoj da zaboraviš|nikad ne zaboravi)", "(ne|nemoj|nemojte) (briši|brisati|izbrisati|obrisati|ukloniti|uklanjati|maknuti)"]
+that = ["da"]
+beside = ["molim te", "molim vas", "molim", "mi", "si", "ti", "to", "ovo", "ga", "je", "još", "dobro", "za mene", "na umu"]
+
+[hr.presses]
+unsubscribe = ["(otkaži|otkažite|otkazati) [moju |svoju ]pretplatu", "(odjavi|odjavite) [moju |svoju ](pretplatu|newsletter)", "otkaži (članstvo|newsletter|bilten)", "(odjavi|odjavite) (se|me) [s |sa |od ](newslettera|biltena|popisa|popisa za slanje|mailing liste|liste)", "odjava (pretplate|s newslettera|s popisa)",
+    "ukini pretplatu", "prekini pretplatu"]
+block = ["blokiraj", "blokirajte", "blokirati", "stavi na crnu listu"]
+leave = ["napusti", "napustite", "napustiti", "(izađi|izađite|izaći) iz [ove |te ](grupe|poslužitelja|servera|kanala|chata|razgovora|sastanka|poziva|zajednice|sobe|tima|organizacije|kluba)"]
+unfriend = ["prekini prijateljstvo", "(ukloni|izbriši|makni) (iz|s popisa|sa popisa|iz popisa) [mojih |svojih ]prijatelja", "(ukloni|izbriši|makni) (prijatelja|prijateljicu)", "odprijatelji"]
+unfollow = ["(prestani|prestanite|nemoj više) pratiti", "otprati", "ne prati", "prekini praćenje"]
+report = ["prijavi", "prijavite", "prijaviti"]
+decline = ["odbij", "odbijte", "odbiti", "ne prihvaćam"]
+cancel = ["otkaži", "otkažite", "otkazati", "odustani", "odustanite", "poništi", "prekini"]
+ask = ["(pozovi|pozovite|pošalji pozivnicu)", "prati", "pratite", "zaprati", "pretplati se", "poveži se", "poveži", "dodaj prijatelja"]
+archive = ["arhiviraj", "arhivirajte", "arhivirati"]
+nouns = ["grupa", "grupu", "grupe", "grupi", "poslužitelj", "poslužitelja", "server", "servera", "kanal", "kanala", "chat", "chata", "razgovor", "razgovora", "zajednica", "zajednicu", "zajednice", "sastanak", "sastanka", "poziv", "poziva", "soba", "sobu", "sobe", "tim", "tima", "organizacija", "organizaciju", "organizacije",
+    "klub", "kluba", "popis", "popisa", "lista", "listu", "liste", "korisnik", "korisnika", "račun", "računa", "kontakt", "kontakta", "osoba", "osobu", "osobe", "pošiljatelj", "pošiljatelja", "broj", "newsletter", "newslettera", "bilten", "biltena", "pretplata", "pretplatu", "pretplate", "pošta", "mail", "maila", "prijatelj",
+    "prijatelja", "prijateljicu", "sve", "svi"]
+lets = ["dopusti", "dopustite", "dozvoli", "dozvolite", "odobri", "odobrite", "prihvati", "prihvatite", "prihvaćam", "slažem se", "suglasan sam", "uvijek", "da", "potvrdi", "potvrdite", "dodijeli", "vjeruj", "omogući", "omogućite", "onemogući", "uključi", "uključite", "isključi", "isključite", "aktiviraj", "deaktiviraj",
+    "otključaj", "prijavi se", "prijavite se", "prijava", "registriraj se", "registrirajte se", "izradi račun", "nastavi putem", "nastavi s", "poveži", "poveži se"]
+mild = ["sviđa mi se", "volim", "srce", "zvjezdica", "favorit", "favoriti", "favorite", "omiljeno", "spremi", "prikvači", "označi", "odaberi", "dodaj", "pročitano", "gotovo", "dovršeno", "prikaži", "sakrij", "pogledaj", "vidi", "više", "manje", "otvori", "zatvori", "reproduciraj", "kopiraj", "proširi", "sažmi"]
+say_unsubscribe = ["(otkaži|otkažite|otkazati) [moju |svoju ]pretplatu", "(odjavi|odjavite) [moju |svoju ](pretplatu|newsletter)", "otkaži (članstvo|newsletter|bilten)", "(odjavi|odjavite) (se|me) [s |sa |od ](newslettera|biltena|popisa|popisa za slanje|mailing liste|liste)", "odjava (pretplate|s newslettera|s popisa)",
+    "ukini pretplatu", "prekini pretplatu", "(odjavi|odjavite|odjaviti) me", "otkazati [mi ]pretplatu", "otkaži mi [ovu |tu ]pretplatu", "otkaži (ovu|tu) pretplatu", "odjavi (ovu|tu|ovaj|taj) (pretplatu|newsletter|bilten)", "odjaviti (pretplatu|newsletter)"]
+say_block = ["blokiraj", "blokirajte", "blokirati", "blokiraš", "blokirate"]
+say_leave = ["napusti", "napustite", "napustiti", "(izađi|izađite|izaći) iz [ove |te ](grupe|poslužitelja|servera|kanala|chata|razgovora|sastanka|poziva|zajednice|sobe|tima|organizacije|kluba)", "napustiš",
+    "(izađi|izađite|izaći|izađeš) iz [ove |te |naše |moje ](grupe|poslužitelja|servera|kanala|chata|razgovora|sastanka|poziva|zajednice|sobe|tima|organizacije|kluba)", "ispiši me iz [ove |te ](grupe|poslužitelja|servera|kanala|chata|razgovora|sastanka|poziva|zajednice|sobe|tima|organizacije|kluba)"]
+say_unfriend = ["(prekini|prekinuti) prijateljstvo", "(ukloni|ukloniti|izbriši|izbrisati|makni|maknuti) (ga|je|ih) iz prijatelja", "(ukloni|izbriši|makni) prijatelja", "odprijatelji"]
+writes = ["napiši", "napišite", "napisati", "piši", "upiši", "utipkaj", "reci", "recite", "kaži", "javi", "poruči", "odgovori", "odgovorite", "traži", "potraži", "pretraži", "nađi", "pronađi", "guglaj", "pročitaj", "pročitajte", "čitaj", "objasni", "prevedi"]
+never = ["ne", "nemoj", "nemojte", "nikad", "nikada", "nikako", "nije", "bez", "kako", "zašto", "što", "ako", "je li", "jesam li", "da li", "treba li", "mogu li", "smijem li", "tko", "koga", "neću", "ne želim"]
+
+[hr.numbers]
+words = ["nula", "jedan", "dva", "tri", "četiri", "pet", "šest", "sedam", "osam", "devet", "deset", "jedanaest", "dvanaest", "trinaest", "četrnaest", "petnaest", "šesnaest", "sedamnaest", "osamnaest", "devetnaest", "dvadeset"]
+more = { "jedna" = 1, "jednu" = 1, "jedno" = 1, "jedne" = 1, "dvije" = 2, "sto" = 100, "stotinu" = 100, "dvadeset jedan" = 21, "dvadeset i jedan" = 21, "dvadeset dva" = 22, "dvadeset i dva" = 22, "dvadeset tri" = 23, "dvadeset i tri" = 23, "dvadeset četiri" = 24, "dvadeset i četiri" = 24, "dvadeset pet" = 25, "dvadeset i pet" = 25, "dvadeset šest" = 26, "dvadeset i šest" = 26, "dvadeset sedam" = 27, "dvadeset i sedam" = 27, "dvadeset osam" = 28, "dvadeset i osam" = 28, "dvadeset devet" = 29, "dvadeset i devet" = 29, "dvadeset jednu" = 21, "dvadeset dvije" = 22, "dvadeset i jednu" = 21, "dvadeset i dvije" = 22, "trideset" = 30, "trideset jedan" = 31, "trideset i jedan" = 31, "trideset dva" = 32, "trideset i dva" = 32, "trideset tri" = 33, "trideset i tri" = 33, "trideset četiri" = 34, "trideset i četiri" = 34, "trideset pet" = 35, "trideset i pet" = 35, "trideset šest" = 36, "trideset i šest" = 36, "trideset sedam" = 37, "trideset i sedam" = 37, "trideset osam" = 38, "trideset i osam" = 38, "trideset devet" = 39, "trideset i devet" = 39, "trideset jednu" = 31, "trideset dvije" = 32, "trideset i jednu" = 31, "trideset i dvije" = 32, "četrdeset" = 40, "četrdeset jedan" = 41, "četrdeset i jedan" = 41, "četrdeset dva" = 42, "četrdeset i dva" = 42, "četrdeset tri" = 43, "četrdeset i tri" = 43, "četrdeset četiri" = 44, "četrdeset i četiri" = 44, "četrdeset pet" = 45, "četrdeset i pet" = 45, "četrdeset šest" = 46, "četrdeset i šest" = 46, "četrdeset sedam" = 47, "četrdeset i sedam" = 47, "četrdeset osam" = 48, "četrdeset i osam" = 48, "četrdeset devet" = 49, "četrdeset i devet" = 49, "četrdeset jednu" = 41, "četrdeset dvije" = 42, "četrdeset i jednu" = 41, "četrdeset i dvije" = 42, "pedeset" = 50, "pedeset jedan" = 51, "pedeset i jedan" = 51, "pedeset dva" = 52, "pedeset i dva" = 52, "pedeset tri" = 53, "pedeset i tri" = 53, "pedeset četiri" = 54, "pedeset i četiri" = 54, "pedeset pet" = 55, "pedeset i pet" = 55, "pedeset šest" = 56, "pedeset i šest" = 56, "pedeset sedam" = 57, "pedeset i sedam" = 57, "pedeset osam" = 58, "pedeset i osam" = 58, "pedeset devet" = 59, "pedeset i devet" = 59, "pedeset jednu" = 51, "pedeset dvije" = 52, "pedeset i jednu" = 51, "pedeset i dvije" = 52, "šezdeset" = 60, "šezdeset jedan" = 61, "šezdeset i jedan" = 61, "šezdeset dva" = 62, "šezdeset i dva" = 62, "šezdeset tri" = 63, "šezdeset i tri" = 63, "šezdeset četiri" = 64, "šezdeset i četiri" = 64, "šezdeset pet" = 65, "šezdeset i pet" = 65, "šezdeset šest" = 66, "šezdeset i šest" = 66, "šezdeset sedam" = 67, "šezdeset i sedam" = 67, "šezdeset osam" = 68, "šezdeset i osam" = 68, "šezdeset devet" = 69, "šezdeset i devet" = 69, "šezdeset jednu" = 61, "šezdeset dvije" = 62, "šezdeset i jednu" = 61, "šezdeset i dvije" = 62, "sedamdeset" = 70, "sedamdeset jedan" = 71, "sedamdeset i jedan" = 71, "sedamdeset dva" = 72, "sedamdeset i dva" = 72, "sedamdeset tri" = 73, "sedamdeset i tri" = 73, "sedamdeset četiri" = 74, "sedamdeset i četiri" = 74, "sedamdeset pet" = 75, "sedamdeset i pet" = 75, "sedamdeset šest" = 76, "sedamdeset i šest" = 76, "sedamdeset sedam" = 77, "sedamdeset i sedam" = 77, "sedamdeset osam" = 78, "sedamdeset i osam" = 78, "sedamdeset devet" = 79, "sedamdeset i devet" = 79, "sedamdeset jednu" = 71, "sedamdeset dvije" = 72, "sedamdeset i jednu" = 71, "sedamdeset i dvije" = 72, "osamdeset" = 80, "osamdeset jedan" = 81, "osamdeset i jedan" = 81, "osamdeset dva" = 82, "osamdeset i dva" = 82, "osamdeset tri" = 83, "osamdeset i tri" = 83, "osamdeset četiri" = 84, "osamdeset i četiri" = 84, "osamdeset pet" = 85, "osamdeset i pet" = 85, "osamdeset šest" = 86, "osamdeset i šest" = 86, "osamdeset sedam" = 87, "osamdeset i sedam" = 87, "osamdeset osam" = 88, "osamdeset i osam" = 88, "osamdeset devet" = 89, "osamdeset i devet" = 89, "osamdeset jednu" = 81, "osamdeset dvije" = 82, "osamdeset i jednu" = 81, "osamdeset i dvije" = 82, "devedeset" = 90, "devedeset jedan" = 91, "devedeset i jedan" = 91, "devedeset dva" = 92, "devedeset i dva" = 92, "devedeset tri" = 93, "devedeset i tri" = 93, "devedeset četiri" = 94, "devedeset i četiri" = 94, "devedeset pet" = 95, "devedeset i pet" = 95, "devedeset šest" = 96, "devedeset i šest" = 96, "devedeset sedam" = 97, "devedeset i sedam" = 97, "devedeset osam" = 98, "devedeset i osam" = 98, "devedeset devet" = 99, "devedeset i devet" = 99, "devedeset jednu" = 91, "devedeset dvije" = 92, "devedeset i jednu" = 91, "devedeset i dvije" = 92 }
+
+[hr.do]
+"this is a game" = ["(ovo|to) je igra"]
+"this is not a game" = ["(ovo|to) nije igra"]
+"how much health do i have" = ["koliko [još ](zdravlja|života|healtha) imam", "koliko mi je [još ](zdravlja|života) ostalo"]
+"how much money do i have" = ["koliko [još ](novca|zlata|para) imam"]
+"what's the score" = ["koji je rezultat", "kakav je rezultat", "koliko je rezultat"]
+"when do i respawn" = ["(kad|kada) (oživljavam|ću oživjeti|se vraćam u igru|se respawnam)", "za koliko (oživljavam|se vraćam u igru)"]
+"tell me when i respawn" = ["(reci|javi) mi kad (oživim|se vratim u igru)", "javi kad oživim"]
+"go back" = ["natrag", "nazad", "(idi|vrati se|vrati me) (natrag|nazad)", "vrati se", "[idi |vrati se ]jednu stranicu natrag", "(vrati se|idi) na prethodnu stranicu"]
+"go forward" = ["(idi|kreni) naprijed", "naprijed", "[idi ]jednu stranicu naprijed"]
+"refresh" = ["(osvježi|osvježite|osvježiti) [stranicu|ovu stranicu|karticu|ovo]", "ponovno učitaj [stranicu|karticu]", "(učitaj|učitajte) [stranicu |ovo ](ponovno|ponovo)"]
+"show numbers" = ["(pokaži|prikaži|pokaži mi) brojeve"]
+"hide numbers" = ["(sakrij|makni|ukloni) brojeve"]
+"grid" = ["[pokaži |prikaži ](rešetku|raster)"]
+"scroll down" = ["[malo |još ]dolje", "(idi|skrolaj|skrolajte|skrolati|pomakni|pomakni se) [malo |još |još malo ](dolje|prema dolje|niže)", "dolje malo", "spusti se [malo|još|još malo|dolje|niže]", "[malo |još ]niže", "prema dolje"]
+"scroll up" = ["[malo |još ]gore", "(idi|skrolaj|skrolajte|skrolati|pomakni|pomakni se) [malo |još |još malo ](gore|prema gore)", "gore malo", "popni se [malo|još|još malo|gore]", "prema gore"]
+"scroll to the top" = ["[(idi|vrati se|skrolaj|popni se) ](na vrh|na početak|skroz gore|do vrha)", "[idi |vrati se |skrolaj ]na (vrh|početak) stranice"]
+"scroll to the bottom" = ["[(idi|skrolaj|spusti se) ](na dno|na kraj|skroz dolje|do dna|do kraja)", "[idi |skrolaj ]na (dno|kraj) stranice"]
+"keep scrolling" = ["nastavi (skrolati|skrolanje|se spuštati)", "skrolaj (dalje|sam|sama|polako|automatski)", "skrolaj dok [ti ]ne kažem (stop|stani|dosta)"]
+"faster" = ["[malo |još ]brže"]
+"slower" = ["[malo |još ](sporije|polakše)"]
+"that's enough" = ["dovoljno", "dovoljno je", "to je dovoljno", "tu je dobro", "tako je dobro", "dobro je tu"]
+"next song" = ["(pusti|stavi|preskoči na) (sljedeću|iduću)", "[(pusti|daj|stavi|prebaci na|preskoči na) ](sljedeću|iduću) (pjesmu|stvar)", "(sljedeća|iduća) (pjesma|stvar)", "(preskoči|preskočite) [ovu |tu ]pjesmu"]
+"previous song" = ["(pusti|stavi) prethodnu", "[(pusti|daj|stavi|vrati|vrati se na) ]prethodnu (pjesmu|stvar)", "(prethodna|prošla) (pjesma|stvar)"]
+"pause" = ["(pauza|pauziraj|pauzirajte|pauzirati) [glazbu|muziku|pjesmu|video|to|ovo]", "stavi [glazbu |muziku |video |to |ovo ]na pauzu", "zaustavi (glazbu|muziku|pjesmu|video)"]
+"resume" = ["nastavi (glazbu|muziku|pjesmu|video|reprodukciju|svirati)", "nastavi s (glazbom|muzikom|pjesmom|videom|reprodukcijom)", "pokreni (glazbu|muziku|video)"]
+"mute" = ["(isključi|ugasi|makni|isključite) (zvuk|ton)", "bez (zvuka|tona)", "mutaj"]
+"unmute" = ["(uključi|upali|vrati|uključite) (zvuk|ton)"]
+"volume up" = ["[malo |još |još malo ](glasnije|jače)", "[malo |još ](pojačaj|pojačajte|pojačati) [malo |još |još malo ][(glazbu|muziku|zvuk|ton|glasnoću|video|to|ovo)] [malo|još|još malo]"]
+"volume down" = ["[malo |još |još malo ]tiše", "[malo |još ](stišaj|stišajte|stišati|smanji|utišaj) [malo |još |još malo ](glazbu|muziku|zvuk|ton|glasnoću|video) [malo|još|još malo]", "(stišaj|stišajte|utišaj) [to|ovo|malo|još|još malo]"]
+"volume to {n}" = ["(postavi|postavite|stavi|stavite|namjesti|pojačaj|stišaj|smanji|podigni|spusti|postaviti) (zvuk|ton|glasnoću|glasnoću zvuka|glazbu) na {n} [posto|postotaka]", "(glasnoća|zvuk) [na ]{n} [posto]", "(pojačaj|stišaj|smanji) na {n} [posto]"]
+"minimize" = ["minimiziraj [prozor|ovaj prozor]", "smanji (prozor|ovaj prozor)", "minimiziraj ovo", "spusti (prozor|ovaj prozor)"]
+"maximize" = ["maksimiziraj [prozor|ovaj prozor]", "povećaj (prozor|ovaj prozor)", "maksimiziraj ovo"]
+"full screen" = ["(cijeli|puni) (zaslon|ekran)", "preko cijelog (zaslona|ekrana)", "(stavi|prebaci|otvori|prikaži) [ovo |to |video ](preko cijelog (zaslona|ekrana)|na cijeli (zaslon|ekran)|na puni (zaslon|ekran))"]
+"exit full screen" = ["(izađi|izađite|izaći) iz [prikaza preko ](cijelog|punog) (zaslona|ekrana)", "(isključi|zatvori|ugasi|makni) (cijeli|puni) (zaslon|ekran)"]
+"undo" = ["poništi [to|ovo|zadnje]", "(poništite|poništiti) to", "vrati (kako je bilo|to kako je bilo|na staro|to na staro)"]
+"close this tab" = ["(zatvori|zatvorite|zatvoriti|ugasi) [(ovu|tu) ](karticu|tab)", "(zatvori|ugasi) (ovaj|taj) tab"]
+"next tab" = ["[(idi|prijeđi|prebaci se|prebaci|otiđi) na ](sljedeću|iduću) karticu", "(sljedeća|iduća) kartica", "[(idi|prijeđi|prebaci se|prebaci) na ](sljedeći|idući) tab"]
+"previous tab" = ["[(idi|prijeđi|prebaci se|prebaci|vrati se) na ]prethodnu karticu", "prethodna kartica", "[(idi|prijeđi|prebaci se|vrati se) na ]prethodni tab"]
+"play the first one" = ["(pusti|otvori|pokreni|klikni) (prvi|prvu|prvo|prvi video|prvu pjesmu)"]
+"play the second one" = ["(pusti|otvori|pokreni|klikni) (drugi|drugu|drugi video|drugu pjesmu)"]
+"move it to the other screen" = ["(prebaci|premjesti|pomakni|stavi) (ovo|to|prozor|ovaj prozor|ga) na drugi (ekran|zaslon|monitor)"]
+"take a screenshot" = ["(napravi|uslikaj|snimi|napraviti|uzmi) (snimku (zaslona|ekrana)|screenshot)", "(slikaj|uslikaj) (ekran|zaslon)", "snimka zaslona", "screenshot"]
+"show the desktop" = ["(pokaži|prikaži|pokaži mi) radnu površinu", "minimiziraj sve", "smanji sve [prozore]"]
+"search {site} for {words}" = ["(traži|tražite|potraži|potražite|pretraži|tražiti|potražiti|nađi|pronađi) (na|po) {site} {words}", "(traži|tražite|potraži|potražite|tražiti|potražiti|nađi|pronađi) {words} na {site}", "pretraži {site} za {words}"]
+"search for {words}" = ["(traži|tražite|potraži|potražite|tražiti|potražiti|guglaj|proguglaj|izguglaj) {words}"]
+"set a timer for {n} seconds" = ["(postavi|postavite|stavi|namjesti|pokreni|navij|postaviti) [mi ](timer|tajmer|mjerač vremena|odbrojavanje) (na|od|za) {n} (sekundu|sekunde|sekundi)", "(timer|tajmer) [na |od |za ]{n} (sekundu|sekunde|sekundi)"]
+"set a timer for {n} minutes" = ["(postavi|postavite|stavi|namjesti|pokreni|navij|postaviti) [mi ](timer|tajmer|mjerač vremena|odbrojavanje) (na|od|za) {n} (minutu|minute|minuta)", "(timer|tajmer) [na |od |za ]{n} (minutu|minute|minuta)"]
+"set a timer for {n} hours" = ["(postavi|postavite|stavi|namjesti|pokreni|navij|postaviti) [mi ](timer|tajmer|mjerač vremena|odbrojavanje) (na|od|za) {n} (sat|sata|sati)", "(timer|tajmer) [na |od |za ]{n} (sat|sata|sati)"]
+"set a timer for {n} minutes for {words}" = ["(postavi|postavite|stavi|namjesti|pokreni|navij) [mi ](timer|tajmer|mjerač vremena|odbrojavanje) (na|od) {n} (minutu|minute|minuta) za {words}", "(timer|tajmer) [na |od ]{n} (minutu|minute|minuta) za {words}"]
+"wake me at {n}" = ["(probudi|probudite) me u {n} [sat|sata|sati]"]
+"set an alarm for {n}" = ["(postavi|postavite|stavi|namjesti|navij|navijte) [mi ](alarm|budilicu) (u|za) {n}", "(postavi|postavite|stavi|namjesti|navij|navijte) [mi ](alarm|budilicu) u {n} (sat|sata|sati)", "(alarm|budilica) u {n} [sat|sata|sati]"]
+"remind me in {n} minutes to {words}" = ["(podsjeti|podsjetite) me za {n} (minutu|minute|minuta) (da|na|za) {words}", "za {n} (minutu|minute|minuta) me (podsjeti|podsjetite) (da|na) {words}"]
+"close {x}" = ["(zatvori|zatvorite|zatvoriti|zatvori mi|zatvoriš) {x}"]
+"click {x}" = ["(klikni|kliknite|kliknuti|pritisni|pritisnite|stisni) [na ][(gumb|tipku|botun|dugme|karticu|poveznicu|link) ]{x}"]
+"go to {x}" = ["(idi|idite|prijeđi|prijeđite|prebaci se|vrati se|vrati me|odi|otiđi) (na|u) [karticu |tab ]{x}", "(prebaci|odvedi) me na {x}"]
+"open {x}" = ["(otvori|otvorite|otvoriti|otvori mi|otvoriš|pokreni|pokrenite) [(program|aplikaciju|stranicu) ]{x}", "upali (program|aplikaciju|igru) {x}"]
+"be quiet" = ["tišina", "tiho", "šuti", "šuti malo", "ušuti", "umukni", "(budi|budite) (tiho|tih|tiha)", "(nemoj|prestani) (pričati|govoriti)", "ne pričaj", "ne govori"]
+"you can talk again" = ["(možeš|smiješ) (opet|ponovno|ponovo) (pričati|govoriti)", "(pričaj|govori) (opet|ponovno|ponovo)", "možeš pričati"]
+"hold on a second" = ["[samo ](trenutak|sekundu|minutu|sekundicu)", "samo malo", "(čekaj|pričekaj|pričekajte) (malo|trenutak|sekundu|minutu)"]
+"say that again" = ["(ponovi|ponovite) [to|zadnje]", "(reci|kaži) (to |)(ponovno|ponovo|opet|još jednom)", "što si (rekao|rekla)", "kako molim"]
+"go on" = ["nastavi (pričati|govoriti|gdje si stao|gdje si stala)", "pričaj dalje", "reci dalje", "reci ostatak"]
+"i'm back" = ["(evo|eto) me", "evo me (opet|natrag|nazad)", "vratio sam se", "vratila sam se", "opet sam tu", "tu sam [opet]"]
+"type everything i say" = ["(piši|zapisuj|upisuj|tipkaj) (sve |)što (kažem|govorim|pričam)", "[počni ]diktirati", "diktat", "(počni|pokreni|započni) diktat", "(način|mod) diktiranja"]
+"done" = ["gotovo", "gotov sam", "gotova sam", "završio sam", "završila sam", "to je to", "to je sve", "kraj", "kraj diktata", "(završi|zaustavi) diktat"]
+"scratch that" = ["(izbriši|obriši|briši|makni) (to|zadnje|zadnju rečenicu)"]
+"you do the rest" = ["[sad |sada ](napravi|dovrši|riješi) [ti ](ostatak|ostalo)", "[sad |sada ]ti (napravi|dovrši|riješi) (ostatak|ostalo)", "(napravi|riješi) (ostale|preostale)"]
+"watch me do the first one" = ["ja ću (prvi|prvu|prvo) a ti (ostalo|ostatak|ostale)", "gledaj kako [ja ](radim|napravim) (prvi|prvu|prvo)"]
+"hang up" = ["doviđenja", "do viđenja", "vidimo se", "vidimo se (sutra|kasnije)", "čujemo se", "laku noć", "prekini (poziv|vezu)", "završi (poziv|razgovor)", "poklopi", "prestani slušati", "(ugasi|isključi) se", "spusti slušalicu"]
+"check this before i send it" = ["(provjeri|pregledaj|pogledaj) (ovo|to|mail|ovaj mail|poruku|ovu poruku|moj mail) prije nego [što ](pošaljem|ga pošaljem|je pošaljem|to pošaljem)", "ima li [ovdje ](grešaka|pogrešaka) u (mailu|poruci|ovom mailu|ovoj poruci|mom mailu)", "(je li|jel) (ovo|mail|poruka) (spremno|spreman|spremna) za slanje"]
+
+[hr.says]
+"That's a game, and I never press or type in one. If it isn't, say: this is not a game." = "To je igra, a u igrama nikad ništa ne pritišćem i ne upisujem. Ako nije igra, reci: ovo nije igra."
+"{} is a game now. I leave it alone." = "{} je sada igra. Ne diram ništa u njoj."
+"{} is not a game. I work in it as usual." = "{} nije igra. Ondje radim kao i inače."
+"You have {} health." = "Zdravlje: {}."
+"You are back." = "Opet si u igri."
+"You are alive." = "U igri si, na životu."
+"You are dead until the next round." = "Do sljedeće runde nisi u igri."
+"You lead {} to {}, in round {}." = "Vodite {} prema {}, runda {}."
+"You are behind, {} to {}, in round {}." = "Gubite {} prema {}, runda {}."
+"It is {} all, in round {}." = "Izjednačeno je, svatko ima {}, runda {}."
+"Okay, I go on leaving it alone." = "U redu, i dalje ništa ne diram."
+"That did not work: {}." = "To nije uspjelo: {}."
+"That did not work: it does not scroll any further that way." = "To nije uspjelo: u tom smjeru više nema dalje."
+"On it." = "Evo, odmah."
+"Working on it." = "Radim na tome."
+"Bear with me." = "Samo malo strpljenja."
+"Nearly there." = "Još malo pa gotovo."
+"Let me check." = "Idem provjeriti."
+"Looking it up." = "Tražim."
+"One sec, checking." = "Sekundu, provjeravam."
+"Hmm, let me think." = "Hmm, razmišljam."
+"Good question. Give me a second." = "Dobro pitanje. Samo sekundu."
+"Let me think about that." = "Moram malo razmisliti o tome."
+"It's all typed in and ready on {}. It says: \"{}\" Should I press {}?" = "Sve je upisano i spremno: {}. Piše: „{}“ Pritisnut ću {}. Smijem li?"
+"It's all typed in and ready. It says: \"{}\" Should I press {}?" = "Sve je upisano i spremno. Piše: „{}“ Pritisnut ću {}. Smijem li?"
+"Should I send \"{}\" in {}?" = "Poslat ću „{}“, i to ovdje: {}. Smijem li?"
+"Should I type \"{}\" in {}?" = "Upisat ću „{}“, i to ovdje: {}. Smijem li?"
+"It says: {} Should I press {}?" = "Piše: {} Pritisnut ću {}. Smijem li?"
+"Should I press {}?" = "Pritisnut ću {}. Smijem li?"
+"Should I open {}?" = "Otvorit ću {}. Smijem li?"
+"This is not in your request: {}." = "Ovoga nema u tvom zahtjevu: {}."
+"{}. Should I?" = "{}. Smijem li?"
+"{}. Should I let it do that?" = "{}. Smijem li to dopustiti?"
+"{} wants something." = "{} nešto traži."
+"Something changed there meanwhile." = "U međuvremenu se ondje nešto promijenilo."
+"That was quick. Read it first, and then yes once more." = "To je bilo brzo. Prvo pročitaj, a onda još jednom reci da."
+"Stopped. {} step had already run." = "Zaustavljeno. Već je napravljen {} korak."
+"Stopped. {} steps had already run." = "Zaustavljeno. Broj već napravljenih koraka: {}."
+"Stopped before I changed anything." = "Zaustavljeno prije ikakve promjene."
+"Stopped in the middle of a step, so part of it may be there." = "Zaustavljeno usred koraka, pa je dio možda ostao."
+"Stopped in the middle of a step, so part of it may be there. Say undo that and I take it back." = "Zaustavljeno usred koraka, pa je dio možda ostao. Reci poništi to i vratit ću kako je bilo."
+"I did not do it: {}. Nothing was sent or changed." = "Nije napravljeno: {}. Ništa nije poslano ni promijenjeno."
+"Okay, I left that page alone." = "U redu, ta stranica ostaje neotvorena."
+"I did not do it: {}. What I had done before that stays." = "Nije napravljeno: {}. Ono što je napravljeno prije toga ostaje."
+"Something broke on my side, so I stopped. If you do not see it done, ask me once more." = "Nešto je zapelo kod mene, pa je sve zaustavljeno. Ako ne vidiš da je napravljeno, zatraži još jednom."
+"Something broke on my side after {} step, so I stopped. Tell me what is still missing." = "Nešto je zapelo kod mene nakon što je napravljen {} korak, pa je sve zaustavljeno. Reci mi što još nedostaje."
+"Something broke on my side after {} steps, so I stopped. Tell me what is still missing." = "Nešto je zapelo kod mene, pa je sve zaustavljeno. Broj napravljenih koraka: {}. Reci mi što još nedostaje."
+"Okay, I left it as it was." = "U redu, sve ostaje kako je bilo."
+"I could not press {}: {}." = "Ne mogu pritisnuti {}: {}."
+"I could not fill in {}: {}." = "Ne mogu ispuniti {}: {}."
+"I could not choose {}: {}." = "Ne mogu odabrati {}: {}."
+"I could not do one of the steps: {}." = "Jedan od koraka nije uspio: {}."
+"The step before it went through." = "Prethodni korak je uspio."
+"The {} steps before it went through." = "Prethodni koraci su uspjeli, ukupno {}."
+"Do that one yourself, or tell me another way." = "Taj korak napravi ručno ili mi reci drugi način."
+"it is not there any more" = "toga više nema ondje"
+"the window changed while I was asking you" = "prozor se promijenio dok se čekao tvoj odgovor"
+"{} cannot be pressed right now" = "{} se trenutačno ne može pritisnuti"
+"the program did not take it" = "program to nije prihvatio"
+"the program did not answer in time" = "program nije odgovorio na vrijeme"
+"I did not get that step right" = "taj korak nije ispravno sastavljen"
+"The program did not answer in time, so I cannot tell whether that went through. If you do not see it done, ask me once more." = "Program nije odgovorio na vrijeme, pa ne znam je li to prošlo. Ako ne vidiš da je napravljeno, zatraži još jednom."
+"I found no way to do the rest. Say it in other words, or tell me what to press." = "Ne nalazim način da napravim ostatak. Reci to drugim riječima ili mi reci što da pritisnem."
+"nothing changed there" = "ondje se ništa nije promijenilo"
+"no window is open in front" = "nijedan prozor nije otvoren u prvom planu"
+"the cursor is in no box" = "pokazivač nije ni u jednom polju"
+"that is a game, and I never press or type in one" = "to je igra, a u igrama nikad ništa ne pritišćem i ne upisujem"
+"Windows did not let me" = "Windows to nije dopustio"
+"I pressed {}, but the window says: {}" = "Pritisnuto je {}, ali u prozoru piše: {}"
+"I pressed {}, and the window says: {}" = "Pritisnuto je {}, a u prozoru piše: {}"
+"I pressed {}, but nothing in the window changed, so I cannot tell whether it worked." = "Pritisnuto je {}, ali se u prozoru ništa nije promijenilo, pa ne znam je li uspjelo."
+"I chose {}, and in the menu it has a tick now." = "Odabrano je {} i u izborniku sada ima kvačicu."
+"I chose {}, and in the menu its tick is gone now." = "Odabrano je {} i u izborniku više nema kvačicu."
+"I pressed {}, and the window closed after that, so I cannot look there any more." = "Pritisnuto je {}, a prozor se nakon toga zatvorio, pa ondje više ne mogu ništa provjeriti."
+"I found no way to do that, so I changed nothing. Say it in other words, or tell me what to press." = "Ne nalazim način da to napravim, pa ništa nije promijenjeno. Reci to drugim riječima ili mi reci što da pritisnem."
+"I pressed {}, but {}." = "Pritisnuto je {}, ali {}."
+"I chose {}, but {}." = "Odabrano je {}, ali {}."
+"I did it, but {}." = "Napravljeno je, ali {}."
+"I do not see {} anywhere" = "nigdje ne vidim {}"
+"{} is still there" = "{} je još uvijek ondje"
+"it is not the page I expected" = "to nije očekivana stranica"
+"{} is still off" = "opcija {} i dalje je isključena"
+"{} is still on" = "opcija {} i dalje je uključena"
+"{} says {} and not {}" = "za {} piše {}, a ne {}"
+"I cannot see that it changed anything" = "ne vidim da se išta promijenilo"
+"It says {} now." = "Sada piše {}."
+"Tell me if that is not what you wanted." = "Reci mi ako to nije ono što želiš."
+"I did it." = "Napravljeno."
+"The window does not show it, though." = "Ali u prozoru se to ne vidi."
+"Click into the box first" = "Prvo klikni u polje"
+"Dictating" = "Diktiranje"
+"Say \"done\" to end" = "Reci „gotovo“ za kraj"
+"Let go to type it" = "Pusti tipku za upis"
+"Press the key again to end" = "Ponovno pritisni tipku za kraj"
+"Done. {} word typed" = "Gotovo. Upisana je {} riječ"
+"Done. {} words typed" = "Gotovo. Broj upisanih riječi: {}"
+"Was that you? Say it again, a little louder." = "Jesi li to ti? Ponovi, malo glasnije."
+"Only the key counts for a yes. Press {} when Yes is marked." = "Kao potvrda vrijedi samo tipka. Pritisni {} kad je označeno Yes."
+"A spoken yes does not count here. Rest the mouse on Yes." = "Izgovoreno „da“ ovdje ne vrijedi. Zadrži miš na Yes."
+"I heard the screen reader there. Say it again when it is quiet." = "Čuo se čitač zaslona. Ponovi kad utihne."
+"I cannot tell you from the screen reader. Press {}, then Alt + Y for yes." = "Ne razlikujem te od čitača zaslona. Pritisni {}, a zatim Alt + Y za potvrdu."
+"{} is running, so it reads and I stay quiet" = "Radi {}, pa čitanje prepuštam tom programu i šutim"
+"{} belongs to another program, so the key stays {}" = "{} pripada drugom programu, pa tipka ostaje {}"
+"Somebody else can be heard on this PC, so this one needs a click." = "Na ovom se računalu čuje još netko, pa je za ovo potreban klik."
+"The window this was for is gone, so I did nothing." = "Prozora za koji je to bilo više nema, pa ništa nije napravljeno."
+"You wanted {} at {}. I was closed then, or the PC was asleep." = "Planirano je bilo: {}, u {}. Aplikacija je tada bila zatvorena ili je računalo spavalo."
+"{} was due at {}. I was closed then, or the PC was asleep." = "{}: termin je bio u {}. Aplikacija je tada bila zatvorena ili je računalo spavalo."
+"Okay, {}." = "U redu, {}."
+"Done: {}." = "Gotovo: {}."
+"{} is open already." = "Već je otvoreno: {}."
+"{}: time's up." = "{}: vrijeme je isteklo."
+"Quiet. Still working" = "Tišina. I dalje radim"
+"Talking again" = "Opet govorim"
+"Listening" = "Slušam"
+"On hold. Say \"I'm back\"" = "Na čekanju. Reci „evo me“"
+"Dictating. Say \"done\" to end" = "Diktiranje. Reci „gotovo“ za kraj"
+"Took that back" = "Izbrisano"
+"Stopped scrolling" = "Pomicanje zaustavljeno"
+"Your turn" = "Ti si na redu"
+"Your turn: type your password." = "Ti si na redu: upiši svoju lozinku."
+"Your turn: type in the code." = "Ti si na redu: upiši kod."
+"Your turn: show that you are human." = "Ti si na redu: pokaži da nisi robot."
+"Your turn: confirm it on your phone." = "Ti si na redu: potvrdi na telefonu."
+"Your turn: sign in." = "Ti si na redu: prijavi se."
+"Your turn: do your part here, then say done." = "Ti si na redu: napravi svoj dio ovdje, a zatim reci gotovo."
+"Your turn: Windows asks whether to allow this, and only you can say yes or no." = "Ti si na redu: Windows pita treba li ovo dopustiti, a samo ti možeš odgovoriti."
+"Your turn: this window runs as administrator, so only you can press anything in it. Say done when I should go on." = "Ti si na redu: ovaj prozor radi s administratorskim ovlastima, pa samo ti možeš nešto pritisnuti u njemu. Reci gotovo kad mogu nastaviti."
+"Your turn: this program asks something, and only you can answer it there." = "Ti si na redu: ovaj program nešto pita, a samo ti možeš ondje odgovoriti."
+"Something else needs you now, so I let that one go." = "Sada te treba nešto drugo, pa ono prethodno puštam."
+"I waited ten minutes and let it go. Ask me again if you still want it." = "Deset minuta čekanja je prošlo, pa odustajem. Zatraži ponovno ako to još želiš."
+"The page I waited for is closed, so I let it go." = "Stranica na koju čekam je zatvorena, pa odustajem."
+"Stopped. I do not wait for it any more." = "Zaustavljeno. Više ne čekam na to."
+"You wrote {}, but that day is a {}." = "Piše {}, ali taj dan je {}."
+"The day {} does not exist." = "Datum {} ne postoji."
+"The total {} does not fit the numbers above it." = "Ukupni iznos {} ne odgovara brojevima iznad njega."
+"The total says {}, but it adds up to {}." = "Kao ukupni iznos piše {}, a zbroj je {}."
+"The sum {} makes {}, not {}." = "Račun {} daje {}, a ne {}."
+"You wrote {}, but the number says {}." = "Piše {}, a broj kaže {}."
+"It starts with {}, but it goes to {}." = "Počinje s {}, a šalje se na {}."
+"You mention an attachment, but nothing is attached." = "Spominješ privitak, ali ništa nije priloženo."
+"{} still has to be filled in." = "Još treba ispuniti: {}."
+"The word {} stands there twice." = "Riječ {} ondje stoji dvaput."
+"The address {} looks mistyped." = "Čini se da je adresa {} pogrešno upisana."
+"The subject is empty." = "Predmet poruke je prazan."
+"It says {} in one place and {} in another." = "Na jednom mjestu piše {}, a na drugom {}."
+"You wrote {}, that should be {}." = "Piše {}, a trebalo bi biti {}."
+"And one more." = "I još jedno."
+"And {} more." = "I još {}."
+"Click into the text you are writing first, then ask me again." = "Prvo klikni u tekst koji pišeš, a onda me pitaj ponovno."
+"Dates, sums and names look right, but I could not check the spelling." = "Datumi, iznosi i imena izgledaju ispravno, ali pravopis nije bilo moguće provjeriti."
+"I found no mistakes." = "Ne nalazim pogreške."
+"I found no mistakes, but I only checked the spelling of the first part. The rest was too long." = "Ne nalazim pogreške, ali pravopis je provjeren samo u prvom dijelu. Ostatak je bio predug."

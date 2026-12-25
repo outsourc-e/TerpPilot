@@ -271,7 +271,7 @@ class Memory:
             end = next((i for i, x in enumerate(parts) if i and (ASKED.search(x) or words.has_order(x) and i > 1)), len(parts))
             return " ".join(parts[:end]).rstrip(" .!")
         if tongue.code != "en":                 # there the planner's words are never quite his, "er ist" for "ich bin", so it is his own sentence that is kept
-            facts = {x: (len(words.about(x) & words.about(note)), bool(tongue.THAT.search(y))) for y in own if (x := tongue.told(y)) and not ASKING.match(x)}
+            facts = {x: (len(words.about(x) & words.about(note)), tongue.that(y)) for y in own if (x := tongue.told(y)) and not ASKING.match(x)}
             first, *rest = sorted(facts, key=facts.get, reverse=True) or [""]
             if first and (facts[first][0] > max((facts[x][0] for x in rest), default=0) or not rest and facts[first][1]):         # of two things he wants kept, the one this note is about. Else he sees it first
                 return first[:1].upper() + first[1:]
