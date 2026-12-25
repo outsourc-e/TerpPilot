@@ -4,7 +4,7 @@ A second player in Minecraft that you talk to is something else: see [MINECRAFT.
 
 ## In a game
 
-TerpPilot leaves a game alone. What it never does there:
+TerpPilot leaves a game alone, unless you switch that off in the settings. What it never does there:
 
 - It never presses, clicks, scrolls or types in the window of a game, whoever asks: you, a model, a routine or another program.
 - It never reads or changes the memory of a game, and it never loads anything into it.
@@ -28,9 +28,9 @@ In Counter-Strike 2 and Dota 2 it can answer at once, without a picture and with
 - "When do I respawn?" "Is the bomb planted?" "When is my ult ready?" "Can I buy back?" (the last two in Dota)
 - "Tell me when I respawn." "Tell me when the next round starts." "Tell me when I have 4,000 gold." "Tell me when the match starts." This works from another window too, so you can read something while you are dead or waiting. "Stop waiting" ends it.
 
-**Counter-Strike 2 and Dota 2** need to be connected once. Say **"Connect Counter-Strike"** or **"Connect Dota"**. After your yes it puts one small text file, `gamestate_integration_terppilot.cfg`, into the game's `cfg` folder, which is the way Valve made for this, and the game sends your numbers to TerpPilot on this PC. Start the game again afterwards. Dota also wants `-gamestateintegration` in its launch options in Steam; you put that there yourself. "Disconnect Counter-Strike" takes the file out again. Do that before you remove TerpPilot, or delete the file yourself; without TerpPilot it does nothing.
+**Counter-Strike 2 and Dota 2** need to be connected once. Say **"Connect Counter-Strike"** or **"Connect Dota"**. After your yes it puts one small text file, `gamestate_integration_terppilot.cfg`, into the game's `cfg` folder (for Dota into `gamestate_integration` inside it), which is the way Valve made for this, and the game sends your numbers to TerpPilot on this PC. Start the game again afterwards. Dota also wants `-gamestateintegration` in its launch options in Steam; you put that there yourself. "Disconnect Counter-Strike" takes the file out again. Do that before you remove TerpPilot, or delete the file yourself; without TerpPilot it does nothing.
 
-It tells only what your own screen shows you as well: your numbers and the score. Never where somebody is, and nothing about what the others have. While you are dead, Counter-Strike sends the numbers of whoever you watch; TerpPilot knows the difference and says what you had. The numbers stay in memory, and only the last ones. Ask something else in such a game, and they go along with your question to the model that answers it. VALORANT and other games have no such door, so there the picture has to do.
+It tells only what your own screen shows you as well: your numbers and the score. Never where somebody is, and nothing about what the others have. While you are dead, Counter-Strike sends the numbers of whoever you watch; TerpPilot knows the difference and says what you had. The numbers stay in memory, and only the last ones. Ask something else in such a game, and they go along with your question to the model that answers it. It has no such connection to League of Legends, VALORANT or any other game, so there the picture has to do.
 
 ## On a stream
 
@@ -39,9 +39,14 @@ When OBS goes live, Windows' pop-ups go off, and when the stream ends they come 
 It knows from the log OBS writes for itself (`%APPDATA%\obs-studio\logs`). It looks there for two lines, "Streaming Start" and "Streaming Stop", and keeps nothing of it. Other streaming programs are not known to it.
 
 **Title and category.** "Set my Twitch title to Ranked grind, category Valorant." It opens your own stream form in a new tab of your browser, fills it in, and asks you with exactly what viewers will see. Only your yes saves it. Then it loads the form again to see whether the site kept it, and closes the tab. YouTube (title only) and Kick work the same way. You have to be signed in there yourself; it needs no key and never signs in for you. While you are in another window of the same Firefox, the one it needs comes to the front for a moment, but not while others see your screen. It leaves the notification to your followers and the tags alone.
+A few seconds after you go live your sticky notes go too, and TerpPilot's window covers your lists, memory and history. The bar stays visible: [what is hidden and what is not](SAFETY.md#when-others-see-your-screen-or-hear-you).
 
-**The chat.** Keep it open in a browser window of its own, it may lie behind the game. "Read me chat", "what's chat saying", "tell me when chat asks a question", "stop reading chat". "Tell chat I'll be right back" asks with the exact words before anything is sent, every time.
+**Title and category.** "Set my Twitch title to Ranked grind, category Valorant." It opens your own stream form in a new tab of your browser, fills it in, and asks you with exactly what viewers will see. Only your yes saves it. Then it loads the form again to see whether the site kept it, and closes the tab. YouTube (title only) and Kick work the same way. You have to be signed in there yourself; it needs no key and never signs in for you. In Firefox this works only while Firefox is in front: over a game or while you are live it does not come up by itself, so go to it first. It leaves the notification to your followers and the tags alone.
+
+**The chat.** Keep it open in a browser window of its own, it may lie behind the game but not be minimised. "Read me chat", "what's chat saying", "tell me when chat asks a question", "stop reading chat". "Tell chat I'll be right back" asks with the exact words before anything is sent, every time. Until it has once opened your stream form, for the title or the category, say which chat you mean: "Read me my Twitch chat".
 
 **When you go live** in OBS, the bar shows the title and category viewers see, once it knows where you stream, and says if another game is running. For that it opens your stream form in a tab behind the game for a few seconds, but not while you are in another window of the same Firefox. "Don't check my title when I go live" ends that.
 
-Each of these four has a switch in the settings.
+**OBS itself.** "Switch to the gaming scene." "Hide the webcam in OBS." "Mute my mic in OBS." "Start the replay buffer", and from then on "Clip that", or "Clip that and make it vertical with subtitles", which needs [ffmpeg](https://ffmpeg.org). "Am I live?" "Any dropped frames?" It works while OBS is minimised too. "Go live" and "End the stream" always ask you first. It needs OBS 28 or newer, and to be let in once: in OBS open Tools, WebSocket Server Settings, tick Enable WebSocket server, and choose Show Connect Info. Paste the password from there into TerpPilot's settings, under OBS. The port there is 4455, unless you changed it in OBS.
+
+**In the settings**, under Games and streams, are five switches, all on at first: leave games alone, short answers in a game, turn the game down while it talks, no pop-ups while you stream, and a click for yes while you stream. That last one is for what cannot be taken back: while OBS is live, your yes to it takes the mouse or a key, because a paid message that is read out can say yes as well. With the first one off, a game is a window like any other, and TerpPilot can press and type in it.

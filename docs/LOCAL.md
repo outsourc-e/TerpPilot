@@ -12,15 +12,17 @@ With a local brain and the local voice, what you say and what is on your screen 
 
 TerpPilot reads the names of the buttons and fields in a window and writes short JSON steps. So it needs a model that follows rules well. It does not need to see pictures.
 
-**The best one measured so far is Qwen 3.8 27B at Q4, with thinking off.** It fills a 24 GB card and is as quick as the cloud. It made no wrong change in the small order program. In 48 harder jobs it got 46 right and changed something wrong in 1, where Claude Sonnet got 47 and 0. [Every score is in MODELS.md](MODELS.md), and you can [add yours](#add-your-model-to-the-table).
+**Four models of 26B to 35B have done well so far:** Qwen 3.8 27B, Muse-Glimmer 1.5 30B, Qwen4 35B A3B and Inkling 2 Mini 26B. In [the 48 harder jobs](BENCHMARK.md), the gaps between them can be luck. Each of them changed something wrong at times, and mostly said "done" all the same: Qwen4, the quickest, most often, and Inkling least often. Glimmer was the steadiest: it only ever missed the same two jobs. All four were community "uncensored" builds, so the originals may differ a little. [Every score is in MODELS.md](MODELS.md), and you can [add yours](#add-your-model-to-the-table).
 
-- **24 GB or more:** a 27B to 32B model at Q4. This is where it gets good.
-- **12 to 16 GB:** a 12B to 14B model with thinking **on**. Gemma 4 12B needs about 10 GB with a 32k context. It gets most things right, and you wait for it.
-- **Less than that:** models under 7B fit on an 8 to 12 GB card, but none of the ones measured is reliable enough to be trusted alone yet because they too often change things you did not ask for ([small-model results in MODELS.md](MODELS.md#small-models-under-7b-25-december-2026)). Short commands such as "scroll down" or "open Discord" need no model and are quick on any PC.
+- **24 GB or more:** a 27B to 32B model at Q4. This is where it gets good. Start with Qwen 3.8 27B: it is the one that was measured on a 24 GB card. The other three ran on 32 GB: Glimmer and Inkling are files of 19 to 20 GB and need more than that to run, and Qwen4 took about 24 GB with a context of 131k.
+- **12 to 16 GB:** a 12B to 14B model with thinking **on**. Gemma 4 12B needs about 10 GB with a 32k context. It got most of the small order program right, and you wait for it. It has not been run on the harder jobs.
+- **Less than that:** no model to recommend yet. Models under 7B fit, most of them in about 7 GB, but none of those measured can be trusted alone: they change things you did not ask for, or get stuck ([small-model results in MODELS.md](MODELS.md#small-models-under-7b-25-december-2026)). Short commands such as "scroll down" or "open Discord" need no model and are quick on any PC.
 
-Leave room for speech recognition: about 2.5 GB on the card, or use `-Gpu off` to hear on the processor. A [better voice](#4-give-it-a-better-voice-or-other-ears) wants 1 to 3 GB more. The settings page says what is free.
+**No such card, but a lot of shared memory:** Mistral 5 Nano 95B A7B (59 GB) ran on a mini PC with 128 GB. It did well in its one run of the harder jobs, but it is slow: several seconds before the first action.
 
-**Thinking on or off?** It depends on the model, so measure it. With Qwen 3.8 27B, off is quicker and was at least as accurate, so the installer turns it off for Qwen 3 models of 27B to 32B. With Gemma 12B, off made it change the wrong thing far too often. It is one line in `data/setup.toml`: `effort = "none"`. Hard questions still get thought about either way.
+Leave room for speech recognition: about 2.5 GB on the card, or use `-Gpu off` to hear on the processor. With a model on a card under 14 GB, a new setup does that by itself. A [better voice](#4-give-it-a-better-voice-or-other-ears) wants 1 to 3 GB more. The settings page says what is free.
+
+**Thinking on or off?** It depends on the model, so measure it. With Qwen 3.8 27B, off is quicker and was at least as accurate, so the installer turns it off for Qwen 3 models of 27B to 32B. With Gemma 12B, off made it change the wrong thing far too often. Glimmer, Qwen4 and Inkling were measured with a little thinking, `effort = "low"`, and with their usual amount: low was quicker, and what they got right hardly changed. You set that yourself. It is one line under `[brain]` in `data/setup.toml`: `effort = "none"` or `effort = "low"`. Hard questions still get thought about either way.
 
 **Help for smaller models.** TerpPilot looks at each step of a local model before it runs. It mends small slips, and asks which one you mean when two things fit. A model under 20 billion parameters also gets shorter rules. `rules = "full"` or `rules = "short"` under `[brain]` decides that yourself.
 
@@ -34,7 +36,7 @@ ollama pull MODEL
 .\install.cmd -Brain local -Voice local -Model MODEL
 ```
 
-Nothing else to set. Ollama gives a model only 4,000 tokens on cards under 24 GB and silently cuts off the rest, which here means the rules. So the installer makes a second name for your model, `terppilot-MODEL`, with room for 32,768. It uses the same files and takes no more disk space. Choosing the model on the settings page does the same. `ollama rm terppilot-MODEL` removes it.
+Nothing else to set. Ollama gives a model only 4,000 tokens on cards under 24 GB and silently cuts off the rest, which here means the rules. So the installer makes a second name for your model, with room for 32,768: `qwen3.8:27b` becomes `terppilot-qwen3.8-27b`. It uses the same files and takes no more disk space. Choosing the model on the settings page does the same. `ollama rm` with the second name removes it.
 
 `ollama ps` should say `100% GPU`. If it does not, the model is too big for your card and will be slow.
 
@@ -107,7 +109,15 @@ Without `--quiet` it writes all it is given into its window. The first sentence 
 
 **On another PC:** start it there so that your network can reach it, type its address on the settings page and press **Find**. What you say or hear then travels over your network without encryption, unless the address begins with https. A server that wants a password does not work yet. What it writes down counts as your words, also as your yes: [who can say yes](SAFETY.md#what-needs-your-yes).
 
-**When it is off,** this PC's own voice and ears take over with that very sentence, and TerpPilot tells you once. It looks every 20 seconds whether the server is back.
+**Without a server:** Kokoro and Piper are more natural English voices that run inside TerpPilot. This command says what it downloads and asks first. Then start TerpPilot again:
+
+```powershell
+.venv\Scripts\python src\configure.py --speaker kokoro
+```
+
+Or `--speaker piper`. With both on your PC, Kokoro talks, unless you write `engine = "piper"` under `[voice]`. `engine = "windows"` goes back to Windows' own voice.
+
+**When your speech server is off,** this PC's own voice and ears take over with that very sentence, and TerpPilot tells you once. It looks every 20 seconds whether the server is back.
 
 ## Fine-tuning the settings
 
@@ -140,7 +150,7 @@ use = "auto"                    # "large" is the most accurate, "small" and "tin
 device = "auto"                 # "gpu" or "cpu"
 ```
 
-You can mix. A local brain with ChatGPT's live voice sounds better and keeps your screen's text at home, except for what is said about it. A local brain with a Claude thinker is quick at home and strong on hard questions.
+You can mix. A local brain with ChatGPT's live voice sounds better and keeps your screen's text at home, except for what is said about it and the title of the window in front. OpenAI also gets what you told it to remember: [the whole table](PRIVACY.md#what-goes-where). A local brain with a Claude thinker is quick at home and strong on hard questions.
 
 ## When it does not work
 
@@ -150,7 +160,7 @@ You can mix. A local brain with ChatGPT's live voice sounds better and keeps you
 | "Waiting for Ollama" (or another name), "Nothing answers at ..." | The server is not running, or on another port. `.venv\Scripts\python src\configure.py --servers` shows what it finds |
 | Ten seconds before anything happens | The model thinks first, or part of it is on the processor. Check `ollama ps`, try `effort = "low"`, or use a smaller model |
 | It says done, but it is not | Too small a model, or thinking is off and yours needs it. Delete the `effort` line, or go one size up |
-| It mishears you | `install.cmd -Keep -Gpu on` with an NVIDIA card, or `use = "large"` under `[ears]` |
+| It mishears you | `install.cmd -Keep -Gpu on` with an NVIDIA card. Without one, write `use = "large"` under `[ears]` and run `install.cmd -Keep`, which downloads that model. It is more accurate, and slower |
 | "Your speech server ... does not work" | The rest of that sentence says why. This PC does it meanwhile, and nothing is lost. Start the server again, and it goes back by itself |
 | The graphics card holds this PC's speech model as well | The start phrase, and "tell me when they say my name", listen all the time. That is always done here and never sent to a server. Once loaded for that, it stays until TerpPilot is started again |
 | Your model server or speech server is not on the settings page | By itself it looks only at the usual ports. Press **Look again**: that finds one at any port of this PC, if it answers `/v1/models` without a password. If not, type its address there and press **Find** |
@@ -169,4 +179,4 @@ Compared with Claude and the live voice: Windows' own voice is plainer (you can 
 .venv\Scripts\python lab\aside.py lab\suite.py local MODEL 2 all http://127.0.0.1:11434/v1 effort=none
 ```
 
-The second one is the same without thinking. It works on an invisible desktop, so you can go on using your PC. Open a pull request with the file it names, put into `results/`, and say which card and server you used.
+The second one is the same without thinking. `effort=low` is a little of it. With Ollama, MODEL is the name that begins with `terppilot-`: the other one may have too little room. The test needs PowerShell 7 (`winget install Microsoft.PowerShell`). It works on an invisible desktop, so you can go on using your PC. Open a pull request with the file it names, put into `results/`, and say which card and server you used. [The 48 harder jobs](BENCHMARK.md#run-it-with-terppilot) tell good models apart better.

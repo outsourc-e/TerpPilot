@@ -50,7 +50,7 @@ python lab\bench.py check results\FILE.json
 
 This works the score out again, from the windows and not from what the record says about itself. It tells if a job is missing or out of order, and if anything was changed after the checksum at the end was written. Post that checksum when the run is over, before you show the numbers, and nobody can change the record quietly later.
 
-What it cannot do: somebody who makes up a whole record, windows and all, gets a good checksum too. Only running it yourself shows more. The commit in our own records is one of our workshop, so you will not find it here. The eight results of 23 December with the 48 jobs are from before this. They have no checksum, and only the jobs that went wrong still show their windows.
+What it cannot do: somebody who makes up a whole record, windows and all, gets a good checksum too. Only running it yourself shows more. The commit in our own records of 23 December is one of our workshop, so you will not find it here. Nine records of that day are from before this: the first four runs with each of the two models, and the one [said aloud](#said-aloud-instead-of-typed). They have no checksum, and only the jobs that went wrong still show their windows.
 
 ## Run it with TerpPilot
 
@@ -60,7 +60,7 @@ What it cannot do: somebody who makes up a whole record, windows and all, gets a
 .venv\Scripts\python lab\bench.py local MODEL http://127.0.0.1:11434/v1 effort=none
 ```
 
-It works on an invisible desktop, so you can go on using your PC. It needs PowerShell 7 (`winget install Microsoft.PowerShell`) and Chrome, which it starts with an empty profile of its own. It took nine to ten minutes with each of the two models so far. `only="form;menus"` runs some groups or tasks, for trying things out: a part is not a result, and the table says so.
+It works on an invisible desktop, so you can go on using your PC. It needs PowerShell 7 (`winget install Microsoft.PowerShell`) and Chrome, which it starts with an empty profile of its own. It took nine to ten minutes with each of the first two models. The small models of 25 December took [between 4 and 19 minutes](MODELS.md#small-models-under-7b-25-december-2026). `only="form;menus"` runs some groups or tasks, for trying things out: a part is not a result, and the table says so.
 
 At the end it names the file with [the whole record](#check-a-record). Make the tables again with `python lab\bench.py table FILE FILE`. They warn you when the files come from different versions of the test, because then the numbers cannot be compared.
 
@@ -98,7 +98,7 @@ It runs once for the whole test, and talks in lines of JSON over its standard in
 
 If it does not answer within `seconds`, or its program ends, the whole test stops there, and the tasks that are left count as not done.
 
-Give it `goal` word for word, and nothing else about the test: not the task's name, not what is checked. The windows are on the invisible desktop, and the program is started there too. If your assistant has to see the real screen, add `here`, and leave the PC alone meanwhile.
+Give it `goal` word for word, and nothing else about the test: not the task's name, not what is checked. The windows are on the invisible desktop, and the program is started there too. If your assistant has to see the real screen, add `here` before the `--`, and leave the PC alone meanwhile.
 
 **One that you talk to yourself.** This opens the windows on your own desktop, one task after the other:
 
@@ -151,7 +151,7 @@ There is no record of this test in `results/` yet.
 What to know about these numbers:
 
 - They depend on the PC and on what else it is doing. Compare two assistants only on one PC, one right after the other, and more than once. Nobody has done that with TerpPilot and another program yet.
-- `python lab\aim.py check FILE` works the sums out again from the thirty single targets in the record. The record also says how many presses a script inside the page made. A person's press or a program's real click is not one of those.
+- `python lab\aim.py check FILE` counts the hits, the misses, the wrong presses and the middle time again from the thirty single targets in the record. The web page's record also says how many presses a script inside the page made. A person's press or a program's real click is not one of those.
 - It is practice, not a game. TerpPilot does not play where other people play too, and does not touch programs that are games.
 
 ## A second set, kept out of tuning
@@ -176,5 +176,5 @@ What it does not do: the windows are the same as in the first set, and 12 jobs g
 - The windows are small and clean. Real programs are fuller, and real pages change. Expect lower numbers there.
 - Nothing here is painted, dragged, or drawn. Windows without readable controls, drag and drop, and long jobs over many programs are not tested.
 - The people who made TerpPilot made this test. The tasks were finished before any model was run on them, and everything it got wrong is in the results. But they know what it can do, and that shapes what they think of. Tasks from others are welcome: `lab/practice/tasks.py` is one list, and each entry says in plain words what has to be true at the end.
-- One screen, one Windows language, one time each. How it does on a small laptop or in another language is not tested.
-- No other assistant has taken it yet. The two ways to run one were only tried with small stand-ins.
+- The records that name a PC come from two, both with a large screen and Windows in English. How it does on a small laptop or in another language is not tested.
+- No other finished assistant has taken it yet. `command` has been used for [three small models](MODELS.md#small-models-under-7b-25-december-2026) that work from pictures. `hand` was only tried with a stand-in.

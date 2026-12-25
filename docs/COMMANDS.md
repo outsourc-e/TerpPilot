@@ -11,7 +11,7 @@ You don't have to learn these. Say it your way, and say more than one thing at o
 | Hold **Ctrl+Alt+D** | Speak, let go, and it is typed where your cursor is. No call needed. Tap it to keep going, tap again to end |
 | **Ctrl+Alt+K**, then **Alt+Y** or **Alt+N** | Goes to a question that is waiting, and answers yes or no |
 | Hold **Ctrl+Alt+L** | Off until you switch on "Hold to talk" in Settings: you are heard only while it is down |
-| **Escape twice** | Stops everything, anywhere |
+| **Escape twice** | Stops what it is doing for you, from any window. Agents in the background go on until you say "stop the agents" |
 
 If another program has one of these already, TerpPilot takes the next: Ctrl+Alt+J for a call, Ctrl+Alt+H to type, Ctrl+Alt+G to dictate. The dictation key can be changed in Settings.
 
@@ -37,13 +37,14 @@ These are matched against what is really on your screen, so they work the moment
 | Timers | "Set a timer for ten minutes for the pasta." "Remind me in half an hour to call Sam." |
 | Alarms | "Wake me at half past six." "Set an alarm for every weekday at 6:45." |
 
-A site that is already open is shown, not opened a second time. Two buttons with the same name? Then the brain decides, or asks. You can put its name in front of anything, and an uh in the middle does no harm: "Hey TerpPilot, uh, next song."
+A site that is already open is shown, not opened a second time. In Firefox it cannot keep a page scrolling by itself: say "scroll down" as often as you like. [What else is different there](APPS.md#which-browser-is-tried-how). Two buttons with the same name? Then the brain decides, or asks. You can put its name in front of anything, and an uh in the middle does no harm: "Hey TerpPilot, uh, next song."
 
 In Counter-Strike 2 and Dota 2 it knows your numbers the same way: "How much health do I have?" "What's the score?" "Tell me when I respawn." [How that works](GAMES.md#your-numbers-from-the-game-itself).
 
 ## Also without a model
 
-- "Show numbers." Everything that can be pressed gets a small number: "click 14", "type hello into 7". Where a window shows no buttons, say "grid".
+- "Show numbers." Everything that can be pressed gets a small number: "click 14", "type hello into 7". Where a window shows no buttons, say "grid". "Hide numbers" takes them away.
+- "Show the desktop." "Lock the PC." "Turn Spotify down." "What is using my memory?" "What's on my screen?"
 - "Mute me." "Camera off." "Leave the call." In Zoom, Teams, Meet, Discord or Slack, whatever window is in front.
 - "Say that again." "Go on." "What did you just do?" "What time is it?"
 
@@ -88,7 +89,7 @@ Sending, posting, buying and deleting wait for your yes. Say it, or click it. [W
 ## It gets around on the web
 
 - "No cookies." It declines the cookie notice.
-- "Find refund policy on this page." "Zoom in." "Go to the tab with the invoice."
+- "Find refund policy on this page." "Zoom in." "Close the popup." "Go to the tab with the invoice." "Which tab is making noise?"
 - "Sum this page up." "Explain the part I marked." "What changed since I last looked?"
 - "What is this error and how do I fix it?"
 - "Press Claim the moment it appears." "Play this 2048." It watches the page and presses by itself until you say stop, for ten minutes at most.
@@ -120,7 +121,7 @@ More: [Agents: yours, and its own](TEAM.md).
 
 More: [Routines and reminders](ROUTINES.md).
 
-- "How long is left on the timer?" "Remind me at six to take the pizza out."
+- "How long is left on the timer?" "Cancel the timer." "What alarms do I have?" "Remind me at six to take the pizza out."
 - "Tell me when the render is done." "Let me know when Bitcoin is above 150 thousand."
 - "As soon as it says Uploaded, open Twitch." It watches the window and acts within a second.
 - "When I say stream mode, open OBS, open Discord and turn the volume to 30."
@@ -135,7 +136,7 @@ More: [Routines and reminders](ROUTINES.md).
 
 - "What does my day look like?" "When is my next meeting?" Paste your calendar's private address in the panel first. It only reads.
 - "What does my lease say about pets?" It looks in the documents on your PC and names the file and the page.
-- "Fill in this form, my name is Ada Lovelace and I live in Oslo." It fills in a copy of the PDF, tells you what is still empty, and never signs for you.
+- "Fill in this form, my name is Ada Lovelace and I live in Oslo." It fills in a copy of the PDF, tells you what is still empty, and never signs by itself.
 - "Find the email from Katrin about the deposit." "Write her that Friday works." In Gmail or Outlook in your browser. The answer is written and not sent.
 - "What did I miss?" "Tell me when Sam writes." Switch on "Read my notifications" first.
 - "Check this before I send it." It underlines a wrong weekday, a total that does not add up, a missing attachment. It changes and sends nothing.
@@ -150,7 +151,7 @@ More: [Routines and reminders](ROUTINES.md).
 
 - "My printer is offline." "Why is my PC slow?" It looks for the cause, says it, and repairs what it can after your yes.
 - "Is that download done?" "What did that error say?" "What makes that noise?" One sentence, at once.
-- "What's eating my space?" One list, one yes, and files only go into the Recycle Bin.
+- "What's eating my space?" It only looks. "Free up space." One list, one yes, and files only go into the Recycle Bin.
 - "Install VLC." "What needs updating?" It shows the exact program and asks first.
 
 ## Files, windows and clips
@@ -172,7 +173,7 @@ More: [Windows, files and clips](PC.md).
 - "Follow this video with me." It plays one step, points at the place in your own window, and goes on when you did it.
 - "Hold down the space bar for five seconds." "Double-click the first row." "Hold space until I say stop."
 - "Run git status in this window and tell me what it says." "Paste that into the terminal." In a console window, in the tab of Windows Terminal that you see, and in Git Bash, while you work somewhere else. It shows you the text first. It types nothing into vim, less or a question for a password.
-- "How much of my plan have I used?" "How long have we been talking?" The Usage page shows it too, and you can set limits there. "Open your settings" opens TerpPilot's own settings.
+- "How much of my plan have I used?" "How long have we been talking?" The Usage page shows it too. Limits are in the settings. "Open your settings" opens TerpPilot's own settings.
 
 ## How it listens
 
@@ -184,7 +185,7 @@ More: [Windows, files and clips](PC.md).
 | "What can you do?" | names a few things that fit the window in front. "Skip the tips" ends the first hints |
 | "Goodbye." | hangs up |
 
-**Other languages.** Settings, Language: English, Spanish, German, French, Portuguese, Italian, or Detect. Then "Abre YouTube y baja un poco", "Weck mich morgen um halb acht" and "Mets du lait sur la liste de courses" work at once too, and what it asks you a yes for is in your language. Some PCs need another speech model for it, and Settings says so. No native speaker has checked it yet. The settings page and most other words on the bar stay English, and so does "type everything I say".
+**Other languages.** Settings, Language: English, Spanish, German, French, Portuguese, Italian, or Detect. Then "Abre YouTube y baja un poco", "Weck mich morgen um halb acht" and "Mets du lait sur la liste de courses" work at once too, and what it asks you a yes for is in your language. Some PCs need another speech model for it, and Settings says so. No native speaker has checked it yet. The settings page and most other words on the bar stay English. Dictation writes in the language you chose, but corrections such as "no, make that Thursday" work only in English.
 
 ## What it may know
 

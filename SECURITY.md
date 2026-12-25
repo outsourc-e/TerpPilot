@@ -6,4 +6,4 @@ Worth reporting: anything that gets a risky step done without the user's yes, a 
 
 Known limits: a program that already runs under your Windows account can do most of what TerpPilot can. [docs/AGENTS.md](docs/AGENTS.md) says what the key for other agents does and does not protect from.
 
-Only the newest release gets fixes. Setup, `update.cmd` and "update yourself" compare its ZIP with the checksum that was published beside it. That finds a damaged or swapped download, but it could not find a release made by somebody who got into the project's own GitHub account.
+Only the newest release gets fixes. Setup, `update.cmd` and "update yourself" compare its ZIP with the checksum that was published beside it. That finds a damaged or swapped download, but it could not find a release made by somebody who got into the project's own GitHub account. A copy made with git gets its updates through git, without that ZIP.

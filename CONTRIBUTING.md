@@ -10,14 +10,20 @@
 
 **Before a pull request**
 
+You need Windows and a clone of the repository. `.venv` comes from `install.cmd`; without an installation, `python -m venv .venv` with Python 3.11 or newer is enough for these two lines:
+
 ```powershell
 .venv\Scripts\python -m pip install -r lab\requirements.txt
 .venv\Scripts\python lab\check.py
 ```
 
-That is all GitHub runs as well. It reads every file for real mistakes and private paths, and runs the tests that need no model, in under three minutes. It opens nothing, plays nothing and leaves your settings alone. `lab\check.py quick` only reads, in a few seconds, and `lab\check.py rules parts` runs only those two tests. A new `lab\..._test.py` goes on the list at the top of that file.
+GitHub runs it too, on Python 3.11 and 3.13, and there it took 9 to 14 minutes (10 runs on 25 December 2026). It reads every file for real mistakes and private paths, and runs the tests that need no model. It opens nothing, plays nothing and leaves your settings alone. `lab\check.py quick` only reads, and `lab\check.py rules parts` runs only those two tests: the name is the file's, without `_test.py`. A new `lab\..._test.py` goes on one of the two lists in `lab\check.py`: `TESTS` if it can run there, or `ELSEWHERE`, with what it needs, if it opens a window or needs a speech model.
 
-For changes to how it works in windows, also run `python lab/aside.py lab/quick.py`, and `python lab/aside.py lab/flow_test.py` if it is about typing. They use an invisible desktop. `python lab/hidden.py` lists all the tests that open windows; on GitHub, Actions, "windows on a hidden desktop" runs them on machines of its own.
+On Linux, `check.py` itself does not run. `python3 lab/commands_test.py` and `python3 lab/docs_test.py` do, and need no packages: enough for a short command or a guide. The Mac version has [its own tests](mac/README.md).
+
+GitHub also opens File Explorer and practice windows for every pull request, and Paint if you changed how it draws there.
+
+For changes to how it works in windows, also run `.venv\Scripts\python lab\aside.py lab\quick.py`, and `.venv\Scripts\python lab\aside.py lab\flow_test.py` if it is about typing. They use an invisible desktop. `.venv\Scripts\python lab\hidden.py` lists most of the tests that open windows; on GitHub, Actions, "windows on a hidden desktop" runs them on machines of its own.
 
 - One thing per pull request, with a sentence on what was wrong or missing.
 - What needs the user's yes is decided by code. A change there needs a test in `lab/voice/rules.py`, and will be looked at slowly.

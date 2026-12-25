@@ -44,7 +44,9 @@ All of this is understood in English only so far.
 
 "Watch me do this: send the weekly report to Sam." Do it yourself, then say "done". Later, "send the weekly report to Priya" does the same with the other name, and still asks before it sends.
 
-It notes clicks, typing and choices. It does not note right-clicks, drags, double-clicks, terminals, password managers, or what you write in a document, as in Word or the Notepad of Windows 11.
+It notes clicks, typing and choices. It does not note right-clicks, drags, double-clicks, terminals, password managers, or what you write in a document, as in Word or the Notepad of Windows 11. A password or a card number is never kept: when it gets there later, it waits for you to fill it in. It stops watching by itself after three minutes without a step, or fifteen in all.
+
+**For somebody else:** say "make a lesson out of that" afterwards. You see every step before you say yes to the file, which goes into `TerpPilot lessons` in your documents. What you typed is not in it. "Copy the lesson", said within ten minutes, lets you paste the file into a mail or a chat. The other person saves it in their downloads and says "open the lesson" to their own TerpPilot. It shows them all the steps and asks, then points at one after the other, and they press.
 
 ## Tell me when
 
@@ -60,11 +62,31 @@ Your words are turned into one exact condition: a text appears or goes away, a n
 - "Set a timer for ten minutes for the pasta." "How long is left?"
 - "Remind me at six to take the pizza out." "Remind me every day at nine to take my pills."
 - "Wake me at half past six." "What alarms do I have?" "Cancel my 7 am alarm."
+- "Remind me every thirty minutes to stretch." "Remind me on March 3 at noon to call the bank."
 - "Every weekday at nine, open my calendar."
 
 They ring for up to ten minutes and stay on the bar until you say "okay", "snooze" or "stop", type it, or press one of the two buttons. Without a call the microphone is closed, so then type or press. A time without am or pm is a guess, so listen to what it says back.
 
-Timers and reminders ring even when TerpPilot is closed: Windows shows them. One that comes back is on Windows' list for the next 14 times. If the PC is asleep, it wakes for an alarm only where Windows' power settings allow wake timers. Things to **do** at a time, such as opening your calendar, happen only while TerpPilot is open. If its time went by while the PC slept, TerpPilot was closed or a question stood open, it asks you once about everything that is late ("Should I still do it?"). Only what just shows or reads something is done by itself, up to half an hour late. "What's waiting?", "skip that one" and "do the last one first" work for what stands in line.
+While you are in a call with other people, live, recording or presenting, timers and reminders ring without a sound, on the bar only. An alarm still sounds.
+
+Timers and reminders ring even when TerpPilot is closed: Windows shows them. One that comes back is on Windows' list for the next 14 times. For an alarm to wake the PC from sleep, leave TerpPilot open and allow wake timers in Windows' power settings. Things to **do** at a time, such as opening your calendar, happen only while TerpPilot is open, unless you add "even when you are closed". That works for a time of day: after your yes, Windows starts TerpPilot two minutes before, if the PC is on and you are signed in. If its time went by while the PC slept, TerpPilot was closed or a question stood open, it asks you once about everything that is late ("Should I still do it?"). Only what just shows or reads something is done by itself, up to half an hour late. "What's waiting?", "skip that one" and "do the last one first" work for what stands in line.
+
+## Lists and notes
+
+- "Add milk to my shopping list." Several things at once work too. "What's on my shopping list?" "Take the milk off my shopping list."
+- "Add call the plumber to my to-do list." "Add sunscreen to my packing list" starts a new one.
+- Tell it to take a note, and what the note is. "Read my notes."
+- "Copy my shopping list." Then paste it where you want it. "Clear my shopping list" shows you what is on it and asks.
+
+Each list is a text file in `data/lists` that you can open and change yourself. They are not the lists in your phone or in another app.
+
+## Notes that wait for a name
+
+- "Whenever Maria Lopez comes up, remind me she pays cash."
+- For a page: have it in front, and say what to remind you of when this page comes up.
+- A note on an error: mark the error or put the mouse on it, and say what to tell you the next time it comes up.
+
+When it comes up in a window in front of you, a small note appears beside it. It stays away from private windows and games, and does not take a password or a code. "What sticky notes do I have?" "Hide my sticky notes." "Forget the note on Maria Lopez" takes it off without asking, and "undo that" brings it back.
 
 ## Memory
 

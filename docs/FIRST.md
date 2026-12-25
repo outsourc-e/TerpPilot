@@ -2,6 +2,8 @@
 
 Start TerpPilot, press **Ctrl+Alt+L** and talk. No special words, and no need to wait for a beep. Each of these shows you something different, from easy to wow. Say it your own way.
 
+Web pages should open in Chrome, Edge, Brave, Vivaldi, Opera, Arc or Firefox 143 or newer. In an older Firefox it knows neither your tabs nor the address, so 1, 2, 4 and 5 may not work as described here.
+
 1. **"Open YouTube."**
    It opens, or comes to the front if it is open already.
 
@@ -21,7 +23,7 @@ Start TerpPilot, press **Ctrl+Alt+L** and talk. No special words, and no need to
    You can change your mind at any time, also while it is still working.
 
 7. **"Draw me a diagram of how a rocket gets to orbit."**
-   Give it some seconds. Then try "make it simpler", or a topic of your own.
+   Give it some seconds. Then try "make it simpler", or a topic of your own. "Clear the drawing" takes it off your screen. With a small model on your own PC it can come out odd or empty.
 
 8. **"When I say movie night, open Netflix and turn the volume to 40."** Then say **"Movie night."**
    You have just made a routine. It is still there tomorrow.
@@ -38,6 +40,6 @@ Start TerpPilot, press **Ctrl+Alt+L** and talk. No special words, and no need to
 - "Quiet mode" keeps it working without talking. "Hold on a second" makes it ignore you until "I'm back".
 - Rather type? **Ctrl+Alt+K**, or the keyboard on the bar.
 - Not sure what fits here? "What can you do?"
-- Did it get something wrong? Tell it: "That was wrong, you should have clicked home." It keeps a note in `data/feedback.md` on your PC, and nowhere else.
+- Did it get something wrong? Tell it: "That was wrong, you should have clicked home." It writes that down in `data/feedback.md`, and the file stays on your PC.
 
 **It did not work?** [Problems and answers](PROBLEMS.md). **More to say?** [Everything on one page](COMMANDS.md).
