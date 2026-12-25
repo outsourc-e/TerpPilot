@@ -841,11 +841,11 @@ class Session:
         self.rests()
         return answer
 
-    def end(self, why="", call=None):
-        """Ends the call that is open. Given a call number, only that one: a late goodbye must not cut off the next call."""
+    def end(self, why="", call=None, kept=False):
+        """Ends the call that is open. Given a call number, only that one: a late goodbye must not cut off the next call. kept: see finish."""
         with self.door:
             if call is None or call == self.call:
-                self.finish(why)
+                self.finish(why, **(dict(kept=True) if kept else {}))
 
     def finish(self, why, kept=False):
         """kept: he did not end it, so what he asked for goes on."""
@@ -957,7 +957,7 @@ class Session:
                 return self.end("Nobody spoke, so I hung up.")
             elif (over := still - 60 * n) > 10 or over > 0 and time.perf_counter() - self.wrote > 4:     # he may be in the middle of a sentence. A television talks on for ever
                 heard = time.time() - self.his < 60 * n                 # somebody talks, or a television does
-                return self.end(f"Nobody {'asked me anything' if heard else 'spoke'} for {'three' if n == 3 else f'{n:g}'} minute{'s' * (n != 1)}, so I hung up.")
+                return self.end(f"Nobody {'asked me anything' if heard else 'spoke'} for {'three' if n == 3 else f'{n:g}'} minute{'s' * (n != 1)}, so I hung up.", kept=self.routine())       # "wait ten minutes" is silence that he asked for
             self.ask_plan(180)
             gone = time.monotonic() - self.counted
             if self.pending:
@@ -2327,7 +2327,11 @@ class Session:
 
     def running(self, text):
         """Is there anything that these words could end? A teammate that an add-on has at work beside the PC, and a video he follows, count only for a plain stop, and only when there is no job. So does a PC about to shut down."""
-        return bool(self.active or self.pending or self.his_part() or not self.terppilot.roll.on and (words.is_stop(text) or words.stops_all(text)) and (extras.those(self.host, "busy") or self.followed() or "system" in self.host.addons and self.host.system.busy()))
+        return bool(self.active or self.pending or self.his_part() or not self.terppilot.roll.on and (words.is_stop(text) or words.stops_all(text)) and (extras.those(self.host, "busy") or self.followed() or self.routine() or "system" in self.host.addons and self.host.system.busy()))
+
+    def routine(self):
+        """A routine is going on, perhaps in a step that only waits: then nothing else shows that there is something to stop."""
+        return bool(door.ask(self.host, "habits", "busy", broke=True))
 
     def stop(self, quiet=False, everybody=False):
         """With a job on the PC, an add-on that works by itself beside it goes on, unless he means everybody or the call is over."""

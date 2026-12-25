@@ -834,13 +834,13 @@ class Teach:
         self.store(self.fresh[0], r)
 
     # ---- doing it again --------------------------------------------------------
-    def ready(self, name, r, given):
-        """The steps with this time's words in them, as (request, step). habits.py asks for them before a routine starts."""
+    def ready(self, name, r, given, said=None):
+        """The steps with this time's words in them, as (request, step). habits.py asks for them before a routine starts. said: his sentence, if it was an earlier one."""
         blanks, sets = r["blanks"], [d["as"] for d in r["taught"].values() if d["do"] == "set"]
         if not isinstance(given, dict):
             one_way = list(blanks) or sets
             given = {one_way[0]: given} if given and len(one_way) == 1 else {}
-        given = {key(k): spelled(one(v, 2000), self.host.said or "") for k, v in given.items() if v}
+        given = {key(k): spelled(one(v, 2000), (self.host.said if said is None else said) or "") for k, v in given.items() if v}
         if missing := [b for b in blanks if b not in given]:
             raise Trouble(f"{name} needs to know: {', '.join(missing)}")
         if wrong := [k for k in given if k not in blanks and k not in sets]:

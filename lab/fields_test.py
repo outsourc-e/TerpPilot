@@ -5,7 +5,7 @@
 from here import LAB, ROOT
 import sys, time
 sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
-import fields, words
+import words
 from fields import blank, fill, heard, missing, names
 
 count = [0, 0]

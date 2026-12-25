@@ -124,6 +124,7 @@ More: [Routines and reminders](ROUTINES.md).
 - "Tell me when the render is done." "Let me know when Bitcoin is above 150 thousand."
 - "As soon as it says Uploaded, open Twitch." It watches the window and acts within a second.
 - "When I say stream mode, open OBS, open Discord and turn the volume to 30."
+- "Where did you stop?" "Try again." "Skip it." When a routine stopped midway. "Let me teach you a routine called podcast setup" makes one step by step.
 - "When Sam writes, read it to me." "What are you watching?"
 - "Every weekday at nine, open my calendar." Only while TerpPilot is running. "Every weekday at nine, open my calendar, even when you're closed" also works while it is closed: Windows starts it first, after your yes. "Back up my documents to the external drive every Sunday at 8 pm" needs no such words.
 - "Make a lesson out of that." After you showed it something: a small file for somebody else, whose TerpPilot then points at each step. What you typed is not in it.

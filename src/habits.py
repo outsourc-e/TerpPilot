@@ -427,6 +427,12 @@ After these, end with done and no expect.'''
     def load(self):
         try:
             kept = json.loads(self.path.read_text("utf-8"))
+            if isinstance(kept, dict) and not isinstance(kept.get("course", {}), dict):
+                kept["course"] = {}             # only how far the last run got, and no reason to lose the rest
+            if isinstance(kept, dict) and isinstance(all_ := kept.get("routines"), dict) and (bad := [n for n, r in all_.items() if not self.sound(r)]):
+                self.path.with_name("habits.unreadable.json").write_bytes(self.path.read_bytes())         # as it was, for him to repair
+                self.host.log("habit", trouble=f"routines that cannot be read: {', '.join(bad)}"[:200])
+                kept["routines"] = {n: r for n, r in all_.items() if n not in bad}
             if odd := [k for k, v in self.state.items() if type(kept.get(k, v)) is not type(v)] if isinstance(kept, dict) else ["all of it"]:
                 raise ValueError(f"not what belongs there: {', '.join(odd)}")
             self.state.update(kept)
@@ -437,6 +443,10 @@ After these, end with done and no expect.'''
             self.path.replace(self.path.with_name("habits.unreadable.json"))
         self.names = {key(n): n for n in self.state["routines"]}
 
+    @staticmethod
+    def sound(r):
+        return isinstance(r, dict) and isinstance(r.get("steps"), list) and bool(r["steps"]) and all(isinstance(x, str) for x in r["steps"]) and isinstance(r.get("taught", {}), dict)
+
     def save(self):
         for x in self.state["schedules"]:
             if x.get("at"):
@@ -444,7 +454,7 @@ After these, end with done and no expect.'''
         self.path.parent.mkdir(parents=True, exist_ok=True)
         new = self.path.with_suffix(".new")
         with open(new, "w", encoding="utf-8") as f:
-            json.dump(dict(self.state, watchers=[x for x in self.state["watchers"] if not x.get("private")]), f, ensure_ascii=False, indent=1)       # what he waits for in a private window stands in no file
+            json.dump(dict(self.state, course={} if self.state["course"].get("private") else self.state["course"], watchers=[x for x in self.state["watchers"] if not x.get("private")]), f, ensure_ascii=False, indent=1)       # what he waits for in a private window stands in no file
             f.flush()
             os.fsync(f.fileno())
         for left in range(9, -1, -1):
@@ -620,7 +630,7 @@ After these, end with done and no expect.'''
                 out.append("Scheduled: " + "; ".join(f"{short(x['request'], 60)}, {self.when(x)}" for x in s["schedules"][:15]))
             if CLOSED.search(self.host.said or ""):
                 out.append("The schedule step also works while you are closed, if he says so as he did now: it sees to that itself. Leave those words out of the request")
-            if course.open(s["course"]):
+            if course.open(s["course"]) and not s["course"].get("private"):
                 out.append(course.tell(s["course"], bool(self.running)))
             if self.lesson.open():
                 out.append("He is teaching you a routine step by step. Do each request as usual; it is noted by itself, so save nothing")
@@ -637,7 +647,8 @@ After these, end with done and no expect.'''
     def noted(self, request, result):
         """The host tells every finished request here, so "remember what I just did" has something to remember."""
         mine, self.touched = self.touched, False
-        self.lesson_noted(request, result, sent.BOOK.here())
+        if request not in self.errands:         # what a schedule or a watcher does is no step of a lesson, and no word of his
+            self.lesson_noted(request, result, sent.BOOK.here())
         if not mine and not self.running and (result or {}).get("status") == "done" and not sent.BOOK.here():
             self.recent = [r for r in self.recent if time.time() - r[0] < 1800][-20:] + [(time.time(), one(request, 300), any(s.get("do") == "numbers" and s.get("act") in ("press", "fill") for s in result.get("steps") or []))]
 
@@ -804,7 +815,7 @@ After these, end with done and no expect.'''
     def aloud(self, step, text):
         """A short command is over in silence when he can see what it did, and this cannot be seen. If he asked for words, he gets them anyway."""
         if step.get("aloud") and not words.wants_words(self.host.said or ""):
-            self.host.say(text.rstrip(".") + ".")
+            self.host.say(text if text.endswith(("?", "!")) else text.rstrip(".") + ".")
         return text
 
     def clocks(self, step, _):
@@ -1089,11 +1100,14 @@ After these, end with done and no expect.'''
             else:
                 threading.Thread(target=news, args=(self.host, f"This was for {clock(due)}{'' if window else ', I do it now'}: {late.cut(ask)}.",), daemon=True).start()
             return not held
+        self.errands.append(ask)
         try:
             r = self.host.do(ask, still=still, **(dict(window=window) if window else {})) or {}
         except Exception as e:
             self.host.log("habit", trouble=repr(e)[:200])
             r = {}
+        finally:
+            self.errands.remove(ask)
         if held == ["over"]:
             self.late.add(news=[f"That was a while ago and is not so any more, so I did not {short(ask)}. Say so if you still want it."])
         with self.lock:

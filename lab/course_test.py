@@ -154,7 +154,7 @@ def test_random():
             if set(truth) <= {D, S} and course.open(run): note("open, and nothing is left")
             act, step = dice.choice(["resume", "resume", "skip", "skip", "again", "again", "from", "over"]), None
             if act == "from" or act in ("skip", "again") and dice.random() < .4: step = dice.randrange(size)
-            before, was = truth[:], copy.deepcopy(run)
+            was = copy.deepcopy(run)
             try: todo = course.take(run, act, step)
             except ValueError:
                 if run != was: note("refused, and changed")

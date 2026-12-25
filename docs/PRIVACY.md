@@ -96,7 +96,7 @@ Plain files in the `data` folder, for you to open, change or delete.
 | `lists/` | Your lists and quick notes: a text file for each, one thing per line | deletes it |
 | `agents_open.json` | Messages to your AI apps that are not answered yet | deletes it |
 | `timers.json`, `timers.unreadable.json` | Timers, reminders and alarms that are set or that nobody has answered yet, and a damaged copy of that file if there was one | deletes it |
-| `habits.json`, `habits.unreadable.json` | Routines, watches, schedules | deletes it |
+| `habits.json`, `habits.unreadable.json` | Routines, watches, schedules, and the last run: the words of its steps, what filled its blanks, how far it got and why it stopped. One long request that was done step by step counts as a run. The next run replaces it. "Forget the last ten minutes" leaves it there; while steps are left to do, "forget that run" deletes it | deletes it |
 | `backups/` | What is backed up, where to and when, and how the last run went, with the names of up to 50 files that could not be copied. How the last backup for once only went stays there too, so that you can ask later. Also which folders were backed up before, so that two of the same name never get into one. The same plans stand in Windows' own scheduler, in a folder called TerpPilot | deletes it, and the backups stop. The copies stay |
 | `calendar.json` | The private address of your calendar, encrypted for your Windows account. Nothing of what is in it | deletes it |
 | `feedback.md` | "That was wrong": your words, and what had just happened. Stays until you delete it | deletes it |

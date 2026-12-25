@@ -13,6 +13,7 @@ A sentence only counts as one about the lesson when it can be nothing else. "Sto
 import re
 import time
 
+import amend
 import reflex
 import words
 
@@ -35,11 +36,11 @@ BEGIN = [re.compile(x) for x in (
     rf"{I}?teach you (?:(?:a|the|this|another|one more|my) )?(?:new |whole )?{KIND}(?: (?:by voice|step by step))?(?: please)?(?:{NAME}| for (?:(?:my|the|a) )?(?P<of>.+))",
     rf"{I}?teach you (?:(?:a|the|my) )?(?:new )?(?P<of>(?!how )\w+(?: \w+){{0,3}}? mode|(?!how |new |another )\w+(?: \w+){{0,2}}(?= {KIND}))(?: {KIND})?",
     rf"(?:(?:i want you to|you should|can you|could you|you can|i'd like you to) )?learn (?:a|another|one more) (?:new )?{KIND}(?: please)?{NAME}",
-    rf"(?:{I}|can you |could you |we can )?(?:make|create|build|add|set up|start) (?:me )?(?:(?:a|another) )(?:new )?{KIND}(?: (?:by voice|step by step|together))?(?: please)?{NAME}",
-    rf"(?:a )?new {KIND}(?: (?:by voice|step by step))?{NAME}",
+    rf"(?:{I}|can you |could you |we can )?(?:make|create|build|add|set up|start) (?:me )?(?:(?:a|another) )(?:new )?routine(?: (?:by voice|step by step|together))?(?: please)?{NAME}",
+    rf"(?:a )?new routine(?: (?:by voice|step by step))?{NAME}",
     rf"(?:{I})?(?:start|begin) (?:a |the )?(?:new )?{KIND} lesson{NAME}",
     rf"{I}(?:tell|give|say) (?:you )?the steps (?:of|for) (?:a |my |the )?(?:new )?{KIND}{NAME}")]
-PLAIN = re.compile(rf"(?:a )?new {KIND} (?P<name>.+)")                    # "New routine: podcast setup"
+PLAIN = re.compile(r"(?:a )?new routine (?P<name>.+)")                    # "New routine: podcast setup"
 SHOWS = re.compile(r"\b(?:watch|show|how (?:to|i|you|we)|from me|lesson (?:out )?(?:of|from))\b")       # by hand, or a lesson for others: teach.py and lesson.py
 MORE = re.compile(r"\b(?:that|which|where|when|whenever|if|then|with|every|using|so|and (?:it|we|i|you))\b")      # he goes on to say what it does, so all of it is for the planner
 
@@ -81,12 +82,13 @@ ONLY = [re.compile(x, re.I | re.S) for x in (
     rf"(?:just |only )?(?:note|add|write down)(?: down)? (?:a|one|another|the next|this|one more) step(?: only)?(?: without doing it)?{SPACE}(?P<it>\S.*)",
     rf"(?:just |only )?(?:note|add) (?P<it>\S.*) as (?:a|the next|the last|another) step(?:{SPACE}(?:but )?{NOT_DONE}| without doing it)?",
     rf"(?P<it>\S.*?){SIGN}(?:but )?(?:{NOT_DONE}{SPACE}(?:and |but )?(?:just|only) (?:{NOTED})|(?:just|only) (?:{NOTED})(?:{SPACE}(?:and |but )?{NOT_DONE})?)")]
+ASKS = re.compile(rf"(?:{'|'.join(sorted(amend.VERBS))}|help|sum|order|note|free|please|the other|another|this|that|it|yes|no|hey)\b(?!.* (?:mode|routine|setup|time|session|show|check|day|night|morning|evening)$)")       # "read my notes" is no name, "read mode" is one
 ELSEWHERE = re.compile(r"(?:to|in|into|before|after|between|at|from)\b", re.I)        # "add a step to stream mode" changes another routine
 
 # ---- what cannot be a step ---------------------------------------------------
 FIRST = re.compile(r"(?:(?:hey|ok|okay|alright|please|so|and then|and|then|after that|terp ?pilot|terp)\b(?!['\u2019])[\s,.:!]*|(?:first|next|now|finally|lastly|second|third)[,:]\s*|(?:the )?(?:(?:first|next|last) step|step (?:number )?\w+)(?:\s*[:,]\s*| is(?: to)? ))", re.I)
 COUNTED = re.compile(r"(?:(?:double |right )?click|tap|hit|pick|choose|select)(?: on)?(?: (?:the )?number)? \d+")
-SECRET = re.compile(r"\b(?:type|enter|write|put|paste|fill|insert|use)\b.*\b(?:passw\w+|passcode|passphrase|pin|cvv?|cvc|(?:card|account|routing|social security) number|(?:security|verification|login|backup|recovery|one time) (?:code|key|phrase)|seed phrase|private key|api key|token)\b|"
+SECRET = re.compile(r"\b(?:type|enter|write|put|paste|fill|insert|use|log|login|sign|unlock)\b.*\b(?:passw\w+|passcode|passphrase|pin|cvv?|cvc|(?:card|account|routing|social security) number|(?:security|verification|login|backup|recovery|one time) (?:code|key|phrase)|seed phrase|private key|api key|token)\b|"
                     r"\b(?:passw\w+|passcode|pin|cvv?|cvc) is\b")
 CARD = re.compile(r"(?:\d[ -]?){13,19}")
 CORRECTS = re.compile(r"(?:no|nope|not|i (?:meant|mean|said)|wrong|actually|try (?:it |that )?again|again|once more|do (?:it|that) again|the other (?:one|way)|undo|redo|yes|yeah|yep|sure|go ahead|do it|go on|continue)\b")
@@ -270,7 +272,7 @@ class Lesson:
             if not m or not fits(name):
                 continue
             # "Save it as budget" can be about his file, and "it's called Wonderwall" about a song. Once the lesson has another name they are, and so is everything before the first step.
-            if rule in (SAVE, NAMED) and not rest and not asks and (self.name and key(self.name) != name or rule is SAVE and not self.noted):
+            if (rule in (SAVE, NAMED) or m.lastgroup == "it3") and not rest and not asks and (self.name and key(self.name) != name or rule is SAVE and not self.noted):
                 return None
             if rule is SAVE and (FILE.search(name) or re.match(r"(?:an?|new) ", name) or re.search(r"\w\.\w{2,4}\W*$", raw)):
                 return None
@@ -283,7 +285,7 @@ class Lesson:
     def answers(said, raw):
         """A few words that are no request and no question, right after "what should I call it?"."""
         first = said.split()[0]
-        return (fits(said) and len(said.split()) <= 4 and "?" not in raw and not words.has_order(said) and not reflex.shaped(said) and not CORRECTS.match(said) and
+        return (fits(said) and len(said.split()) <= 4 and "?" not in raw and not words.has_order(said) and not reflex.shaped(said) and not CORRECTS.match(said) and not ASKS.match(said) and not re.match(r"(?i)\W*please\b", raw) and
                 not re.match(r"(?:what|who|whose|which|when|where|why|how|is|are|was|do|does|did|can|could|will|would|should|i|i'm|you|let|let's|next|previous|skip|louder|quieter|pause|resume|back|mute|unmute|volume|wait|hold|hang|hmm|hm|um|uh|thanks|thank|nothing|whatever)(?:'s|'re)?$", first))
 
     def only(self, raw):
@@ -297,7 +299,7 @@ class Lesson:
             if not m:
                 continue
             what = tidy(m["it"] or "").strip(" .,:;")
-            if n in (3, 4) and ELSEWHERE.match(what) or n == 4 and key(what) in ("it", "that", "this", "that one") or n == 5 and re.search(r"(?i)\b(?:saying|says|dictate|write|type)\b", what):       # there it can be what he dictates
+            if n in (3, 4) and ELSEWHERE.match(what) or n == 3 and not re.search(SIGN + r"$", text[:m.start("it")]) and not words.has_order(what) or n == 4 and key(what) in ("it", "that", "this", "that one") or n == 5 and re.search(r"(?i)\b(?:saying|says|dictate|write|type)\b", what):       # there it can be what he dictates
                 continue
             if key(what) or n < 2:
                 return dict(act="only", what=what)

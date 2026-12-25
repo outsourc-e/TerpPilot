@@ -61,7 +61,7 @@ HOUR = rf"(?:\d{{1,2}}(?:am|pm)?|{ONES})"
 PART = "(?:morning|afternoon|evening|night)"
 WEEKDAY = "(?:mon|tues|wednes|thurs|fri|satur|sun)day"
 MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december)"
-NTH = rf"(?:\d{{1,2}}(?:st|nd|rd|th)?|(?:twenty |thirty )?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|(?:ten|eleven|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)th|twelfth|twentieth|thirtieth)"
+NTH = r"(?:\d{1,2}(?:st|nd|rd|th)?|(?:twenty |thirty )?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|(?:ten|eleven|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)th|twelfth|twentieth|thirtieth)"
 CLOCK = rf"(?:(?:(?:(?:a )?(?:half|quarter)|(?:\d{{1,2}}|five|ten|twenty|twenty five)(?: minutes)?) (?:past|to|after|before) {HOUR}|half {HOUR}|{HOUR}(?: (?:[0-5]\d(?:am|pm)?|oh five|(?:twenty|thirty|forty|fifty) five|ten|{TEENS}|o'clock|o clock))?|[01]\d[0-5]\d|2[0-3][0-5]\d)" \
         rf"(?: (?:am|pm|a m|p m|sharp|in the {PART}|at night))?|noon|midnight|midday)"
 DAY = rf"(?:today|tonight|tomorrow(?: {PART})?|(?:(?:next|this|the) )?{WEEKDAY}(?: {PART})?|(?:next|this) (?:week|weekend|month|{PART})|the weekend|(?:(?:next|this) )?{WEEKDAY} (?:the )?{NTH}(?: of)?(?: {MONTH})?|(?:the )?{NTH}(?: of)? {MONTH}|{MONTH} (?:the )?{NTH}|the (?!second$){NTH})"

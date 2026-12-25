@@ -5,7 +5,7 @@
 from here import LAB, ROOT
 import sys, time
 sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
-import lesson, teach, tutor
+import lesson, teach
 from habits import key
 from tutor import Lesson, start
 

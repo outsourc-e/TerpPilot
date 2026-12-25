@@ -402,7 +402,7 @@ class Privacy:
         data, s, out = Path(self.host.data), self.host.s, []
         habits = getattr(self.host.addons.get("habits"), "state", {})
         count = dict(zip(("memory.md", "timers.json", "calendar.json", "calls", "habits.json"), (len(s.notes.all()), len(s.timers.list) + len(s.timers.ringing), len(getattr(self.host.addons.get("agenda"), "feeds", "?")), len(list(data.glob("calls/*.jsonl"))),
-                                                                                    sum(len(habits.get(x, ())) for x in ("routines", "watchers", "schedules")))))
+                                                                                    sum(len(habits.get(x, ())) for x in ("routines", "watchers", "schedules")) + bool(habits.get("course")))))
         for name, what, goes in FILES:
             n = count.get(name)
             if goes and (data / name).exists() and n != 0:
@@ -421,8 +421,11 @@ class Privacy:
         lost, _ = self.agents(0)                # the file goes below
         s.timers.put([])                        # Windows' own reminders for them go as well
         if habits:
+            habits.stop()                       # a routine that is going on ends here, and the lesson with it
             habits.late.drop()
             with habits.lock:
+                habits.lesson.end()
+                habits.which, habits.lately = None, ("", 0)
                 habits.state.update(routines={}, watchers=[], schedules=[], missed=[], late=[], course={})
                 habits.names, habits.live = {}, {}
             pc.k.SetEvent(habits.wake)          # and those for what was planned, at once
@@ -541,6 +544,10 @@ class Privacy:
         for name, a in self.host.addons.items():
             if name == "habits":
                 a.recent = [r for r in a.recent if r[0] < since]
+                if a.state["course"].get("when", 0) >= since and not a.running:       # how far the last run got, with his words in it
+                    a.state["course"] = {}
+                    with a.lock:
+                        a.jot()
             elif name == "system":
                 a.clip.past.clear()             # it does not know when something was copied
                 a.pulse.forget(since)

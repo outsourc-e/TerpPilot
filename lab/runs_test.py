@@ -6,7 +6,6 @@ from here import ROOT, SCRATCH
 import json, shutil, sys, time
 sys.path.insert(0, ROOT); sys.stdout.reconfigure(encoding="utf-8")
 from pathlib import Path
-import habits
 from habits import Habits, Trouble
 
 HOME, count = Path(SCRATCH + "/runs"), [0, 0]
@@ -51,7 +50,8 @@ def begin(name, **routines):
 def over(h, limit=8):
     end = time.time() + limit
     while h.running and time.time() < end: time.sleep(.01)
-    time.sleep(.05)
+    end, had = time.time() + 1, -1
+    while time.time() < end and had != (had := len(h.host.told)) or h.running: time.sleep(.1)
 
 
 def say(h, text):
@@ -123,4 +123,10 @@ host, h = begin("nested", morning=["open my mail", "run stream mode"], stream_mo
 h.begin("morning"); over(h); ok("a routine in a routine", host.did == ["open my mail", "open OBS", "next song", "next song"], host.did); h.close()
 host, h = begin("private", stream_mode=["if it says Offline, open Twitch", "mute Discord"]); h.window = None; say(h, "stream mode"); over(h)
 ok("a private window is not looked at, and nothing is guessed", host.did == [] and "private" in host.told[-1], host.told); h.close()
+host, h = begin("ends", stream_mode=["open OBS", "if it says Offline, stop", "open Twitch"]); h.window = "Offline"; say(h, "stream mode"); over(h)
+ok('"if it says Offline, stop" ends the routine', host.did == ["open OBS"] and "ended at step 2" in host.told[-1] and h.quick("go on") is None, (host.did, host.told))
+h.window = "Online"; say(h, "stream mode"); over(h); ok("and goes on where it does not say so", host.did[1:] == ["open OBS", "open Twitch"], host.did); h.close()
+host, h = begin("asks", stream_mode=["open OBS", "ask me before you go on", "open Twitch"]); host.yes = False; say(h, "stream mode"); over(h)
+ok("it asks, and without a yes it is paused", host.did == ["open OBS"] and len(host.asked) == 1, host.told); say(h, "go on"); over(h)
+ok("go on is that yes", host.did == ["open OBS", "open Twitch"] and len(host.asked) == 1, (host.did, host.asked)); h.close()
 print(f"{count[0]}/{count[1]}"); sys.exit(count[0] != count[1])

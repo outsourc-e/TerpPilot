@@ -46,7 +46,7 @@ LASTS = re.compile(r"(?i) (?:for|in|within) [\w. ]*\b(?:seconds?|minutes?|mins?|
 THINGS = re.compile(r"(?i)(?:^| )(?:door|window|page|tab|file|folder|chat|call|stream|recording|music|timer|video|song|game|meeting|download|render|report|document|menu|website|site|store|shop|app|program|server|one)s?$")
 
 # ---- orders ----------------------------------------------------------------
-MORE = re.compile(r"(?i)(?:start|stop|set|click|switch|go|wait|say|ask|read|check|hide|bring|lower|raise|pause|play|launch|begin|end|quit|restart|focus|tell|text|email|call|repeat|do|make|enable|disable|run|join|leave|message|post|enter|choose|pick|clear|empty|show|press|hit|take|put|add|remove|give|find|look|get|create|export|import|log|sign|connect|disconnect|lock|zoom|undo|redo|try|if)(?= \S|$)")
+MORE = re.compile(r"(?i)(?:start|stop|set|click|switch|go|wait|say|ask|read|check|hide|bring|lower|raise|pause|play|launch|begin|end|quit|restart|focus|tell|text|email|call|repeat|do|make|enable|disable|run|join|leave|message|post|enter|choose|pick|clear|empty|show|press|hit|take|put|add|remove|give|find|look|get|create|export|import|log|sign|connect|disconnect|lock|zoom|undo|redo|try|if|next|previous)(?= \S|$)")
 AFTER = re.compile(r",? then,? |, |; ")
 BUILT = re.compile(r"(?i)(?:.*?(?:is|isn't|is not) (?:open|running|gone)|[^\x03]*\x03(?: (?:appears|disappears))?|.*? (?:appears|disappears)) ")
 ELSE = re.compile(r"(?i)(?:[,;.] (?:or )?(?:else|if not)|[,;.]? (?:and )?(?:otherwise|or else)|(?<!thing)(?<!one)(?<!body)(?<!what)(?<!who)(?<!where)(?<!how) else(?= \S+ \S)),? ")
