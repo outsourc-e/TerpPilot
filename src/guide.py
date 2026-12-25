@@ -234,7 +234,8 @@ class Sight(page.Page):
             a = page.client()
             try:
                 if getattr(known, "bar", None) is None:
-                    known.bar = a.ElementFromHandle(self.at["window_id"]).FindFirst(4, a.CreatePropertyCondition(KIND, 50021))
+                    window = a.ElementFromHandle(self.at["window_id"])
+                    known.bar = page.part(window, "nav-bar") if self.fox else window.FindFirst(4, a.CreatePropertyCondition(KIND, 50021))      # in Firefox the first one has the tabs
                 for part in ([known.bar] if known.bar else []) + [a.ElementFromHandle(h) for h in self.popped()]:
                     self.extra += [r for r in page.tidy(page.rows_of(part.FindAllBuildCache(4, a.visible, a.wanted), known, False)) if r["label"]]
             except page.comtypes.COMError:

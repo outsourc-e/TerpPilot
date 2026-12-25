@@ -6,7 +6,7 @@ import tongue
 
 # What a browser writes behind the name of the page in its title. Chrome's kind takes a hyphen, Firefox a long dash; Edge puts the profile between them, and how many more tabs there are
 BROWSER = re.compile(r"(?:(?: and \d+ more pages?)?(?: - (?:Personal|Work|Profile \d+))?(?= - Microsoft\W+Edge\b)| [-\u2013\u2014] (?:(?:Google Chrome|Microsoft\W+Edge|Brave)(?: (?:for Testing|Beta|Dev|Canary|Nightly))?|Vivaldi|Opera|Chromium|"
-                     r"(?:Mozilla Firefox|Firefox Developer Edition|Firefox Nightly|Nightly|Zen Browser|LibreWolf|Waterfox|Floorp)(?: Private Browsing)?)$)")
+                     r"(?:(?:Mozilla Firefox|Firefox Developer Edition|Firefox Nightly|Zen Browser|LibreWolf|Waterfox|Floorp)(?: [^-\u2013\u2014]*)?|Nightly(?: Private Browsing)?))$)")           # "Private Browsing" is named in his language
 
 
 def site(title):

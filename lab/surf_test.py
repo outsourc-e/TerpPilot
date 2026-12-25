@@ -5,7 +5,7 @@ zoom, many tabs. Practice pages only, in the separate test browser; each page's 
     python lab/aside.py lab/surf_test.py page [names]      in Chrome; with EDGE=1 in Edge
 """
 from here import LAB, ROOT, SCRATCH
-import json, re, sys, time, types
+import json, os, re, sys, time, types
 sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
 import pilot, overlay, reflex, surf
 bad, clock = [], time.perf_counter
@@ -99,7 +99,7 @@ def pages_too(only):
 
     def over():
         g = s.show("popup.html?now"); r = go("click more garlic tips", g); check("a popup over the button is closed first, without the brain", r["status"] == "done" and s.did == ["closed", "tips"], see(r, s.did))
-        g = s.show("cookies.html"); r = go("click weather for today", g); check("so is a cookie notice, by its no", r["status"] == "done" and s.did[-1] == "weather" and "accepted" not in s.did, see(r, s.did))
+        g = s.show("cookies.html"); r = go("click weather for today", g); check("so is a cookie notice, by its no", r["status"] == "done" and s.did[-1] == "weather" and "accepted" not in s.did or os.environ.get("TERPPILOT_BROWSER") == "firefox" and r["status"] == "to the brain" and not s.did, see(r, s.did))       # Firefox does not list what is hidden completely, so there the brain sees to it
         g = s.show("cookies.html"); s.js("[...document.querySelectorAll('button')].find(b => b.textContent == 'Reject all').textContent = 'Accept only necessary'"); time.sleep(.3); asked.clear()
         r = go("click weather for today", g); check("a no that starts with accept is not pressed on the way", s.did == [], see(r, s.did))
         yes[0] = False; r = go("no cookies", g); check("and asks when he wants it", s.did == [] and len(asked) == 1, see(r, asked)); yes[0] = True
@@ -150,8 +150,8 @@ def pages_too(only):
             threading.Timer(2, quiet).start(); r = does(g); took = clock() - (at or [clock()])[0]; L.halted = False; check(f"stop while a slow page is on its way, {how}", bool(at) and r["status"] == "stopped" and took < 1.2, see(r, f"{took:.1f} s after it"))
         s.show("slowlink.html"); g = s.show("arrived.html?wrong"); r = go("go back", g); check("back after a wrong turn", s.js("location.pathname") == "/slowlink.html" and r["status"] == "done", see(r))
         g = s.show("arrived.html"); s.js("onbeforeunload=e=>{e.preventDefault();e.returnValue=1}"); s.js("document.body.insertAdjacentHTML('beforeend','<input aria-label=Draft>')"); time.sleep(.4); g.set(row(g, "Draft"), "my words"); r = go("go back", g)
-        check("a page that would lose his words asks, and that is told", r["status"] == "fail" and "asks something first" in r["say"], see(r)); time.sleep(.5); g.read(); b = next((x for x in g.body if x["label"] == "Leave"), None)
-        yes[0] = False; b and go("leave", g, [dict(do="click", id=b["id"]), dict(do="done")]); yes[0] = True; check("leaving it needs his yes", bool(asked), str(asked)); g.read(); g.click(row(g, "Cancel")); time.sleep(.6); check("and Cancel stays on the page", s.js("location.pathname") == "/arrived.html"); s.js("onbeforeunload=null")
+        check("a page that would lose his words asks, and that is told", r["status"] == "fail" and "asks something first" in r["say"], see(r)); time.sleep(.5); g.read(); b = next((x for x in g.body if re.fullmatch("Leave(?: page)?", x["label"])), None)
+        yes[0] = False; b and go("leave", g, [dict(do="click", id=b["id"]), dict(do="done")]); yes[0] = True; check("leaving it needs his yes", bool(asked), str(asked)); g.click(next(x for x in g.read().body if x["label"] in ("Cancel", "Stay on page"))); time.sleep(.6); check("and Cancel stays on the page", s.js("location.pathname") == "/arrived.html"); s.js("onbeforeunload=null")
 
     def wall():
         g = s.show("wall.html"); d = g.describe(); check("a sign-in wall is told", "Passwords" in d and 'edit "Password"' not in d); p = next(r for r in g.body if r["is_password"])
@@ -164,13 +164,13 @@ def pages_too(only):
         g = s.show("dialogs.html"); g.click(row(g, "Tidy folder")); time.sleep(.6); t = clock(); g.read(); check("the browser's own box is read at once", clock() - t < 1 and "Summer" in g.asks, f"{1000 * (clock() - t):.0f} ms, {g.asks!r}")
         ok = row(g, "OK"); yes[0] = False; go("ok", g, [dict(do="click", id=ok["id"]), dict(do="done")]); yes[0] = True; check("its OK needs a yes when it deletes something", asked and "Summer" in asked[0], str(asked)); g.read(); g.click(row(g, "Cancel")); time.sleep(.5); check("cancel", s.did == ["kept"], str(s.did))
         g = s.show("dialogs.html"); g.click(row(g, "Shops near me")); time.sleep(1.2); g.read(); b = next((r for r in g.body if re.match("(?i)(never allow|block)", r["label"])), None); check("a permission question is seen", bool(b) and "question of the browser" in g.describe(), str([r["label"] for r in g.body if r.get("win")]))
-        a = next((r for r in g.body if r["label"].startswith("Allow")), None); yes[0] = False; a and go("allow", g, [dict(do="click", id=a["id"]), dict(do="done")]); yes[0] = True; check("allowing it needs a yes", bool(asked), str(asked))
+        a = next((r for r in g.body if r["role"] == "Button" and r["label"].startswith("Allow")), None); yes[0] = False; a and go("allow", g, [dict(do="click", id=a["id"]), dict(do="done")]); yes[0] = True; check("allowing it needs a yes", bool(asked), str(asked))
         if b: g.read(); g.click(next(r for r in g.body if r["label"] == b["label"])); time.sleep(.8); check("saying no to it", s.did == ["no place"], str(s.did))
         check("the tab keeps its name", g.glance().tabs[0]["label"].startswith("Old intranet") and "Permission" not in g.tabs[0]["label"], g.tabs[0]["label"])
 
     def zoom():
         g = s.show("popup.html"); go("reset the zoom", g); one = s.js("devicePixelRatio"); out = []      # the browser remembers the size of an earlier run
-        for said, want in (("zoom in", 1.1), ("make the text bigger", 1.25), ("zoom out", 1.1), ("zoom to 200 percent", 2), ("reset the zoom", 1), ("zoom to 150", 1.5)): r = go(said, g); now = s.js("devicePixelRatio") / one; out.append(round(now, 2)); check(said, r["status"] == "done" and abs(now - want) < .02, see(r, f"{now:.2f}"))
+        for said, want in (("zoom in", 1.1), ("make the text bigger", 1.2 if os.environ.get("TERPPILOT_BROWSER") == "firefox" else 1.25), ("zoom out", 1.1), ("zoom to 200 percent", 2), ("reset the zoom", 1), ("zoom to 150", 1.5)): r = go(said, g); now = s.js("devicePixelRatio") / one; out.append(round(now, 2)); check(said, r["status"] == "done" and abs(now - want) < .02, see(r, f"{now:.2f}"))
         go("reset the zoom", g); g = page.Page(h, s.pid, s.hwnd); g.app = lab.APP; r = go("zoom in", g); check("as the first thing in a window", r["status"] == "done", see(r)); go("zoom to 150", g)
         go("zoom in", g); r = go("undo that", g); check("undo that", abs(s.js("devicePixelRatio") / one - 1.5) < .02, see(r))
         r = go("click more garlic tips", g); check("pressing on a zoomed page", s.did == ["tips"], see(r)); go("reset the zoom", g)

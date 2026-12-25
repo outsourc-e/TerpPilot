@@ -72,13 +72,14 @@ def with_players():
     class Popen(real):
         def __init__(s, a, *x, **k): super().__init__([y for y in a if "Occlusion" not in str(y)] + ["--enable-features=CalculateNativeWinOcclusion"] if isinstance(a, list) and "chrome" in str(a[0]) else a, *x, **k)
     visit, there, slow = page.Page.visit, [0], [0]
-    def go_there(s, url): visit(s, url.replace("https://", site.AT + "//")); there[0] = clock() - slow[0]
+    def go_there(s, url, *a): visit(s, url.replace("https://", site.AT + "//"), *a); there[0] = clock() - slow[0]
     page.Page.visit = go_there; tunes.host = lambda url: (url.rpartition("//")[2].partition("/")[0]).removeprefix("www."); tunes.tail = lambda url, was=tunes.tail: was(url).rpartition("//")[2]
     if "raw" in sys.argv: tunes.Tunes.songs = lambda s, p, n: [r for r in [reflex.nth(0, p.steady().body, p.url)] if r]           # failure control: the first result as it was picked before
     up = []; lift = tunes.Spot.raised; tunes.Spot.raised = lambda s, p: up.append(1) or lift(s, p)
     if "dark" in sys.argv: import contextlib; native.lit = contextlib.nullcontext                                               # failure control: a covered browser left asleep
     h = Hands("tunestest"); h.call("set_agent_cursor_enabled", enabled=False); lc.subprocess.Popen = Popen; p, hwnd = lc.start(h, site.AT + "work"); lc.subprocess.Popen = real; D = Desk("tunes")
-    d = Desktop(h, only={p.pid, D.pid}); d.watching = False; time.sleep(1); work = next(x["window_id"] for x in d.windows() if x["pid"] == D.pid); say, yes, old, socks = [], [True], {}, {}
+    # has: on a PC with Spotify the test would start his own
+    d = Desktop(h, only={p.pid, D.pid}); d.watching = False; d.has = lambda name: False; time.sleep(1); work = next(x["window_id"] for x in d.windows() if x["pid"] == D.pid); say, yes, old, socks = [], [True], {}, {}
 
     def top():                          # a hidden desktop has no window in front as Windows counts it, so: the one that lies over the others
         out = []; native.u.EnumWindows(native.PROC(lambda h, _: out.append(h) or True if native.kind(h) != "TaskListThumbnailWnd" and h in (work, hwnd, app[0]) and not page.u.IsIconic(native.w.HWND(h)) else True), 0); return out[0] if out else None
@@ -175,7 +176,7 @@ def with_players():
         def started(url): d.only.add(p.pid); real([lc.CH, "--user-data-dir=" + lc.PROFILE, url.replace("https://", site.AT + "//")])
         d.opener = started; r = go("play some ragtime"); time.sleep(.3); check("without a browser one is started, and his window is in front again", r["status"] == "done" and heard()[0][1] == "ragtime mix number 1" and top() == work and d.front == work, see(r)); cover()
         # the Spotify app: a window with that page and no tabs stands in for it
-        quiet(); known = {x["window_id"] for x in d.windows()}; real([lc.CH, "--user-data-dir=" + lc.PROFILE, "--app=" + site.AT + "//open.spotify.com/search/"]); time.sleep(2.5); app[0] = next(x["window_id"] for x in d.windows() if x["window_id"] not in known)
+        quiet(); known = {x["window_id"] for x in d.windows()}; real([lc.CH, "--user-data-dir=" + lc.PROFILE, "--app=" + site.AT + "//open.spotify.com/search/"]); [time.sleep(.25) for _ in range(40) if not any(x["window_id"] not in known for x in d.windows())]; time.sleep(2.5); app[0] = next(x["window_id"] for x in d.windows() if x["window_id"] not in known)
         rows = d.windows; d.windows = lambda: [dict(x, app_name="Spotify.exe") if x["window_id"] == app[0] else x for x in rows()]; cover(); time.sleep(1); n = len(tabs())
         r = go("play some jazz"); check("the Spotify app comes first, behind his window, with a playlist", r["status"] == "done" and [x[2] for x in heard()] == ["jazz classics"] and "on Spotify" in r["say"] and r["front"] == work and len(tabs()) == n, f"{see(r)} {heard()} {n} {tabs()}")
         r = go("something else"); check("and something else in it", heard()[0][1] == "jazz for work" and r["front"] == work, see(r))

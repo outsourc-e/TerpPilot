@@ -3,7 +3,7 @@
     python lab/aside.py lab/carry_test.py
 """
 from here import LAB, ROOT, SCRATCH
-import sys, threading, time, json
+import json, os, sys, threading, time
 from pathlib import Path
 sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
 from strokes_test import Host, check, bad, lab, run
@@ -50,7 +50,7 @@ def page():
             js("(log.length=0,got=null)"); H.asked = []; g.read(); r, ms, _ = run(S, dict(step, do="drag"), g); late = time.time() + 3; time.sleep(.15)
             while not fails and not fits() and time.time() < late: time.sleep(.1)      # a busy PC: the page can hear of it later than Windows
             times.append(ms); last[0] = str(r)
-            check(what, bool(fits()) and bool(r) == fails and clean(), f"{ms} ms, {[x[0] for x in js('log')]} | {r}")
+            check(what, bool(fits()) and bool(r) == fails and clean(), f"{ms} ms, {[x[0] for x in js('log') or []]} | {r}")
         for n in range(4):              # there and back, twice
             a, b = ("todo", "doing")[::1 if n % 2 == 0 else -1]
             drag(f"a card to the other column, {n + 1}", {"from": "Film the intro", "to": "Cut the video" if n % 2 == 0 else "Write the script"}, lambda: "Film the intro" in inside(b) and "Film the intro" not in inside(a))
@@ -73,10 +73,10 @@ def page():
         drag("and a list made with pointer events", {"from": "Two", "to": "One", "edge": "after"}, lambda: inside("ptr") == ["Three", "One", "Two"]); js("removeEventListener('pointerdown',busy,true),1")
         js("window.once=e=>{removeEventListener('pointerdown',once,true);const x=e.target;x.style.background='#fd0';requestAnimationFrame(()=>setTimeout(()=>{busy();x.style.background=''}))},addEventListener('pointerdown',once,true),1")
         drag("one that shows the press at once and is busy only then: the second try lands", {"from": "Film the intro", "to": "Doing"}, lambda: "Film the intro" in inside("doing")); drag("and back again", {"from": "Film the intro", "to": "To do"}, lambda: "Film the intro" in inside("todo"))
-        # the browser misses the first word to let go: left like that, it would let go over whatever he points at
+        # the browser misses the first word to let go: left like that, it would let go over whatever he points at. Firefox looks at the button itself, so there it is over without a second word
         post, told = carry.u.PostMessageW, []
         def deaf(hwnd, what, *a): told.append(what) if what == 0x202 else 0; return 1 if what == 0x202 and len(told) == 1 else post(hwnd, what, *a)
-        carry.u.PostMessageW = deaf; drag("told to let go twice when it missed that", {"from": "Film the intro", "to": "Doing"}, lambda: "Film the intro" in inside("doing") and len(told) == 2 and js("log.at(-1)")[0] == "end"); carry.u.PostMessageW = post
+        carry.u.PostMessageW = deaf; drag("told to let go twice when it missed that", {"from": "Film the intro", "to": "Doing"}, lambda: "Film the intro" in inside("doing") and len(told) == (1 if os.environ.get("TERPPILOT_BROWSER") == "firefox" else 2) and js("log.at(-1)")[0] == "end"); carry.u.PostMessageW = post
         drag("and back once more", {"from": "Film the intro", "to": "To do"}, lambda: "Film the intro" in inside("todo"))
         S.halt = False; g.read(); timer = threading.Timer(.25, S.stop); timer.start(); drag("stop on the way leaves the card where it is", {"from": "Film the intro", "to": "Link shelf"}, lambda: "Film the intro" in inside("todo"), True)
         # stopped at the very moment the page begins: nothing may be left hanging that lands wherever he points at

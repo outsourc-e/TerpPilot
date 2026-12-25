@@ -5,21 +5,25 @@ They draw their own window and describe it to Windows themselves since Firefox 1
 and WinMouseScrollHandler.cpp in github.com/mozilla-firefox/firefox, read on 23 December 2026):
 - every part tells the id it has in Firefox's own page, so the row of tabs and the stack of pages are found by name, in any language
 - pages of tabs behind are all there, and say that they are off screen
-- a turn of the wheel goes to the window under his real pointer, wherever it was sent. But every part can be asked to come into view
-- it says where the cursor is only while its window is the active one
-An older Firefox, or one that does not describe itself like this, is worked as any other program, through the driver. lab/gecko_test.py has the stand-in.
+- it has no pattern for scrolling. A turn of the wheel that is sent to it does scroll, and every part can be asked to come into view
+- where the cursor was before anybody asked for the first time, it never says
+- each key goes to the page that had the cursor last, in whichever of its windows and tabs that is, and not to the window it was sent to. See wake()
+For an older one Windows answers in its place, by the old interface, and calls that "Gecko" as well. That one, or one that does not describe itself like this, is worked
+as any other program, through the driver. lab/gecko_test.py has the stand-in, and lab/lab_firefox.py lets the other tests of the lab run in a real one.
 """
 import contextlib
+import ctypes as c
 import re
+import threading
 import time
+from ctypes import wintypes as w
 
 import native
 import pc
 import privacy
 import reflex
 
-KIND, FRAME, ID, OFF = "MozillaWindowClass", 30024, 30011, 30022
-QUESTION = "chrome://global/content/commonDialog"       # "Leave this page?" and what a page asks with confirm()
+KIND, FRAME, WHO = "MozillaWindowClass", 30024, 30107
 PATIENCE = 1.5                                          # seconds one that has just started gets to say it
 known = {}                                              # (window, process) -> does it describe itself; until when that is believed
 
@@ -28,7 +32,7 @@ def ours(hwnd):
     """Is this a window of Firefox that can be worked like a page?"""
     if native.kind(hwnd) != KIND:
         return False
-    from page import client, comtypes, u, c, w          # here, because page.py needs this file
+    from page import client, comtypes, u                # here, because page.py needs this file
     pid = w.DWORD()
     u.GetWindowThreadProcessId(w.HWND(hwnd), c.byref(pid))
     says, until = known.get((hwnd, pid.value), (None, 0))
@@ -37,7 +41,8 @@ def ours(hwnd):
         fox = privacy.program(pid.value).casefold() in reflex.FOXES            # Thunderbird has windows of this kind, too
         while fox and not says:
             try:
-                says = client().ElementFromHandle(hwnd).GetCurrentPropertyValue(FRAME) == "Gecko"
+                el = client().ElementFromHandle(hwnd)
+                says = el.GetCurrentPropertyValue(FRAME) == "Gecko" and "MSAA Proxy" not in str(el.GetCurrentPropertyValue(WHO))
             except comtypes.COMError:
                 pass
             if says or time.monotonic() >= end:
@@ -47,43 +52,40 @@ def ours(hwnd):
     return says
 
 
-def called(a, root, id):
-    return root.FindFirst(4, a.CreatePropertyCondition(ID, id))
+def chosen(page, r, want, wait=1.2):
+    """Does the drop-down say so by now?"""
+    end = time.perf_counter() + wait
+    while time.perf_counter() < end:
+        if re.sub(r"\s+", " ", page.value_of(r)).strip().casefold() == " ".join(want.split()).casefold():
+            return True
+        time.sleep(.03)
+    return False
 
 
-def pages(a, root):
-    """The pages that can be seen, one or two side by side, and the questions that lie over them. Looks into no tab that is behind."""
-    seen, out, asks = a.CreatePropertyCondition(OFF, False), [], []
-    all_ = lambda el, how, rule: (lambda f: [f.GetElement(i) for i in range(min(f.Length, 60))])(el.FindAll(how, rule))
-    deck, shown = called(a, root, "tabbrowser-tabpanels"), a.CreateAndCondition(a.document, seen)
-    for part in all_(deck, 2, seen) if deck else [root]:
-        docs = all_(part, 4, shown)
-        asks += [d for d in docs if address(d).startswith(QUESTION)]
-        out += [d for d in docs if not address(d).startswith("chrome://")][:None if part is root else 1]          # behind the first one come the frames in it
-    return out, asks
+# ---- behind other windows ------------------------------------------------------------
+# Firefox gives each key to the page that had the cursor last. While he works in one of its windows, that is the page he sees, even for a letter that was sent to another window.
+# While he works in another program it is the page he saw last, and a new tab gets nothing. It also goes on naming the box that had the cursor then. All of that is right only in the
+# window that is active. So before it is worked in, a window that is behind is made the active one of Firefox's own. What he has in front stays in front and keeps his keys, and
+# the order of the windows stays as it was. When nothing was done there for a while, it is told that it is not active any more, or his next click would not count as coming back to it.
+IDLE = 15                                               # seconds. In between a list that has dropped down has to stay open
+woken, door = {}, threading.RLock()                     # window -> when something was last done in it
 
 
-def address(doc):
-    return doc.GetCurrentPropertyValue(30045) or ""
-
-
-def bar(a, root):
-    """The address field."""
-    box = called(a, root, "urlbar-input")
-    return box or (up := called(a, root, "urlbar")) and up.FindFirst(4, a.edit)
+class Input(c.Structure):
+    _fields_ = [("size", w.DWORD), ("flags", w.DWORD), ("active", w.HWND), ("focus", w.HWND), ("capture", w.HWND), ("menu", w.HWND), ("moving", w.HWND), ("caret", w.HWND), ("box", w.RECT)]
 
 
 @contextlib.contextmanager
 def raised(host, window, asked=True):
-    """Around an address in a tab of its own: Firefox takes one only while it is in front. So its window comes up for that long, and then the one he had comes back, unless he went somewhere else himself.
-    Not over a game, not where others see his screen, and not for something he did not ask for (asked). Then that is said before a tab is opened."""
+    """Around an address in a tab of its own. While he is in another window of the same Firefox, that one would get what is typed. So the window comes up for that long, and then the one he had comes
+    back, unless he went somewhere else himself. Not over a game, not where others see his screen, and not for something he did not ask for (asked). Then that is said before a tab is opened."""
     hwnd, his, desk = window.at["window_id"], native.u.GetForegroundWindow(), host.desktop
-    if not getattr(window, "fox", False) or his == hwnd:
+    if not getattr(window, "fox", False) or not elsewhere(hwnd):
         yield
         return
     import gaming, habits, undo, veil                   # here, because page.py needs this file
     from pilot import Stop
-    no = pc.Trouble("Firefox takes an address only while it is in front. Go to Firefox for a moment, then ask me again")
+    no = pc.Trouble("You are in another window of Firefox, and that one gets everything that is typed. Go to the one I need, or to another program, then ask me again")
     was, find = desk.front, lambda h: next((x for x in desk.windows() if x["window_id"] == h), None)
     if not asked or gaming.games.at(his) or veil.why(host) or not (x := find(hwnd)):
         raise no
@@ -101,52 +103,157 @@ def raised(host, window, asked=True):
             desk.front = was                    # "this window" is still the one he worked in
 
 
-def turn(a, page, where, row=None):
-    """Scroll by asking a part further on to come into view. Not one that lies in a list with a scroll bar of its own: then only that list would move.
-    With a row it is the list around that row, the smallest box that has more in it than it shows."""
-    from page import U, box_of
-    up, walk = where in ("up", "top"), a.RawViewWalker
+def front():
+    return native.u.GetForegroundWindow()
 
-    def beyond(box, el):
-        """What lies further up or down in it, the nearest first."""
-        found = el.FindAllBuildCache(4, a.CreateTrueCondition(), a.glimpse)
-        rows = [(e, e.CachedBoundingRectangle) for e in (found.GetElement(i) for i in range(found.Length))]
-        far = [(box[1] - b.top if up else b.bottom - box[3], e) for e, b in rows if b.right > box[0] and b.left < box[2] and 0 < b.bottom - b.top < box[3] - box[1]]
-        return sorted((x for x in far if x[0] > 2), key=lambda x: x[0])
 
-    def loose(e, box):
-        """Is there no smaller box between it and the part that is to scroll, which it lies outside of?"""
-        b, deep = box_of(e), 0
-        while (e := walk.GetParentElement(e)) and (o := box_of(e)) != box and (deep := deep + 1) < 60:
-            if o[3] > o[1] and (b[3] <= o[1] or b[1] >= o[3]):
-                return False
+def owner(hwnd, x):
+    """Does x belong to this window, as its menus and questions do?"""
+    while x:
+        if x == hwnd:
+            return True
+        x = native.u.GetWindow(w.HWND(x), 4)
+    return False
+
+
+def above(hwnd):
+    """The window that lies over it, without what nobody sees. Nothing if that always stays on top: then no other one lies there."""
+    x, u = hwnd, native.u
+    while x := u.GetWindow(w.HWND(x), 3):
+        if u.IsWindowVisible(w.HWND(x)) and not owner(hwnd, x):
+            return None if u.GetWindowLongW(w.HWND(x), -20) & 8 else x
+
+
+def elsewhere(hwnd):
+    """Is he in another window of the same Firefox? That one has the keys then."""
+    x, pid, its = front(), w.DWORD(), w.DWORD()
+    if not x or x == hwnd:
+        return False
+    native.u.GetWindowThreadProcessId(w.HWND(hwnd), c.byref(pid))
+    native.u.GetWindowThreadProcessId(w.HWND(x), c.byref(its))
+    return pid.value == its.value and not owner(hwnd, x)
+
+
+def state(hwnd):
+    i = Input(c.sizeof(Input))
+    return i if native.u.GetGUIThreadInfo(native.u.GetWindowThreadProcessId(w.HWND(hwnd), None), c.byref(i)) else Input()
+
+
+def active(hwnd):
+    """Does this window take itself for the active one? Only then is it true what it says about the cursor."""
+    return owner(hwnd, front()) or state(hwnd).active == hwnd
+
+
+def answers(hwnd):
+    """One that hangs would hold up whoever makes it the active one, and meanwhile nothing could be typed or stopped anywhere."""
+    return bool(native.u.SendMessageTimeoutW(w.HWND(hwnd), 0, 0, 0, 2, 800, c.byref(c.c_size_t())))
+
+
+def give(hwnd, to):
+    """Windows makes `to` the active window among those of Firefox and of this thread. Between programs nothing changes: that would take another call."""
+    if not answers(hwnd):
+        return
+    me, them, m = native.k.GetCurrentThreadId(), native.u.GetWindowThreadProcessId(w.HWND(hwnd), None), w.MSG()
+    native.u.PeekMessageW(c.byref(m), None, 0, 0, 0)    # without a queue of its own a thread cannot be joined
+    if native.u.AttachThreadInput(me, them, True):
+        try:
+            if not owner(hwnd, front()):                # he can have come back to it just now
+                native.u.SetActiveWindow(w.HWND(to))
+        finally:
+            native.u.AttachThreadInput(me, them, False)
+
+
+def wake(hwnd):
+    """Before a press or a key. No: he is in another window of the same Firefox, and what is typed would land there; or Windows did not make this one active. A press, and a text that is
+    given to a box itself, do work then."""
+    if owner(hwnd, front()):
         return True
-    part, box = page.doc, box_of(page.doc)
-    if row:
-        el, last = row["el"], None
-        while (el := walk.GetParentElement(el)) and el.CurrentControlType != 50030:
-            if (now := box_of(el)) != last and beyond(now, el):
-                part, box = el, now
-                break
-            last = now
-    rows = beyond(box, part)
-    if where in ("up", "down"):                 # most of one screen: the last one that is no further than that comes first
-        near = [x for x in rows if x[0] <= .85 * (box[3] - box[1])]
-        rows = near[::-1] + rows[len(near):]
-    else:
-        rows = rows[::-1]
-    for _, e in rows[:40]:
-        if loose(e, box):
-            e.GetCurrentPattern(10017).QueryInterface(U.IUIAutomationScrollItemPattern).ScrollIntoView()
-            return True
-    return False
+    if elsewhere(hwnd):
+        return False
+    with door:
+        if state(hwnd).active != hwnd:
+            over = above(hwnd)
+            give(hwnd, hwnd)
+            if over and above(hwnd) != over and not owner(hwnd, front()):       # it rose above other windows of Firefox
+                native.u.SetWindowPos(w.HWND(hwnd), w.HWND(over), 0, 0, 0, 0, 0x4213)       # no new place, size or activity, and no waiting for it
+            end = time.monotonic() + .3
+            time.sleep(.08)                             # it takes a moment until the page has heard of it and says where its cursor is
+            while not active(hwnd) and time.monotonic() < end:
+                time.sleep(.02)
+            if not active(hwnd) or elsewhere(hwnd):     # it did not work, or he went to another window of it just now
+                return False
+        if not woken:
+            threading.Thread(target=watch, daemon=True).start()
+        woken[hwnd] = time.monotonic()
+        light[1] = max(light[1], time.monotonic() + AWAKE)
+    return True
 
 
-def chosen(page, r, want, wait=1.2):
-    """Does the drop-down say so by now?"""
-    end = time.perf_counter() + wait
-    while time.perf_counter() < end:
-        if re.sub(r"\s+", " ", page.value_of(r)).strip().casefold() == " ".join(want.split()).casefold():
-            return True
-        time.sleep(.03)
-    return False
+def why(hwnd):
+    """What he is told when wake() says no."""
+    return ("he is in another window of Firefox, and that one gets everything that is typed. Nothing more was typed here" if elsewhere(hwnd) else
+            "Firefox does not take keys behind other windows right now, so nothing more was typed here") + ". Bring this window to the front first"
+
+
+def rest(hwnd):
+    """It is not the active window any more, as after he has gone to another program."""
+    if owner(hwnd, front()) or state(hwnd).active != hwnd:
+        return
+    other = native.u.CreateWindowExW(0x08000080, "Static", None, 0x80000000, 0, 0, 0, 0, None, None, None, None)        # never shown
+    try:
+        give(hwnd, other)
+    finally:
+        native.u.DestroyWindow(w.HWND(other))
+
+
+# While other windows cover all of its window, Firefox puts a page to sleep: it calls everything on it out of sight, and what changes there it says seconds later or not at all. native.lit() wakes it.
+# That lasts until nothing was read or typed there for a while, and then it can sleep again.
+AWAKE, light = 15, [False, 0]                           # seconds; is it on, and until when
+
+
+def rouse(hwnd, doc, wait=1):
+    """Is this page awake, or is it by now? doc: the one in front in that window."""
+    if light[0]:
+        light[1] = time.monotonic() + AWAKE
+    if not doc.CurrentIsOffscreen:
+        return True
+    if native.u.IsIconic(w.HWND(hwnd)):
+        return False
+    with door:
+        light[1] = time.monotonic() + AWAKE
+        if not light[0]:
+            light[0] = True
+            threading.Thread(target=shine, daemon=True).start()
+    end = time.monotonic() + wait
+    while doc.CurrentIsOffscreen:
+        if time.monotonic() > end:
+            return False
+        time.sleep(.015)
+    time.sleep(.05)                                     # it says what has changed meanwhile the next time it draws
+    return not doc.CurrentIsOffscreen                   # and he can have gone to another tab
+
+
+def shine():
+    try:
+        with native.lit():
+            while True:
+                time.sleep(.2)
+                with door:
+                    if time.monotonic() > light[1]:
+                        light[0] = False
+                        return
+    except BaseException:                               # otherwise it is another one's by now
+        light[0] = False
+        raise
+
+
+def watch():
+    while True:
+        time.sleep(min(.5, IDLE / 4))
+        with door:
+            for hwnd, when in list(woken.items()):
+                if time.monotonic() - when > IDLE and not state(hwnd).capture:          # nothing is being dragged
+                    rest(hwnd)
+                    del woken[hwnd]
+            if not woken:
+                return

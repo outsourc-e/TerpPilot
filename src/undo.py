@@ -514,7 +514,7 @@ def full(window, row):
     if row.get("plain"):
         import page
         try:
-            return page.clean(row["el"].GetCurrentPattern(10014).QueryInterface(page.U.IUIAutomationTextPattern).DocumentRange.GetText(-1))
+            return page.clean(page.paragraphs(row["el"].GetCurrentPattern(10014).QueryInterface(page.U.IUIAutomationTextPattern).DocumentRange))
         except (page.comtypes.COMError, ValueError, AttributeError):
             pass
     return window.value_of(row) if hasattr(window, "tap") else str(row.get("value") or "")
@@ -692,12 +692,17 @@ def swap(window, row, part, instead, want, gap, left):
             window.put(row, want)
         if not until(shows, 1.5):
             raise pc.Trouble("the box does not show it")
-    if fox and page.u.GetForegroundWindow() != window.at["window_id"]:          # behind other windows it takes nothing that is typed
+    if fox and not page.gecko.wake(window.at["window_id"]):         # he is in another window of it, and that one gets everything that is typed
         if part is not None and window.mixed(row):
-            raise Held("Behind other windows I can only replace all of that text in Firefox, and its links and pictures would be lost. Go to Firefox and say it again.")
+            raise Held("While you are in another window of Firefox I can only replace all of that text, and its links and pictures would be lost. Go to the one with the text and say it again.")
         return anew()
-    window.tap(*window.point(row))
-    time.sleep(.06)
+    if fox and not (mine := window.aim(row, window.point(row))):              # the press was lost, and the cursor is still where he was writing
+        if part is not None and window.mixed(row):
+            raise Held(f"{short(row['label']) or 'The box'} did not take the cursor, so I left it as it is. Say it again.")
+        return anew()
+    if not fox:
+        window.tap(*window.point(row))
+        time.sleep(.06)
     try:
         doc = row["el"].GetCurrentPattern(10014).QueryInterface(page.U.IUIAutomationTextPattern).DocumentRange
         mark = doc
@@ -723,7 +728,10 @@ def swap(window, row, part, instead, want, gap, left):
         if part is not None:
             raise Left(f"I cannot take just my part out of {short(row['label']) or 'the box'}, so I left it.")
         return anew() if fox else window.set(row, instead)
-    window.write(instead, window.lines(row) or fox and "\n" in instead) if instead else window.key("backspace")          # a text with line breaks can only have stood in a box that has lines
+    many, there = window.lines(row) or fox and "\n" in instead, lambda: not fox or window.cursor_in(row, mine)          # a text with line breaks can only have stood in a box that has lines
+    if not there():
+        raise Held(f"You went to another box meanwhile, so I left {short(row['label']) or 'that one'} as it is. Say it again.")
+    window.write(instead, many, **dict(still=there) if fox else {}) if instead else window.key("backspace")
     if not until(shows, 1.5 + len(instead) / 500):
         raise pc.Trouble("the words are back, but not the line breaks between them" if "".join(full(window, row).split()) == "".join(want.split()) else "the box does not show it")
 

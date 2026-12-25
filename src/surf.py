@@ -166,7 +166,7 @@ class Surf:
         page.steady()
         hits = places(page, text) or self.further(page, text, 6 if step.get("loose") else SPREAD)      # when it may not be meant like that, the brain should not wait long
         if not hits:
-            raise (Unsure if step.get("loose") else Trouble)(f"{text!r} is not on this page" + ", as far as Firefox has loaded it" * page.fox)
+            raise (Unsure if step.get("loose") else Trouble)(f"{text!r} is not on this page")
         way, last, at = step.get("step"), self.last, 0
         if way and last and last.text == text and last.url == page.url:
             at = (last.at + way) % len(hits)
@@ -183,7 +183,7 @@ class Surf:
     def further(self, page, text, most):
         """A page that loads more when its end comes up: go on until the words come, or nothing more does. Then back to where he was."""
         try:
-            p = page.doc.GetCurrentPattern(10004).QueryInterface(pages.U.IUIAutomationScrollPattern)
+            p = pages.scrolling(page.doc)
             now = lambda: (p.CurrentVerticalScrollPercent, p.CurrentVerticalViewSize)
             start, view = now()
             if start < 0:
@@ -214,7 +214,7 @@ class Surf:
         if not want or not known:
             raise Unsure("there are no tabs here")
         here = next((t for t in known if t["selected"]), None)
-        loud = [t for t in known if pages.makes_sound(t["el"].CachedName or "")] if SOUND.fullmatch(want) else []
+        loud = [t for t in known if pages.makes_sound(t["el"])] if SOUND.fullmatch(want) else []
         hit = loud[0] if len(loud) == 1 else tab_with(want, known, seen_at)
         if not hit and not SOUND.fullmatch(want):
             far = desk.elsewhere(lambda found: tab_with(want, found, seen_at), page.at["window_id"])
@@ -222,8 +222,6 @@ class Surf:
                 self.host.terppilot.window = desk.tab(far[0], far[1]["id"], page, stay=False)
                 self.where = far[1]["label"][:80]
                 return None
-        if SOUND.fullmatch(want) and not hit and page.fox:
-            raise Unsure("Firefox does not say which of its tabs makes sound. Go by their names, or ask him which one he means")
         if SOUND.fullmatch(want) and not hit:
             raise Trouble("no tab is making sound right now" if not loud else f"{len(loud)} tabs are making sound: " + ", ".join(repr(t["label"][:40]) for t in loud[:4]))
         if hit:
@@ -347,7 +345,8 @@ class Surf:
     def level(self, page):
         """The browser says how far it is zoomed, beside the address, as soon as that is not the usual size."""
         a = pages.client()
-        e = a.ElementFromHandle(page.at["window_id"]).FindFirst(4, a.CreateAndCondition(a.CreatePropertyConditionEx(pages.NAME, "%", 2), a.CreatePropertyCondition(pages.CLASS, "PageActionView")))
+        there = a.CreatePropertyCondition(pages.AUTO, "urlbar-zoom-button") if page.fox else a.CreateAndCondition(a.CreatePropertyConditionEx(pages.NAME, "%", 2), a.CreatePropertyCondition(pages.CLASS, "PageActionView"))
+        e = a.ElementFromHandle(page.at["window_id"]).FindFirst(4, there)
         m = e and re.search(r"(\d+) ?%", e.CurrentName or "")
         return int(m[1]) if m else None
 
@@ -365,8 +364,6 @@ class Surf:
             page.steady()
         if not page.doc:
             raise Trouble("there is no page to zoom here")
-        if page.fox:                            # it does not say its size the way Chrome does, and the wheel would turn whatever lies under his own pointer
-            raise Unsure("Firefox does not say how far it is zoomed, so nothing was done. Press its own keys instead: ctrl+plus, ctrl+minus, or ctrl+0 for the normal size")
 
         def shows(test, wait):
             end = time.perf_counter() + wait
@@ -374,6 +371,9 @@ class Surf:
                 time.sleep(.05)
             self.where = f"{self.level(page) or 100} percent"
             return ok
+        if page.fox:
+            return self.by_keys(page, size, shows)
+
         def at():
             now = self.level(page) or 100       # asked once: it searches the whole window
             return ZOOMS.index(min(ZOOMS, key=lambda z: abs(z - now)))
@@ -391,6 +391,28 @@ class Surf:
         if size in ("in", "out") and at() == was:
             raise Unsure("the page did not change its size")        # a drawing board, perhaps, that zooms by itself
         raise Trouble("the page did not change its size")
+
+    def by_keys(self, page, size, shows):
+        """Firefox has steps of its own, other ones in each version, and does not hear the wheel of a window that is not in front. So one key after the other, until it is there."""
+        now = lambda: self.level(page) or 100
+        before = last = now()
+        want = {"in": 501, "out": 0, "normal": 100}.get(size, size)
+        for _ in range(1 if size in ("in", "out") else 40):
+            up = want > last
+            if want == last:
+                break
+            page.chord("ctrl+plus" if up else "ctrl+minus")
+            if not shows(lambda size: (size or 100) != last, .8):
+                break                           # as far as it goes, or the page kept the key for itself
+            gone, last = last, now()
+            if min(gone, last) < want < max(gone, last):
+                if abs(gone - want) < abs(last - want):
+                    page.chord("ctrl+minus" if up else "ctrl+plus")
+                    shows(lambda size: (size or 100) == gone, .8)
+                break
+        if now() == before != want:
+            raise (Unsure if size in ("in", "out") else Trouble)("the page did not change its size")
+        return undo.setting(self.host, "setting", "the zoom", before, now, lambda old: self.zoom(page, old)) and None
 
     # ---- the rest of what an add-on has -------------------------------------
     def around(self):

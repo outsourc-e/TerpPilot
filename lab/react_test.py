@@ -81,7 +81,7 @@ def standing():
         """What he hears, how long it took, and what was pressed. later: green ones that come up after a moment."""
         r, pressed, begun = react.React(Fake(terppilot=Fake(check=lambda: None), push=lambda **k: None)), [], clock(); r.shot = lambda page: 0; r.together = lambda page: False; r.where = lambda page: "x.test"
         r.shapes = lambda shot, colour: list(others.get(colour, ())) if colour != "green" else green + (list(later) if clock() - begun > .1 else []); r.press = lambda row, *a: pressed.append(row["spot"][0])
-        said = r.watch(dict(do="react", colour="green", each=True, all=True, **more), Fake(at=dict(window_id=0), url="https://x.test/", doc=Fake(CurrentIsOffscreen=False)), most); return said, clock() - begun, pressed
+        said = r.watch(dict(do="react", colour="green", each=True, all=True, **more), Fake(at=dict(window_id=0), url="https://x.test/", doc=0, gone=lambda: False), most); return said, clock() - begun, pressed
     try:
         two = [q(100), q(300)]; said, took, pressed = game(two); check("they stand there the whole time: he hears so soon, and how to have them pressed", not pressed and took < .7 and "were there already" in said and "not the red ones" in said and "did not come up" not in said, (said, round(took, 1)))
         said = game(two, dict(blue=[q(200)]))[0]; check("it names a colour that is there", "not the blue ones" in said, said); said = game(two, {})[0]; check("and none if there is none", "were there already" in said and "Say" not in said, said)

@@ -30,7 +30,8 @@ def sweep():
         sys.path[:0] = [ROOT, LAB]
         import psutil, lab_chrome
         for p in psutil.process_iter(["name", "cmdline"]):
-            if p.info["name"] in ("chrome.exe", "msedge.exe") and "--user-data-dir=" + lab_chrome.PROFILE in (p.info["cmdline"] or []) and not any(x.startswith("--type=") for x in p.info["cmdline"]):
+            if p.info["name"] in ("chrome.exe", "msedge.exe") and "--user-data-dir=" + lab_chrome.PROFILE in (p.info["cmdline"] or []) and not any(x.startswith("--type=") for x in p.info["cmdline"]) or \
+                    p.info["name"] == "firefox.exe" and lab_chrome.PROFILE in (p.info["cmdline"] or []):
                 for q in p.children(recursive=True) + [p]:
                     q.kill()
     except (psutil.Error, OSError):

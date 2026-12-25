@@ -178,6 +178,17 @@ def risky(name):
     return bool(STRONG.search(name) or FIRST.search(name) or effects.effect(name))
 
 
+def staying(window):
+    """Before something that takes a moment. What this gives is called right before an address is opened there: in Firefox he can have gone to another tab meanwhile, and that one would leave its page."""
+    return window.staying() if getattr(window, "fox", False) else lambda: None
+
+
+def visits(window, url, still):
+    """Open the address in the tab that it is meant for. still: from staying(), from the time when that was the one in front."""
+    still()
+    return window.visit(url, still) if getattr(window, "fox", False) else window.visit(url)
+
+
 SEARCHY = re.compile(r"search|\bfind\b|look ?up|filter|address bar|jump to|suche", re.I)
 LINK_DOES = re.compile(r"^\W*(send|pay|transfer|authorize|approve|accept|allow|agree|withdraw|sell|submit|publish|grant)\b", re.I)      # as all there is to it: "Send", not "Send in the clowns tonight"
 # Switches that keep him safe, and those that open a door for others.
@@ -868,7 +879,7 @@ class TerpPilot:
                 return f'Type "{whole(typed)}" in {window.app or "this window"}, where a new line can send it'        # there it is the Enter key
             if do == "type" and disguise.menu_open(self.steps):
                 return f'Type "{whole(typed)}" while a menu is open, where each letter is a command'
-            if do == "type" and page and not at and "type" in self.warned and not window.blind and not getattr(window, "painted", None) and not getattr(window, "fox", False) and not (self.his(typed) or window.typing()):       # in Firefox write() refuses it, so there is nothing to ask
+            if do == "type" and page and not at and "type" in self.warned and not window.blind and not getattr(window, "painted", None) and not (self.his(typed) or window.typing()):
                 return f'Type "{whole(typed)}" where the cursor is in no box, so each letter can be a shortcut'
             typed = knobs.flat(typed)
             if do == "set" and page and at and at["role"] == "TreeItem":        # one that has nothing to open is pressed by it
@@ -1095,7 +1106,7 @@ class TerpPilot:
             r = window.read().cursor() if keys == "space" else None
             what = self.risk(dict(do="click", id=r["id"]), window) if r and r["id"] in window.rows else None
             if keys == "space" and not r and getattr(window, "fox", False):
-                return "Press space, and Firefox does not say on what"          # it tells where the cursor is only while it is in front
+                return "Press space, and Firefox does not say on what"          # where the cursor was before somebody asked it for the first time, it never tells
             if what or not window.blind:
                 return what
         if self.typed and not disguise.left(self.steps, True) and (disguise.since(self.steps)[1] or {}).get("do") != "set":
@@ -3127,7 +3138,7 @@ class TerpPilot:
                     break
             else:
                 well = not (way["shows"] and self.shows(page, shows())) and not self.no
-                if well and fills and last and last[0] and not (self.kept and self.kept.state == "yes") and not any(now > had for now, had in zip(times(), last[1])):       # it said all that before already, and nothing came to it. The brain could not tell either, and might save it twice
+                if well and fills and last and last[0] and not (self.kept and self.kept.state == "yes") and not until(lambda: any(now > had for now, had in zip(times(), last[1])), .4):       # it said all that before already, and nothing came to it. The brain could not tell either, and might save it twice
                     return end("unproven", f"I pressed {ran[-1][:60]}, but the window says the same as before, so I cannot tell whether it worked.", quick=False)
                 if well and self.kept and self.unsaved(shows()):
                     return end("unproven", self.kept.say(), quick=False)
@@ -3202,14 +3213,14 @@ class TerpPilot:
                 spot = self.aim(value, page)
                 if spot is None:
                     return None
-                step, pressed = dict(do="click", id=value["id"]), True
+                step, pressed, still = dict(do="click", id=value["id"]), True, staying(page)
                 key = next(m[1] for _, item in reflex.ITEMS for m in [item.search(value["value"])] if m)
                 if not getattr(page, "video", lambda r: False)(value):
                     page.tap(*spot)
                 self.first = spent()
                 if not until(lambda: key in page.steady().url, 1.5):
                     self.check()
-                    page.visit(value["value"])          # the press went astray, but the link says where it leads
+                    visits(page, value["value"], still)         # the press went astray, but the link says where it leads
                     if not until(lambda: key in page.steady().url, 3):
                         raise Stop("it did not open")
             elif kind in ("full", "unfull"):
@@ -3285,8 +3296,9 @@ class TerpPilot:
                 if tab or far:
                     show(tab) if tab else None
                     self.check()
-                    before = page.steady().links(), page.which()
-                    page.visit(address) or page.arrived(before)
+                    still, before = staying(page), (page.steady().links(), page.which())
+                    still()
+                    visits(page, address, still) or page.arrived(before)
                 else:
                     self.window = desktop.go(address, False, page if getattr(page, "tabs", None) else None)
             else:                               # search
@@ -3296,12 +3308,14 @@ class TerpPilot:
                 found = lambda: page.steady() and ((page.url, page.title) != was or page.another(before[1]))      # the same words again: the same address, loaded anew
                 self.check()
                 self.emit("doing", step=step, name=name)
+                still = staying(page)
                 took = bool(box) and page.seek(box, what)
                 self.first = self.first or spent()
                 if not (took and until(found, 2.5)):
                     if not address:
                         raise Stop("the search box did not react")
-                    same = page.visit(address)
+                    still()
+                    same = visits(page, address, still)
                 same or page.arrived(before)
             if known:
                 undo.after(self, step, self.window, known)

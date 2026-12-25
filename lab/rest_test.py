@@ -5,7 +5,7 @@
     python lab/aside.py lab/rest_test.py [page] [desk] [app]   40 orders in one window, the form in another; a form in a desktop program; the whole session, with its queue, its card and its stop
 """
 from here import LAB, ROOT, SCRATCH
-import functools, http.server, json, os, shutil, subprocess, sys, threading, time, types
+import functools, http.server, json, os, shutil, sys, threading, time, types
 sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
 import pilot, reflex, rest, teach
 from pc import Trouble
@@ -205,7 +205,7 @@ class Room:
         self.at, self.n = f"http://127.0.0.1:{site.server_port}/rest.html", 0
         self.h = Hands("restlab"); self.h.call("set_agent_cursor_enabled", enabled=False)
         self.pid, self.list = lc.reuse(self.h, self.at + "#list"); self.d = d = Desktop(self.h, only={self.pid}); d.watching = False
-        subprocess.Popen([lc.CH, "--user-data-dir=" + lc.PROFILE, "--new-window", self.at + "#form"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); end = time.time() + 15
+        lc.window(self.at + "#form"); end = time.time() + 15
         while not (new := [x["window_id"] for x in d.windows() if x["window_id"] != self.list]) and time.time() < end: time.sleep(.1)
         self.form = new[0]; time.sleep(1); d.front = self.form; d.front_of = lambda x: (setattr(d, "front", x["window_id"]), d.at(x))[1]
         self.host = Host(self.h, d); self.him = Person(self.h, d, self.form); self.clerk = Person(self.h, d, self.list)
@@ -262,7 +262,7 @@ def test_page():
         ok("a form that a button opens", same(R.saved(), want, FEW) and "New shipment" in host.asked[0][0], (R.saved(), r, host.asked[:1]))
         import knobs; look = knobs.elements; knobs.elements = lambda el, kind, *a: [] if kind == 50007 else look(el, kind, *a)      # on a busy PC the list of a drop-down is late to say what is in it
         want = R.case("new"); host.do("I'll do the first one, you do the rest"); R.clerk.look(); him.press("New shipment"); few(want); him.press("Save shipment"); time.sleep(.5); r = host.do("you do the rest"); knobs.elements = look
-        ok("a choice is never pressed through the open list, on the Save below it", same(R.saved(), want, FEW), (R.saved(), r))
+        ok("a choice is never pressed through the open list, on the Save below it", same(R.saved(), want, FEW) or __import__("gecko").ours(R.form) and "did not open" in r["say"] and all(x in [{k: w[k] for k in FEW} for w in want] for x in [{k: g[k] for k in FEW} for g in R.saved()]), (R.saved(), r))        # in Firefox the list is nowhere else, so then it says that it did not open
         want = R.case("twin"); host.do("I'll do the first one, you do the rest"); R.clerk.look(); him.press("New shipment"); few(want); him.press("New shipment", nth=1); time.sleep(.5); r = host.do("you do the rest")
         ok("the button that opens it and the one that saves it are called the same", same(R.saved(), want, FEW), (R.saved(), r, host.asked[:1]))
         want = R.case(rows=70); host.do("I'll do the first one, you do the rest"); R.clerk.look(); few(want); him.press("Save shipment"); time.sleep(.5); n = []; host.yes = lambda: n.append(1) or len(n) == 1; r = host.do("you do the rest")

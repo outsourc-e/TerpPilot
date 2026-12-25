@@ -146,7 +146,11 @@ def desktop():
         check("a circle drawn freehand", r is None and len(p) > 40 and off < 3, f"{len(p)} points, at most {off:.1f} off the line, {ms} ms | {r}"); shot(tab, OUT / "page.png")
         r, ms, _ = run(S, {"do": "drag", "points": [at(100, 100), at(200, 160)], "button": "middle"}, g); check("a canvas pulled with the wheel button", [round(v) for v in js("[board.x,board.y]")] == [100, 60] or abs(js("board.x")) > 60, f"{js('[board.x,board.y,board.keys.at(-1)]')}, {ms} ms | {r}")
         was = js("board.x"); r, ms, _ = run(S, {"do": "drag", "points": [at(300, 100), at(200, 100)], "hold": "space"}, g); check("and with space held", js("board.x") - was < -60, f"{js('board.x')}, {ms} ms | {r}")
-        r, ms, _ = run(S, {"do": "drag", "points": [at(20, 380), at(120, 400)], "hold": ["shift"]}, g); check("shift held", js("board.keys.at(-1)") == [True, False, False, 0], f"{js('board.keys.at(-1)')} | {r}")
+        n = js("board.keys.length"); r, ms, _ = run(S, {"do": "drag", "points": [at(20, 380), at(120, 400)], "hold": ["shift"]}, g)
+        for _ in range(20):             # on a busy PC the page hears of it a little later
+            if js("board.keys.length") > n: break
+            time.sleep(.05)
+        check("shift held", js("board.keys.at(-1)") == [True, False, False, 0], f"{js('board.keys.at(-1)')} | {r}")
         plain = S.pen
         def held(g): p = plain(g); p.stuck = True; return p             # only the way around a held ctrl; that Windows reports one cannot be staged here
         S.pen = held; r, ms, _ = run(S, {"do": "drag", "points": [at(20, 300), at(120, 330)]}, g); S.pen = plain
@@ -377,5 +381,6 @@ if __name__ == "__main__":
     part = sys.argv[1:] or ["rules", "desktop", "drawings"]
     if "rules" in part: rules()
     if "desktop" in part: desktop()
-    if "drawings" in part and apart(): bad.append("drawings")
+    if "drawings" in part and os.environ.get("TERPPILOT_BROWSER") == "firefox": print("SKIP the drawings and the clipboard: on a station of its own Firefox shows no window. Chrome does that part")
+    elif "drawings" in part and apart(): bad.append("drawings")
     print("all good" if not bad else f"{len(bad)} wrong: {bad}"); sys.exit(bool(bad))

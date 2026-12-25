@@ -190,6 +190,7 @@ def forms(R):
 def talk(R):
     for site, path, called in (("twitch", "/popout/terptest/chat", "Twitch"), ("youtube", "/yt/live_chat", "YouTube"), ("kick", "/kick/popout/terptest/chat", "Kick")):
         new(); R.o.state = dict(site=site, name="terptest"); R.go(path); line = "be right back, five minutes"
+        if site == "youtube" and __import__("gecko").ours(R.hwnd): got = R.say("read me chat"); check("YouTube in Firefox: it says why it cannot read that", not R.said and "does not say who wrote what" in got, (R.said, got)); continue
         got = R.say("read me chat"); check(f"{called}: the last lines, word for word", [x.replace("@", "") for x in R.said] == ["ada: hello. bob: first time here."], (R.said, got))
         got = R.say(f"tell chat {line}", yes=False); check(f"{called}: asked to the letter, and a no sends nothing", not SENT and len(R.asked) == 1 and R.asked[0][0].startswith(f'Send "{line}" to '), (R.asked, SENT, got))
         got = R.say(f"tell chat {line}", yes=True); check(f"{called}: a yes sends exactly that, once, and it says so when it is there", SENT == [line] and "Sent to" in got, (SENT, got))

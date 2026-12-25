@@ -381,7 +381,12 @@ More: certain ids, a second button after each, columns by hand, rows he did hims
         if asked.isdigit() and not isinstance(ids, list) and 0 < self.total - self.begun < most and not self.wrong:
             self.notes.append(f"I found only {self.total - self.begun} of the {most}.")
         if not asked.isdigit() and not isinstance(ids, list) and items and self.wrong == 0 and not cut:
-            new = sum(x["row"].get("selected") == one.get("selected") and not any(self.same(x["parts"], parts, False) for parts in self.known) for x in self.items(one)[0])
+            def came():
+                return sum(x["row"].get("selected") == one.get("selected") and not any(self.same(x["parts"], parts, False) for parts in self.known) for x in self.items(one)[0])
+            new, was, end = came(), None, time.perf_counter() + .5
+            while self.web and new != was and time.perf_counter() < end:         # the list may be drawn anew just now
+                time.sleep(.06)
+                new, was = came(), new
             if new:
                 self.notes.append(f"{new} more came up meanwhile, and I left them alone.")
 
@@ -457,7 +462,7 @@ More: certain ids, a second button after each, columns by hand, rows he did hims
         now = self.seen()
         if self.over(row, box):             # many sites keep a bar at the top or the bottom: to the middle, then
             try:
-                doc, p = self.window.doc.CurrentBoundingRectangle, self.window.doc.GetCurrentPattern(10004).QueryInterface(page.U.IUIAutomationScrollPattern)
+                doc, p = self.window.doc.CurrentBoundingRectangle, page.scrolling(self.window.doc)
                 high, part = doc.bottom - doc.top, p.CurrentVerticalViewSize
                 was, end = self.window.point(row), time.perf_counter() + .4
                 off = was[1] - (doc.top + doc.bottom) / 2
@@ -593,6 +598,7 @@ More: certain ids, a second button after each, columns by hand, rows he did hims
         """Wait until the press has shown what it did. A question that comes up is answered only with a yes of his."""
         start = time.perf_counter()
         end, answered, first = start + (2.5 if self.dialog else 1.5), 0, not self.done and not self.dialog
+        question, shut = None, 0                # the button that answered, and since when it is gone. Until then the page behind it is out of reach, and its items only look as if they were gone
         while True:
             now = self.seen()
             new = [r for i, r in now.items() if i not in before]
@@ -600,10 +606,13 @@ More: certain ids, a second button after each, columns by hand, rows he did hims
             if asked:
                 self.agree(item, asked, " ".join(r["label"] for r in new if r["role"] == "Text"), rest)
                 answered, before, start = answered + 1, before | now, time.perf_counter()
-                end = start + 2.5
+                end, question, shut = start + 2.5, asked["id"], 0
                 continue
             t = time.perf_counter()
-            if self.changed(item):
+            shut = shut or t * (question not in now)
+            if question and t < end and (not shut or t - shut < .08 * self.window.fox):         # Firefox tells of the page itself a moment later
+                pass
+            elif self.changed(item):
                 if self.web and self.window.url.split("#")[0] != self.where[0]:
                     raise Trouble("pressing it led to another page, so I stopped")
                 if (not self.dialog or answered or t > end) and (t - start > .35 or not first):       # the first one shows whether a question follows

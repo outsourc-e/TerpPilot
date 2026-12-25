@@ -155,7 +155,7 @@ def window():
 
     def made():
         found = []; native.u.EnumWindows(native.PROC(lambda h, _: found.append(h) or True), 0); pid = native.w.DWORD()
-        return [h for h in found if native.kind(h) == "Chrome_WidgetWin_1" and native.u.IsWindowVisible(native.w.HWND(h)) and (native.u.GetWindowThreadProcessId(native.w.HWND(h), ctypes.byref(pid)), pid.value == p.pid)[1]]
+        return [h for h in found if native.kind(h) in ("Chrome_WidgetWin_1", "MozillaWindowClass") and native.u.IsWindowVisible(native.w.HWND(h)) and (native.u.GetWindowThreadProcessId(native.w.HWND(h), ctypes.byref(pid)), pid.value == p.pid)[1]]
     try:
         subprocess.Popen([chrome.CH, "--user-data-dir=" + chrome.PROFILE, "--incognito", at + "/secret"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); end = time.time() + 20
         while len(made()) < 2 and time.time() < end: time.sleep(.1)

@@ -63,9 +63,12 @@ class Link:                                     # what the browser gives for a l
     def GetCurrentPattern(s, _): return s
     def QueryInterface(s, _): return s
     def Invoke(s): did.append("its link")
+real = web.showing, web.client; web.showing, web.client = lambda *_: "his page", lambda: NS(ElementFromHandle=lambda _: None, CompareElements=lambda a, b: a == b)
 for name, at, value, now, want in (("a video", LIST, ONE, ONE, "its link"), ("the row is an advert by now", LIST, ONE, "https://ads.example/click", ONE), ("the row has gone", LIST, ONE, None, ONE), ("a channel", LIST, "https://www.youtube.com/@somebody", "x", "the place"), ("a video on another page", "https://news.example", ONE, ONE, "the place")):
-    did, p = [], web.Page.__new__(web.Page); p.url, p.stir, p.reach, p.tap, p.visit = at, lambda: None, lambda r: (1, 1), lambda *a: did.append("the place"), did.append
+    did, p = [], web.Page.__new__(web.Page); p.url, p.stir, p.reach, p.tap, p.visit = at, lambda: None, lambda r: (1, 1), lambda *a: did.append("the place"), lambda url, still=None: did.append(url)
+    p.at, p.doc, p.staying = dict(window_id=1), "his page", lambda: None        # he stays in this tab
     p.click(dict(web=True, role="Hyperlink", value=value, label="x", el=Link(now))); check(f"{name}: pressed by {'its address' if want == ONE else want}", did == [want], did)
+web.showing, web.client = real
 code = Path(pilot.__file__).read_text("utf-8"); taps = [m.start() for m in __import__("re").finditer(r"page\.tap\(\*spot\)", code)]
 check("nothing on a page is pressed by its place before it was tried by its link", all('"video"' in code[at - 260:at] or "button[0]" in code[at - 260:at] for at in taps) and len(taps) == 3, len(taps))
 HOLE = ("https://en.wikipedia.org/wiki/Black_hole", "Black hole - Wikipedia"); GO_ON = "Go to Wikipedia and look up black holes"         # the article was open in a tab already, so nothing changed
@@ -268,7 +271,7 @@ class Bar:
     def GetCurrentPropertyValue(s, what): return s.text
 def visits(url, loads=(), after=None, title_after=None):
     """loads: is it loading, look after look. Gives how it ended and how long it took."""
-    bar, left = Bar(), list(loads); p = pages.Page.__new__(pages.Page); p.__dict__.update(at=dict(window_id=1), url="https://en.wiki.example/wiki/Cat", title="Cat", asks="", tap=lambda *a: None, chord=lambda *a: None, quit=lambda: False, fox=False, which=lambda: None)
+    bar, left = Bar(), list(loads); p = pages.Page.__new__(pages.Page); p.__dict__.update(at=dict(window_id=1), url="https://en.wiki.example/wiki/Cat", title="Cat", asks="", tap=lambda *a, **k: None, chord=lambda *a: None, quit=lambda: False, fox=False, which=lambda: None)
     p.chars = lambda t, *a: setattr(bar, "text", t); p.loading = lambda: left.pop(0) if left else False
     def key(k):
         if k == "enter": bar.text = "en.wiki.example/wiki/Cat"; after and p.__dict__.update(url=after, title=title_after)

@@ -84,9 +84,13 @@ def loud(window, text):
     try:
         import page
         el, up = row and row["el"], page.client().ControlViewWalker
+        if fox := bool(el) and el.CurrentFrameworkId == "Gecko":         # it leaves a box without a name out of the short list, also one that is an alert
+            up = page.client().RawViewWalker
         for _ in range(3):
             if not el:
                 return False
+            if fox and el.CurrentControlType == 50026 and not el.GetCurrentPropertyValue(30101):         # it has no answer the first time that somebody asks for this
+                time.sleep(.02)
             if el.GetCurrentPropertyValue(30135) or el.GetCurrentPropertyValue(30101) in ("alert", "status", "alertdialog"):
                 return True
             el = up.GetParentElement(el)
@@ -426,6 +430,8 @@ class Press:
         out = [] if page else [native.message(h)[0] or "a window named " + native.title(h) for h in native.popups(self.window) if h not in self.boxes and (how != "few" or native.says(h))]
         if page and len(window.body) < 8 and any(k.endswith(" says") for k in new):
             out = [" ".join(t for t in new.values() if t not in ("OK", "Cancel") and not t.endswith(" says"))]      # a page's own message box: nothing else can be read behind it
+        if page and (box := {flat(r["label"]) for r in window.body if r.get("win") == self.window and r["role"] == "Text"}):         # in Firefox the page behind it is still there
+            out = [" ".join(t for k, t in new.items() if k in box and k not in window.url.casefold())]
         if not out and len(new) <= (3 if how == "few" else 14):         # a whole new page is news, not an answer to the press
             links = {flat(r.get("label")) for r in window.rows.values() if r["role"] == "Hyperlink"}        # "Why the launch failed" is something to read
             mine = lambda k: any(k in t or t in k and 2 * len(t) > len(k) and not bad(around(k, self.typed)) for t in self.typed)       # his own words, now shown as a post, can say "wrong" as well
