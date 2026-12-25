@@ -111,7 +111,10 @@ class LocalVoice(Silent):
         except Exception:                       # then it is tried again, and told, when there is something to say
             pass
         while True:
-            n, line, whole = self.lines.get()
+            if (got := self.lines.get()) is None:           # closed: the voice's model goes with this thread
+                self.engine = None
+                return
+            n, line, whole = got
             with self.lock:
                 before = next((self.saying[i - 1][1] if i else "" for i, s in enumerate(self.saying) if s[0] == n), None)
             if before is None:                  # hushed meanwhile
@@ -193,6 +196,7 @@ class LocalVoice(Silent):
         self.hang_up()
         if isinstance(self.engine, Server):
             self.engine.close()
+        self.lines.put(None)
 
 
 # ---- the voices -----------------------------------------------------------

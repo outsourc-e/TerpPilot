@@ -144,6 +144,10 @@ class Past:
             self.count += 1
             deed.n = self.count
             self.done = self.done[-499:] + [deed]
+            for d in self.done:
+                if d.kind != "files" and deed.at - d.at > AGE:      # jobs() gives it no more, and the way back holds whole windows, documents and pictures
+                    d.back = d.settle = d.was = None
+                    d.waits = bool          # no longer
         return deed
 
     def drop(self, deed):

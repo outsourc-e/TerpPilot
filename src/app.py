@@ -236,6 +236,7 @@ def narrates(s):
 
 class Session:
     """Everything behind one call window."""
+    waking, gone = None, False              # the thread that fetches the thinker; is all of this over
     wake, idle, soon = None, 0, -99         # see wake.py; the seconds of silence for this call if it is a short one, and when one was begun that is not up yet
     lastly, rest = "", None         # the last thing it was given to say, for "say that again"; what he did not hear of it because he cut in
     mouth = None                        # this PC's own voice beside the live one, see count.py
@@ -306,22 +307,24 @@ class Session:
         def call_up():                      # without it he can still type; Talk tries again
             self.voiced()
             return True
-        builds = dict(voice=call_up, brain=self.new_brain, thinker=self.new_thinker)
+        self.thinker, self.gone = None, False
+        self.warm_thinker()                 # nobody waits for this one: Talk and everyday requests do without it
+        builds = dict(voice=call_up, brain=self.new_brain)
         threads = [threading.Thread(target=make, args=kv, daemon=True) for kv in builds.items()]
         [t.start() for t in threads]
-        end = time.time() + (300 if "local" in (parts.now()["brain"]["use"], parts.now()["thinker"]["use"]) else 60)      # a model on his own PC is loaded from disk first
+        end = time.time() + (300 if parts.now()["brain"]["use"] == "local" else 60)      # a model on his own PC is loaded from disk first
         [t.join(max(0, end - time.time())) for t in threads]
         if self.alone and not silent.on:
             self.ears.up.wait(90)               # nobody else listens, so there is no Talk without them
         if "brain" not in up:
-            self.desktop.watching = False
+            self.gone, self.desktop.watching = True, False
             self.timers.close()                 # Windows rings meanwhile, and the next start reads them from the file
-            for x in (self.voice, self.host, self.ears, self.hands, up.get("thinker")):         # he can choose another brain now, and then all of this starts anew
+            for x in (self.voice, self.host, self.ears, self.hands, self.thinker):         # he can choose another brain now, and then all of this starts anew
                 x and x.close()
             if "brain" not in broke and brains.BUSY or re.search(r"(?i)(?:hit|reached) your|usage limit|limit reached|rate.?limit|out of (?:extra )?usage|credit balance|no credit|overloaded|too much .*right now|internal server|problem \(5", str(broke.get("brain"))):
                 renew.up()                      # a plan that is used up or a busy service is no fault of a new version, so that one stays
             raise RuntimeError(brains.plainly(broke["brain"]) if "brain" in broke else "The brain took too long to start.")
-        self.thinker, self.searcher = up.get("thinker"), None       # without this one the short things still work; it is tried again when needed
+        self.searcher = None
         self.terppilot, self.goals = TerpPilot(self.hands, up["brain"], self.approve, self.on_step), 0
         self.terppilot.host, self.terppilot.mend = self.host, self.mend
         self.terppilot.memory = self.host.addons.get("memory")
@@ -406,6 +409,20 @@ class Session:
         before, self.fell = self.fell, (bad, time.monotonic())
         if bad and (before[0] != bad or before[1] + 60 < time.monotonic()):
             self.push(t="note", text=text)
+
+    def warm_thinker(self):
+        def warm():
+            setup, new = parts.now(), None
+            try:
+                new = self.new_thinker()
+            except Exception as e:              # without it the short things still work; it is tried again when it is needed
+                self.log("note", text=f"no thinker yet: {e!r}"[:300])
+            if new and (self.gone or self.thinker or parts.NOW is not setup):       # too late: all of this has ended, or there is another one
+                new.close()
+            elif new:
+                self.thinker = new
+        self.waking = threading.Thread(target=warm, daemon=True)
+        self.waking.start()
 
     def warm_search(self):
         def warm():
@@ -3096,8 +3113,11 @@ class Session:
             self.warming.join(15)
             if self.searcher is None or self.searcher.gone():
                 self.searcher = self.search_brain()
-        elif self.thinker is None or self.thinker.gone():
-            self.thinker = self.new_thinker()
+        else:
+            if self.thinker is None and self.waking:        # still on its way since the start
+                self.waking.join(300 if parts.now()["thinker"]["use"] == "local" else 60)
+            if self.thinker is None or self.thinker.gone():
+                self.thinker = self.new_thinker()
         return self.searcher if look else self.thinker
 
     def thought(self, brain, question, talk, needs):
@@ -3155,6 +3175,7 @@ class Session:
             old.close()
 
     def close(self):
+        self.gone = True
         self.end()
         meter.book.save()
         self.desktop.watching = False

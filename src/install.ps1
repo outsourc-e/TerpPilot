@@ -283,6 +283,11 @@ if ($have -ne $want) {          # an update may ask for a newer one, for its sec
     else { Note 'Not there. TerpPilot opens in Edge instead: it works, but without drawing on the screen. install.cmd -Keep tries again.' }
 }
 
+# What came along and nobody here loads, about 70 MB: the windows' own menus in 50 languages, and OpenCV's reader for video files. If one stays, that is no harm
+Get-ChildItem -LiteralPath "$electron\dist\locales" -Filter '*.pak' -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'en-US.pak' } | Remove-Item -Force -ErrorAction SilentlyContinue
+Get-ChildItem -LiteralPath (Join-Path $Venv 'Lib\site-packages\cv2') -Filter 'opencv_videoio_ffmpeg*.dll' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+try { & $Py -m compileall -q -x node_modules (Join-Path $Root 'src') 2>&1 | Out-Null } catch {}           # or the first start does it, while he waits
+
 $env:CODEX_NON_INTERACTIVE = '1'        # or its installer asks whether to start Codex right away
 foreach ($who in $get) {
     $p = $plans[$who]; $pack = $p.pack

@@ -8,6 +8,7 @@ import re
 import threading
 import time
 import unicodedata
+import weakref
 
 import numpy as np
 
@@ -101,10 +102,10 @@ class Judge:
         from faster_whisper.tokenizer import Tokenizer
         self.net, self.last, self.slow = model.model, threading.local(), model.model.device == "cpu"
         self.tokens = Tokenizer(model.hf_tokenizer, model.model.is_multilingual, task="transcribe", language="en")
-        take_in = model.encode
+        take_in, me = type(model).encode, weakref.ref(model)       # held by its own encode, the model would stay in memory for minutes after another one took its place
 
         def encode(sound):
-            self.last.sound = take_in(sound)
+            self.last.sound = take_in(me(), sound)
             return self.last.sound
         model.encode = encode
 

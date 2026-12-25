@@ -1,0 +1,68 @@
+name: how heavy it is
+# How long TerpPilot loads, what it holds and what it costs while nothing happens: lab/weigh.py. By hand, for a change that is about that.
+on:
+  push:
+    branches: ['claude/project-thread-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+jobs:
+  python:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['load first disk idle', 'ears']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r lab/requirements.txt
+      - run: python lab/weigh.py ${{ matrix.part }}
+        if: ${{ matrix.part != 'ears' }}
+      - name: ears
+        if: ${{ matrix.part == 'ears' }}
+        shell: bash
+        run: |
+          cat > /tmp/e.py <<'E'
+          import sys, types, psutil, numpy, subprocess, wave, os
+          sys.path[:0] = ["src"]
+          if sys.argv[1] == "without": sys.modules["av"] = types.ModuleType("av")
+          import light; W = light.whisper().WhisperModel; mb = lambda: psutil.Process().memory_info().private >> 20
+          a = mb(); m = W("tiny.en", device="cpu", compute_type="int8"); w = wave.open("s.wav"); x = numpy.frombuffer(w.readframes(w.getnframes()), numpy.int16).astype(numpy.float32) / 32768
+          s, _ = m.transcribe(x, vad_filter=True); print(sys.argv[1], a, [t.text for t in s], mb())
+          E
+          powershell -Command "Add-Type -A System.Speech; \$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; \$f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, 16, 1); \$s.SetOutputToWaveFile('s.wav', \$f); \$s.Speak('Open the calendar and tell me what is next.'); \$s.Dispose()"
+          python /tmp/e.py with; python /tmp/e.py without; python /tmp/e.py with; python /tmp/e.py without
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install TerpPilot without a model
+        shell: cmd
+        run: |
+          mkdir data 2>nul
+          (echo [brain]& echo use = "local"& echo address = "http://127.0.0.1:9/v1"& echo model = "script"& echo [voice]& echo use = "none"& echo [ears]& echo use = "off") > data\setup.toml
+          call install.cmd -Keep -Yes
+          if not exist .venv\Scripts\python.exe exit /b 1
+          exit /b 0
+      - name: What the installer left out, and that it works without
+        shell: bash
+        run: |
+          ls src/shell/node_modules/electron/dist/locales .venv/Lib/site-packages/cv2/*.dll || true; ls src/__pycache__ | wc -l
+          .venv/Scripts/python -c "import cv2, numpy; print(cv2.__version__, cv2.imdecode(cv2.imencode('.png', numpy.zeros((9, 9, 3), numpy.uint8))[1], 1).shape)"
+      - run: .venv\Scripts\python lab/aside.py lab/weigh.py shell
+      - run: .venv\Scripts\python -m pip install -q -r lab/requirements.txt
+        if: always()
+      - run: .venv\Scripts\python lab/install_test.py
+        if: always()

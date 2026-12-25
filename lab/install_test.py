@@ -274,6 +274,7 @@ def the_window():
     with zipfile.ZipFile(site / name, "w") as z:
         z.writestr("electron.exe", "x")
         z.writestr("version", "44.13.3")
+        for f in ("en-US", "de", "fr"): z.writestr(f"locales/{f}.pak", "x")
     right = hashlib.sha256((site / name).read_bytes()).hexdigest()
     sums = "0" * 64 + " *electron-v44.13.3-win32-arm64.zip\n{} *" + name + "\n"
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site.parent)))
@@ -286,6 +287,8 @@ def the_window():
     (site / "SHASUMS256.txt").write_text(sums.format(right))
     said, _, _ = setup(root, *LOCAL, "-Yes", ELECTRON_MIRROR=at)
     check("the window, without Node", (dist / "electron.exe").is_file() and not (dist.parent / "new").exists(), said)
+    check("  without the languages that none of its windows has", [f.name for f in (dist / "locales").iterdir()] == ["en-US.pak"], said)
+    check("  and what it runs is compiled", any((root / "src/__pycache__").glob("parts.*.pyc")), said)
     said, _, _ = setup(root, "-Keep", "-Yes", ELECTRON_MIRROR=at)
     check("  the second time it is not fetched", "The window" not in said, said)
     (dist / "version").write_text("44.0.0")
