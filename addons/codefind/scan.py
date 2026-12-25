@@ -14,6 +14,7 @@ from .match import Names
 
 FILES, BIG, ALL, DEFS = 30_000, 1_000_000, 300_000_000, 150_000        # the most files, the biggest one that is read, all of them together, and the most definitions
 SKIP = set("node_modules bower_components __pycache__ venv env site-packages dist build out target obj coverage vendor".split())      # only without git. With it, .gitignore says it better
+PIECE = 30_000                  # letters looked at in one go
 LISTING = 25                    # seconds git may take
 HIDE = 0x08000000               # no black window
 WORD = r"[A-Za-z_$][\w$]*"
@@ -141,18 +142,36 @@ def defined(text, kind):
     if "\r" in text:
         text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"[^\n]{600,}", "", text)     # squeezed code for browsers. The lines keep their numbers
-    found, starts, line, at = {}, [], 1, 0
-    for what, p in READS[kind]:
-        for m in p.finditer(text):
-            name = m[m.lastindex]
-            if name not in NOT and len(name) < 100 and not (name.isdigit() or name == "_"):
-                starts.append((m.start(m.lastindex), name, what))
+    found, starts, line, at, done = {}, [], 1, 0, 0
+    while done < len(text):                     # in pieces of whole lines: nothing else runs while a pattern looks, and a file can be made to take it seconds
+        until = text.find("\n", done + PIECE) + 1 or len(text)
+        piece = text[done:until]
+        for what, p in READS[kind]:
+            for m in p.finditer(piece):
+                name = m[m.lastindex]
+                if name not in NOT and len(name) < 100 and not (name.isdigit() or name == "_"):
+                    starts.append((done + m.start(m.lastindex), name, what))
+            if len(text) > PIECE:
+                time.sleep(0)
+        done = until
     out = []
     for start, name, what in sorted(starts, key=lambda x: x[0]):
         line, at = line + text.count("\n", at, start), start
         if (line, name) not in found:           # the first pattern that saw it knows best what it is
             found[line, name] = True
             out.append((name, what, line))
+    return out
+
+
+def spots(text, name):
+    """The lines a name stands in, as a whole word."""
+    if "\r" in text:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    out, line, at = [], 1, 0
+    for m in re.finditer(rf"(?<![\w$]){re.escape(name)}(?![\w$])", text):
+        line, at = line + text.count("\n", at, m.start()), m.start()
+        if not out or out[-1] != line:
+            out.append(line)
     return out
 
 
@@ -217,6 +236,11 @@ def real(path):
     return s if s.st_mode & 0o170000 == 0o100000 and getattr(s, "st_reparse_tag", 0) not in (0xA000000C, 0xA0000003) else None
 
 
+def near(s):
+    """Does it lie on this PC? One that is only in the cloud would be fetched first."""
+    return not getattr(s, "st_file_attributes", 0) & 0x401000
+
+
 def walked(folder, halted=lambda: False):
     """The same without git."""
     out, todo = [], [""]
@@ -268,6 +292,7 @@ class Project:
     def __init__(self, folder):
         self.folder, self.known, self.now, self.lock = Path(folder), {}, None, threading.Lock()
         self.thread, self.halt, self.at, self.seen, self.of, self.trouble = None, threading.Event(), 0.0, 0, 0, ""
+        self.part = set()
 
     def fresh(self, wait, gone=lambda: False):
         """What is in it now. Looks again when the last look is a moment old, and waits so long for that. What it knew before is better than nothing; None: not ready yet."""
@@ -302,6 +327,7 @@ class Project:
         why = [] if all_ and len(rows) <= FILES else [f"only its first {FILES:,} files"]
         rows, files, total, defs, big = rows[:FILES], {}, 0, 0, 0
         self.seen, self.of, top, inside = 0, len(rows), os.path.realpath(self.folder), {}
+        part = set()                            # not read, or not all that is in it was kept: the next look may not take it for known
         for n, rel in enumerate(rows):
             if halt.is_set():
                 return
@@ -315,12 +341,13 @@ class Project:
             if not inside[up]:
                 continue
             was, defined_ = self.known.get(rel), []
-            if was and was[:2] == (s.st_mtime_ns, s.st_size):
+            code = ext(rel) in READS and near(s)
+            if code and s.st_size > BIG:
+                big += 1
+            elif was and was[:2] == (s.st_mtime_ns, s.st_size) and rel not in self.part:
                 defined_ = was[2]
-            elif ext(rel) in READS and not getattr(s, "st_file_attributes", 0) & 0x401000:       # one that lies only in the cloud would be fetched first
-                if s.st_size > BIG:
-                    big += 1
-                elif total + s.st_size <= ALL:
+            elif code and defs < DEFS:
+                if total + s.st_size <= ALL:
                     total += s.st_size
                     try:
                         defined_ = defined(text_of(path), ext(rel))
@@ -328,10 +355,12 @@ class Project:
                         continue                # another program holds it. Next time
                     if n % 8 == 7:
                         time.sleep(.001)        # somebody may be talking: the ears need the processor as well
-                elif "not every file, there is too much in them" not in why:
-                    why.append("not every file, there is too much in them")
-            if defs + len(defined_) > DEFS:
+                else:
+                    part.add(rel)
+                    "not every file, there is too much in them" in why or why.append("not every file, there is too much in them")
+            if defs + len(defined_) > DEFS or code and defs >= DEFS:
                 defined_ = defined_[:DEFS - defs]
+                part.add(rel)
                 f"only the first {DEFS:,} definitions" in why or why.append(f"only the first {DEFS:,} definitions")
             defs += len(defined_)
             files[rel] = self.known[rel] = (s.st_mtime_ns, s.st_size, defined_)
@@ -342,7 +371,7 @@ class Project:
             self.now = Found(files, old, " and ".join(why), lambda: time.sleep(.001))
         else:
             old.whole = " and ".join(why)
-        self.known, self.at = files, begun
+        self.known, self.part, self.at = files, part, begun
 
     def stop(self):
         self.halt.set()

@@ -43,14 +43,19 @@ def types(window):
     return bool(window) and program(window) in TERMINALS
 
 
+def far(path):
+    """Is it in the network? Windows takes both kinds of slash for that, also mixed."""
+    return str(path)[:2].replace("/", "\\") == "\\\\"
+
+
 def good(path):
     """The folder, if it can be a project: on this PC, there, and neither a whole drive nor all the user has."""
     text = str(path)
-    if not text or text[:2] in ("\\\\", "//") or "\0" in text or not os.path.isabs(text):
+    if not text or far(text) or "\0" in text or not os.path.isabs(text):
         return None
     try:
         path = Path(os.path.realpath(text))
-        if str(path)[:2] in ("\\\\", "//") or not path.is_dir() or path == Path(path.anchor) or home().resolve().is_relative_to(path):
+        if far(path) or not path.is_dir() or path == Path(path.anchor) or home().resolve().is_relative_to(path):
             return None
     except (OSError, ValueError, RuntimeError):
         return None
@@ -103,7 +108,7 @@ def around(kept=()):
                 out += [e.path for e, _ in zip((e for e in rows if not e.name.startswith((".", "$")) and e.is_dir()), range(400))]
         except OSError:
             continue
-    return list(dict.fromkeys(os.path.normpath(x) for x in out if x[:2] not in ("\\\\", "//")))
+    return list(dict.fromkeys(os.path.normpath(x) for x in out if not far(x)))
 
 
 def last(path):

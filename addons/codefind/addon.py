@@ -20,8 +20,9 @@ ENDS = {"pie": "py", "pi": "py", "python": "py", "tee s": "ts", "typescript": "t
 WORDS = set("go text env python pie pi c r h conf rust ruby json jason yaml swift dart bat".split())       # endings that are words as well, so they need the "dot"
 TWINS = [{"yml", "yaml"}, {"ts", "tsx"}, {"js", "jsx", "mjs"}, {"htm", "html"}, {"cpp", "cc", "cxx"}, {"ps1", "psm1"}]
 CLEAR, GAP, MOST = .8, .045, 5                  # so sure, and so far ahead of the next one, that only one is told; and how many are told otherwise
+WORDY = 120_000                                 # different words that are compared at most: that is 3 seconds and 150 megabytes
 # What people ask about in everyday life with the same words. Left to the planner.
-DAILY = re.compile(r"\b(?:the most|the least|space|storage|disk|battery|internet|data|wifi|download|downloads|documents|pictures|photos|music|videos|desktop|recycle bin|trash|email|page|article|book|song|movie|this|these|those|it|that|he|she|they|we|you|i)\b")
+DAILY = re.compile(r"\b(?:the most|the least|space|storage|disk|battery|internet|data|wifi|download|downloads|documents|pictures|photos|music|videos|desktop|recycle bin|trash|email|page|article|book|song|movie|this|these|those|it|that|he|she|they|we|you|i|(?<!read )me|my|your|a lot|so much|memory|ram|excel|word|photoshop|printer|microphone)\b|^(?:for|line \d+) |\b(?:of|of the|of a)$")
 RULES = [(re.compile(p), step) for p, step in (
     (rf"(?:where(?:'s| is| are| do (?:we|i) (?:define|declare))|(?:show|tell) me where)(?: the)?(?: (?P<kind>{KIND}))?(?: called| named)? (?P<name>.+?)(?: is| gets?)? (?:defined|declared|implemented)", dict(act="find")),
     (r"where do (?:we|i) (?:define|declare|implement) (?P<name>.+)", dict(act="find")),
@@ -37,7 +38,7 @@ THERE = [(re.compile(p), step) for p, step in (
     (r"(?:what's|what is|what files are|what do we have|show me what's|show me what is|list the files|list what's) (?:in|inside) (?:the )?(?P<name>.+?) (?:folder|directory)", dict(act="list")),
     (r"where (?:is|are|do (?:we|i)) (?:the )?(?P<name>.+?) (?:used|called|imported|referenced)|(?:who|what) (?:calls|uses|imports) (?:the )?(?P<name2>.+)|where do (?:we|i) (?:use|call|import) (?:the )?(?P<name3>.+)", dict(act="uses")),
     (rf"where(?:'s| is) the (?P<kind>{KIND}) (?P<name>.+)|where(?:'s| is) the (?P<name2>.+?) (?P<kind2>{KIND}|file)", dict(act="find")))]
-VAGUE = set("the a my your our this next previous last first second third new same other another current recent right left wrong parent whole entire old empty".split())       # alone these are no name: "go to the next function"
+VAGUE = set("the a my your our this next previous last first second third new same other another current recent right left wrong parent whole entire old empty calling enclosing surrounding saved open opened recent pdf zip excel".split())       # alone these are no name: "go to the next function"
 NTH = re.compile(rf"(?:open|show me|go to|jump to|take me to|pick|take)(?: up)?(?: the)?(?: number| result| match)? (?P<n>{'|'.join(FIRST)})(?: (?:one|result|match|file|hit))?|(?:the )?(?P<m>first|second|third|fourth|fifth)(?: one)?|number (?P<k>{'|'.join(FIRST)})")
 
 
@@ -110,6 +111,8 @@ class Addon:
     def project(self, window):
         """The project in front, or the one that was named, or the one in an editor behind."""
         folder = places.of(window, self.title(window), self.kept) if window else None
+        if not folder and places.edits(window):
+            self.told_of = None                 # another one than the editor in front shows, so its name is said
         folder = folder or next(filter(None, map(places.good, self.kept[:1])), None)
         if not folder:
             for x in map(places.Seen, self.windows()):
@@ -230,7 +233,23 @@ class Addon:
             left = real if top[0] >= CLEAR else left
         if len(left) > 1 and all(h[3] == top[3] for h in left) and {h[1].casefold() for h in left} == {top[1].casefold()} and any(h[2] in ("class", "struct") for h in left):
             left = [next(h for h in left if h[2] in ("class", "struct"))]        # a class and what makes one have the same name
+        left = [h for h in map(lambda h: self.still(p, now, h), left[:MOST]) if h] + left[MOST:]
+        if not left:
+            raise RuntimeError(f"{show(top[1])} was in {show(base(top[3]))}, but that changed just now. Ask me again")
         return p, now, left
+
+    def still(self, p, now, hit):
+        """The place with the line where it is at this moment, or nothing. A big project is told from what was read before, and somebody types in it."""
+        sure, name, kind, rel, line = hit
+        path = os.path.join(p.folder, rel)
+        s = scan.real(path)
+        if not s or kind == "file" or (s.st_mtime_ns, s.st_size) == now.files[rel][:2]:
+            return hit if s else None
+        try:
+            lines = [x[2] for x in scan.defined(scan.text_of(path), scan.ext(rel)) if x[0] == name]
+        except OSError:
+            return hit
+        return (sure, name, kind, rel, min(lines, key=lambda x: abs(x - line))) if lines else None
 
     # ---- what it does ----------------------------------------------------------
     def serve(self, step, window):
@@ -238,6 +257,8 @@ class Addon:
         if act not in ("find", "uses", "list", "open", "project"):
             raise RuntimeError(f"codefind cannot {show(act)}")
         self.halted.clear()
+        if act in ("find", "uses", "list") or act == "open" and step.get("n") is None:
+            self.hits = []                      # "the second one" is one of the new answer, or none
         return getattr(self, "do_" + act)(step, window)
 
     def line(self, hit, more=True):
@@ -289,8 +310,13 @@ class Addon:
         """((name, {file: lines}) or None, was it cut short). Reads the files again: what they use is not kept."""
         until, seen, cut, texts = time.monotonic() + 12, {}, False, sorted((rel for rel in now.files if scan.ext(rel) in scan.TEXTS - {"md", "txt"} and base(rel) != ".env" and scan.ext(rel) != "env"), key=lambda x: (test_like(x), x))
         want = next(iter(names), None)
+
+        def rest():
+            time.sleep(.001)
+            if self.halted.is_set():
+                raise RuntimeError("stopped")
         for look in (("name",) if want else ("words", "name")):
-            p1 = re.compile(rf"(?<![\w$]){re.escape(want)}(?![\w$])") if look == "name" else re.compile(r"[A-Za-z_$][\w$]{2,80}")
+            p1 = re.compile(r"[A-Za-z_$][\w$]{2,80}")
             for n, rel in enumerate(texts):
                 if self.halted.is_set():
                     raise RuntimeError("stopped")
@@ -299,7 +325,10 @@ class Addon:
                     break
                 path = os.path.join(p.folder, rel)
                 try:
-                    if not scan.real(path) or now.files[rel][1] > scan.BIG:
+                    if not (s := scan.real(path)):
+                        continue
+                    if s.st_size > scan.BIG or not scan.near(s):
+                        cut = cut or scan.ext(rel) in scan.READS
                         continue
                     text = scan.text_of(path)
                 except OSError:
@@ -307,21 +336,16 @@ class Addon:
                 if look == "words":
                     for w in p1.findall(text):
                         seen[w] = seen.get(w, 0) + 1
-                    if len(seen) > 400_000:
+                    if len(seen) > WORDY:
                         cut = True
                         break
                 elif want in text:
-                    starts, line, at = [], 1, 0
-                    for m in p1.finditer(text):
-                        line, at = line + text.count("\n", at, m.start()), m.start()
-                        if not starts or starts[-1] != line:
-                            starts.append(line)
-                    if starts:
+                    if starts := scan.spots(text, want):
                         seen[rel] = starts
                 if n % 8 == 7:
                     time.sleep(.001)
             if look == "words":
-                got = sorted(((s * sure, name) for all_ in [Names(seen)] for text, kind, _, end, sure in self.words(step) if kind != "file" and not end for s, name in all_.ask(text)[:5]), key=lambda x: (-round(x[0], 3), -seen[x[1]]))
+                got = sorted(((s * sure, name) for all_ in [Names(seen, rest=rest)] for text, kind, _, end, sure in self.words(step) if kind != "file" and not end for s, name in all_.ask(text)[:5]), key=lambda x: (-round(x[0], 3), -seen[x[1]]))
                 if not got or got[0][0] < CLEAR:
                     return None, cut
                 want, seen, until = got[0][1], {}, time.monotonic() + 12
@@ -383,10 +407,24 @@ class Addon:
                 raise RuntimeError(f"{show(name)} is not in {show(base(rel))} any more")
             line = min((x[2] for x in now), key=lambda x: abs(x - line))
             says = f"{show(base(rel))}{inside(rel)}, line {line}"
+        elif kind == "use":
+            try:
+                now = scan.spots(scan.text_of(path), name)
+            except OSError:
+                now = [line]
+            if not now:
+                raise RuntimeError(f"{show(name)} is not in {show(base(rel))} any more")
+            line = min(now, key=lambda x: abs(x - line))
+            says = f"{show(base(rel))}{inside(rel)}, line {line}"
+        if scan.ext(rel) == "code-workspace":   # the editor would leave the project for it
+            return f"It is {says}. I did not open it, because the editor would take it for another project to switch to."
         got = editor.pick(window, [places.program(x) for x in map(places.Seen, self.windows())], Path(folder))
         if not got:
             return f"It is {says}. I found no VS Code or Cursor here to open it with."
         called, tool = got
+        shown = lambda: any(re.split(r" [-\u2013\u2014] ", x.title.replace("\u25cf", "").strip())[0].casefold() == base(rel).casefold() and places.program(x) in places.CODES for x in map(places.Seen, self.windows()[:12]))
+        p = self.projects.get(folder)
+        twin = p and p.now and sum(base(x) == base(rel) for x in p.now.files) > 1 and shown()       # a file of this name is open already, and it may be the other one
         try:
             p = editor.show(tool, path, line)
         except ValueError as e:
@@ -397,7 +435,9 @@ class Addon:
         while time.monotonic() < until and not self.halted.wait(.15):
             if p.poll():
                 raise RuntimeError(f"{called} did not open it. It is {says}")
-            if any(base(rel).casefold() in x.title.casefold() and places.program(x) in places.CODES for x in map(places.Seen, self.windows()[:12])):
+            if twin:
+                return f"I asked {called} for {says}. A file called {show(base(rel))} was already open there, so I cannot tell whether it is the right one now."
+            if shown():
                 return f"Opened {says}, in {called}."
         return f"I asked {called} to open {says}, but I have not seen it there yet."
 
@@ -438,6 +478,8 @@ class Addon:
                     return None
                 if " dot " in name and "kind" in step and not ending(name.rpartition(" dot ")[2]):
                     return None                 # "youtube dot com"
+                if not coding and name and " " not in name:
+                    return None                 # "where is love defined", "which files mention the lease": one word alone is code only when code is in front
                 return dict(do="codefind", **{**step, **got})
         return None
 

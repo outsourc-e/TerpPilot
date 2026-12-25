@@ -77,6 +77,12 @@ for kind in CODE:
         scan.defined((x + "\n") * (20 if len(x) < 600 else 1), kind)
 took = time.perf_counter() - t
 ok("a file made to be slow is not", took < 12, f"{took:.1f} s for {len(hard) * len(CODE)}")
+hold, last, gaps = scan.time, time.perf_counter(), []
+scan.time = SimpleNamespace(sleep=lambda s: gaps.append(time.perf_counter()), monotonic=time.monotonic)
+got = scan.defined(("  public a" + "(a)(a)" * 97 + "\n") * 1600 + "function last_one(a) {\n", "ts")
+scan.time = hold
+ok("a megabyte made to be slow is read in pieces, so that the voice does not stop for it", got[-1:] == [("last_one", "function", 1601)] and len(gaps) > 50 and max(b - a for a, b in zip([last, *gaps], gaps)) < .8, (got[-1:], len(gaps)))
+ok("the lines of a word, whatever the line ends are", scan.spots("a\r\nfoo foo\rfoo_b\nx foo", "foo") == [2, 4])
 write(ROOT, {"wide.sql": "CREATE TABLE wide_one (\n".encode("utf-16"), "raw.py": b"\0\1def no():\n"})
 ok("UTF-16 is read, and what is no text is not", "wide_one" in scan.text_of(ROOT / "wide.sql") and scan.text_of(ROOT / "raw.py") == "")
 
@@ -208,6 +214,16 @@ ok("what is in a folder", got == "auth has 2 files and 1 folder. login.py, sessi
 ok("and in the project itself", "shop has 4 files and 4 folders" in do("list", name="the project"), do("list", name="the project"))
 fails("no such folder", "no folder", lambda: do("list", name="zebra crossing"))
 
+wordy, m.WORDY = m.WORDY, 5
+try:
+    got = do("uses", name="session life time")
+except RuntimeError as e:
+    got = str(e)
+m.WORDY = wordy
+ok("more words than can be compared: it says that it did not see all", "did not get through all files" in got, got)
+real.halted.set()
+fails("stop ends the comparing of words too", "stopped", lambda: real.search(project, now, set(), dict(name="session life time")))
+
 # ---- 4. what he says ------------------------------------------------------------
 desk, page = win(), win("Docs - Chrome", "chrome.exe")
 TAKEN = {"where is parse config defined": ("find", "parse config"), "where's the function parse config defined": ("find", "parse config"), "where is the class session store defined": ("find", "session store"), "where are max retries defined": ("find", "max retries"), "where do we define max retries": ("find", "max retries"),
@@ -226,12 +242,15 @@ for said, (act, name) in EDITOR.items():
 LEFT = """which files use the most space|which files use most of my disk space|what's in my downloads folder|what's in the downloads folder|what is in this folder|what's in the box|open the file|open my file|open the file menu|find the class schedule|find me a class on pottery|find a function room for the party
 where is the nearest pharmacy|where is my order|where are you|where is it defined|where is this defined|who calls it|what is the definition of love|find the definition of entropy|what uses the most battery|open the second tab|play the second one|the second video|open the door|which files did i download today|open youtube dot com
 what does this function do|write a function called parse config|rename the function parse config|delete the function parse config|run the tests|commit this|go to line forty two|go to the next error|open a new terminal|switch to the main branch|what's in the news|find the bathroom|show me the money|open file explorer|go to the next function|jump to the previous method|open the next file|open a new file|go to the last file|open the second file|open the new test file
-where is the function key on this keyboard|which project is due tomorrow|what project should i start with|close the user service file|save the file|where is the string section seated|what type of file is that""".replace("\n", "|").split("|")
+where is the function key on this keyboard|which project is due tomorrow|what project should i start with|which files use a lot of memory|which files reference my address|what files call for a signature|what files use the printer|jump to the end of the function|go to the start of the method|go to the top of the file|jump to the beginning of the file|go to line 40 of the file|go to the calling function|open the pdf file|open the zip file|open the saved file|who calls me|what uses so much ram|close the user service file|save the file|where is the string section seated|what type of file is that""".replace("\n", "|").split("|")
 kit = next(p / "kit" for p in Path(__file__).resolve().parents if (p / "kit" / "practice.py").is_file()) / "kit.py"
 LEFT += re.search(r'ORDINARY = """(.*?)"""', kit.read_text("utf-8"), re.S)[1].replace("\n", "|").split("|")
 real.hits = []
 took = [(x, w and w.app) for x in LEFT for w in (None, desk, page) if a.quick(x, w)]
 ok(f"left alone: {len(LEFT)} other sentences", not took, took)
+lone = [x for x in "where is love defined|where is success defined|tell me where marriage is defined|which files mention the lease|which files mention john|what files import easily|find the wedding function|find the table called kitchen|jump to the main function".split("|") if a.quick(x, None) or a.quick(x, win("x", "WindowsTerminal.exe"))]
+ok("one everyday word alone is no code while no editor is in front", not lone and a.quick("where is success defined", desk), lone)
+ok("open the read me file", (a.quick("open the read me file", desk) or {}).get("name") == "read me")
 ok("on a web page it takes nothing", not any(a.quick(x, page) for x in {**TAKEN, **EDITOR}))
 slow = 0
 for x in [*TAKEN, *EDITOR, *LEFT, "where is " + "a " * 50, "open the " + "very " * 20 + "file", "find the " + "function " * 12]:
@@ -277,6 +296,38 @@ got = do("open", name="index", kind="file")
 ok("in doubt it asks and opens nothing", "Which one?" in got and len(started) == n, got)
 fails("a number that is not there", "no number 9", lambda: do("open", n=9))
 fails("a number that is none", "no number", lambda: do("open", n="x"))
+OPEN[0]["title"] = "index.ts - shop - Visual Studio Code"
+got = do("open", name="index", kind="file", **{"in": "pages"})
+ok("a file of the same name was open before, so it does not say that it saw the right one", not got.startswith("Opened") and "was already open" in got and "pages" in started[-1][0][-1], got)
+OPEN[0]["title"], shows = "xlogin.py - shop - Visual Studio Code", False
+m.time = SimpleNamespace(monotonic=lambda c=iter(range(0, 10_000, 2)): next(c), sleep=time.sleep)
+got = do("open", name="log in", kind="function")
+ok("xlogin.py is not login.py", "have not seen it" in got, got)
+m.time, shows = time, True
+do("uses", name="max log ins")
+spot = next(n for n, h in enumerate(real.hits, 1) if h[3].endswith("api/a.py"))
+write(SHOP, {"src/api/a.py": "# one\n# two\n" + files["src/api/a.py"]})
+ok("where something is used is looked up again too", "line 6" in do("open", n=spot) and started[-1][0][-1].endswith("a.py:6"), started[-1][0][-1])
+write(SHOP, {"src/api/a.py": files["src/api/a.py"]})
+write(SHOP, {"zoo.code-workspace": "{}"})
+real.projects[SHOP].at = 0
+n = len(started)
+ok("a workspace file would take the project away, so it is only told", "did not open it" in do("open", name="zoo", kind="file") and len(started) == n)
+(SHOP / "zoo.code-workspace").unlink()
+do("find", name="index", kind="file")
+fails("after a new question the old list is gone", "nothing in shop", lambda: do("find", name="quantum flux zebra"))
+fails("so the second one is not one of the old list", "not found anything", lambda: do("open", n=2))
+q, slow_look = real.projects[SHOP], real.projects[SHOP].fresh
+do("find", name="session store")
+old_text = (SHOP / "src/auth/session.py").read_text("utf-8")
+(SHOP / "src/auth/session.py").write_text("# new\n# new\n" + old_text, "utf-8")
+q.fresh = lambda *_: q.now                      # a big project: what is known is older than what was typed
+got = do("find", name="session store", kind="class")
+ok("the line is the one of now, also when the project was read before", "line 5" in got, got)
+(SHOP / "src/auth/session.py").write_text("# gone\n", "utf-8")
+fails("and what is gone is not told as there", "changed just now", lambda: do("find", name="session store", kind="class"))
+(SHOP / "src/auth/session.py").write_text(old_text, "utf-8")
+q.fresh = slow_look
 shows, OPEN[0]["title"] = False, "other.py - shop - Visual Studio Code"
 real_wait, m.time = m.time, SimpleNamespace(monotonic=lambda c=iter(range(0, 10_000, 2)): next(c), sleep=time.sleep)
 got = do("open", name="log in", kind="function")
@@ -399,6 +450,27 @@ write(HOME / "projects" / "big", {"a.py": b"def small_one(): pass\n", "b.py": b"
 got = do("find", win("a.py - big - Cursor", "Cursor.exe"), name="small one")
 ok("and so is a file that is too big", "small_one" in got and "not one file of more than a megabyte" in got and "In big: " in got, got)
 
+bigger = real.projects[HOME / "projects" / "big"]
+for _ in range(2):
+    bigger.at = 0
+    now2 = bigger.fresh(30)
+ok("a file left out is still told at the second look", "more than a megabyte" in now2.whole, now2.whole)
+got = do("uses", win("a.py - big - Cursor", "Cursor.exe"), name="small one")
+ok("and it does not say that nothing uses it without that", "did not get through all" in got, got)
+write(HOME / "projects" / "much", {f"m{n}.py": f"def much_{n}_a(): pass\ndef much_{n}_b(): pass\n" for n in range(6)})
+for what, most, says in (("ALL", 100, "too much"), ("DEFS", 5, "first 5 definitions")):
+    was = getattr(scan, what)
+    setattr(scan, what, most)
+    much = scan.Project(HOME / "projects" / "much")
+    one = much.fresh(30)
+    first = (len(one.places), one.whole)
+    much.at = 0
+    two = much.fresh(30)
+    ok(f"over the limit of {what}, the second look does not take what was left out for read", says in first[1] and (says in two.whole or len(two.places) == 12), (first, len(two.places), two.whole))
+    setattr(scan, what, was)
+    much.at = 0
+    ok(f"and without the limit of {what} all is there", len(much.fresh(30).places) == 12 and not much.now.whole, (len(much.now.places), much.now.whole))
+
 # ---- 7. which project -----------------------------------------------------------
 old = ROOT / "old" / "blog"
 write(old, {"post.py": "def old_post(): pass\n"})
@@ -416,6 +488,12 @@ write(HOME, {"deep/py/engine/main.py": ""})
 ok("PyCharm's list too", places.of(win(app="pycharm64.exe"), "engine \u2013 main.py") == HOME / "deep/py/engine")
 term = lambda line, app="WindowsTerminal.exe": SimpleNamespace(app=app, title="x", term=SimpleNamespace(lines=["noise", line], at=1), at={}, rows={})
 ok("a terminal that stands in it", places.of(term(f"PS {HOME / 'deep' / 'work' / 'blog'}> "), "") == HOME / "deep/work/blog")
+touched, resolve = [], os.path.realpath
+os.path.realpath = lambda x, **more: touched.append(str(x)) or resolve(x, **more)
+for x in ("/\\evil\\share", "\\/evil/share", "//evil/share"):
+    places.good(x), places.in_text(f"PS {x}> ")
+os.path.realpath = resolve
+ok("nor with its slashes mixed, which Windows takes as well", not [x for x in touched if x[:2] in ("/\\", "\\/", "//", "\\\\")], touched)
 ok("a network place is never touched", all(places.good(x) is None for x in ("\\\\evil\\share", "//evil/share", "", "relative", "\0")) and places.in_text("PS \\\\evil\\share> ") is None)
 ok("nor the whole drive or everything he has", places.good(HOME) is None and places.good(HOME.parent) is None and places.good(Path(HOME.anchor)) is None)
 got = do("project", name="the shop project")
@@ -426,6 +504,9 @@ ok("also after a restart, whatever is in front", "log_in" in again.serve(dict(ac
 again.close()
 fails("a project that nobody knows", "no project that sounds like", lambda: do("project", name="zebra"))
 fails("a path that is none", "no project folder", lambda: do("project", folder="\\\\evil\\share"))
+do("find", win("x.py - nobody knows this - Cursor", "Cursor.exe"), name="log in", kind="function")
+got = do("find", win("x.py - nobody knows this - Cursor", "Cursor.exe"), name="log in", kind="function")
+ok("another project than the editor in front shows is named each time", got.startswith("In shop: "), got)
 real.kept = []
 fails("nothing in front and nothing kept", "do not know which project", lambda: do("find", win("Inbox", "outlook.exe"), name="x"))
 ok("which one it is", "I am looking in shop, in the projects folder" in do("project"), do("project"))
