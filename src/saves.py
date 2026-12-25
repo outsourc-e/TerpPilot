@@ -3,6 +3,7 @@
 From right before the press it is looked, cheapest first, for a sign: the file has other contents, the star has left the title, the window says so itself, the form emptied or went away.
 A dialog, a red line or a full disk that says no counts more than any of those. When nothing speaks he hears just that. What it takes costs no question to a brain.
 """
+import contextlib
 import copy
 import os
 import re
@@ -364,7 +365,8 @@ class Save:
             if type(e).__name__ not in ("Stop", "COMError"):
                 raise
             if getattr(page, "asks", ""):       # it wants to send the form a second time, or warns that something is lost
-                page.key("escape")
+                with contextlib.suppress(Exception):
+                    page.key("escape")
             return self.state
         if any(OPEN.search(ALL.sub("", t)) or DRAFT.search(t) for t in proof.said(page)):       # the page has kept it for itself, and nobody else has it
             return self.state

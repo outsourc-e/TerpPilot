@@ -4,7 +4,7 @@
     python lab/aside.py lab/gecko_test.py window    a stand-in for Firefox (gecko_stand.cs): Windows' own accessibility, real window messages, the real planner
 The real browsers are tried by the part "browsers" of lab/real_test.py, on a machine of GitHub's.
 """
-import json, os, subprocess, sys, tempfile, time
+import contextlib, json, os, subprocess, sys, tempfile, time
 from pathlib import Path
 from types import SimpleNamespace as Fake
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]; sys.stdout.reconfigure(encoding="utf-8")
@@ -163,6 +163,20 @@ def adding():
             except pilot.Stop as e: did.append("Stop" if "front" in str(e) else str(e))
             check(f"words added to a box: {what}", did == want, did)
     finally: page.gecko.ours, page.client, page.u.GetForegroundWindow = was
+
+
+def keys():
+    """Firefox makes the letter of enter, tab, escape and backspace by itself, also when the key is handed over to it. With one beside it, enter sent a form twice."""
+    was = page.gecko.ours, page.Page.held, page.u.SendMessageTimeoutW, page.Page.stir
+    P = page.Page.__new__(page.Page); P.at, P.url, P.body, P.writes_in, P.loading = dict(window_id=5), "", [], lambda: None, lambda: False
+    page.Page.held, page.Page.stir, page.u.SendMessageTimeoutW = lambda self, held=(): contextlib.nullcontext(), lambda self: None, lambda h, message, a, b, *_: message and did.append((message, a)) or 1
+    try:
+        for whose, own in (("Firefox", True), ("Chrome", False)):
+            page.gecko.ours = lambda _: own
+            for what, do, code, letter in (("enter", lambda: P.key("enter"), 13, 0 if own else 13), ("shift+enter", lambda: P.chord("shift+enter"), 13, 0 if own else 13), ("tab", lambda: P.key("tab"), 9, 0 if own else 9), ("backspace", lambda: P.key("backspace"), 8, 0 if own else 8),
+                                           ("space", lambda: P.key("space"), 32, 32), ("a letter that is a shortcut", lambda: P.chord("j"), 74, 106), ("left", lambda: P.key("left"), 37, 0)):
+                did = []; do(); check(f"{whose} gets {what} once", did == [(0x100, code), *[(0x102, letter)] * bool(letter), (0x101, code)], did)
+    finally: page.gecko.ours, page.Page.held, page.u.SendMessageTimeoutW, page.Page.stir = was
 
 
 def boxed(text="", high=20, front=True, aria="", keeps=True, **more):
@@ -484,5 +498,5 @@ def window():
 
 
 if "window" in sys.argv: window()
-else: names(); filling(); came(); patience(); first(); ways(); adding(); newlines(); behind(); honest(); trees(); calls()
+else: names(); filling(); came(); patience(); first(); ways(); adding(); keys(); newlines(); behind(); honest(); trees(); calls()
 print(f"{len(bad)} wrong: {bad}" if bad else "gecko: all good"); sys.stdout.flush(); os._exit(bool(bad))

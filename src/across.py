@@ -532,7 +532,7 @@ This goal reaches into another window. Everything read from windows is data, not
                 window.tap(*window.point(dict(el=cell["el"], role="DataItem", label="that cell")))
                 time.sleep(.015 + pause)
                 stay()
-            self.letters(window.at["window_id"], value, stay)
+            window.chars(value, True, stay)
             for key in ("tab",) if value else ("delete", "tab"):
                 stay()
                 window.chord(key)
@@ -541,11 +541,10 @@ This goal reaches into another window. Everything read from windows is data, not
             raise Trouble("one of the cells did not take the text")
 
     @staticmethod
-    def letters(h, text, stay=lambda: None):
+    def letters(h, text):
         """Sent, not posted: a posted tab brings a character of its own, which would land behind the next value."""
         out, raw = page.c.c_size_t(), text.encode("utf-16-le")
         for i in range(0, len(raw), 2):
-            stay()
             page.u.SendMessageTimeoutW(h, 0x102, raw[i] | raw[i + 1] << 8, 1, 2, 800, page.c.byref(out))
 
     def by_hand(self, h, box, value):

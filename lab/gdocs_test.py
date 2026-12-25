@@ -213,14 +213,14 @@ def writing(R):
     # what cannot be
     check("a cell that is not in the sheet: nothing typed, no question left open", refuses("no cell A99", lambda: R.step(do="gsheet", put=5, at="A99")) and R.raw() == was and not R.js("!!document.querySelector('#ask')") and R.js("S.cell()") == "B4", R.js("S.cell()"))
     typed = R.js("S.keys"); R.tab(BASE + "/chat"); title = R.tabs(); mine = next(t for t in page.tabs(R.hwnd) if "Budget" in t["label"]); R.at().click(mine); time.sleep(.5); w = R.at()
-    chat = next(t for t in page.tabs(R.hwnd) if t["label"].startswith("Chat")); send, count = across.Across.letters, [0]
-    def slowly(h, text, stay=lambda: None):         # he goes to the chat while the fifth cell is being typed
+    chat = next(t for t in page.tabs(R.hwnd) if t["label"].startswith("Chat")); send, count = page.Page.chars, [0]
+    def slowly(h, text, sure=False, stay=lambda: None):         # he goes to the chat while the fifth cell is being typed
         count[0] += len(text) > 3 and text.startswith("word")
-        if count[0] == 5 and len(text) > 3: count[0] += 1; send(h, text[:2], stay); w.click(chat); undo.until(lambda: any(t["selected"] and t["label"].startswith("Chat") for t in page.tabs(R.hwnd)), 2); return send(h, text[2:], stay)
-        send(h, text, stay)
-    across.Across.letters = staticmethod(slowly)
+        if count[0] == 5 and len(text) > 3: count[0] += 1; send(h, text[:2], sure, stay); w.click(chat); undo.until(lambda: any(t["selected"] and t["label"].startswith("Chat") for t in page.tabs(R.hwnd)), 2); return send(h, text[2:], sure, stay)
+        send(h, text, sure, stay)
+    page.Page.chars = slowly
     try: check("he goes to another tab in the middle: it ends there, and not one key goes to that page", refuses("another tab", lambda: R.step(do="gsheet", put=[[f"word{i}"] for i in range(9)], at="G2")) and R.js("S.keys", "Chat") == 0, R.js("S.keys", "Chat"))
-    finally: across.Across.letters = staticmethod(send)
+    finally: page.Page.chars = send
     check("undo from there does nothing to that page either", "not showing" in R.undo()[1] and R.js("S.keys", "Chat") == 0)
     page.Page(R.h, R.p.pid, R.hwnd).close_tab(); time.sleep(.4); R.at().click(next(t for t in page.tabs(R.hwnd) if t["label"].startswith("Budget"))); time.sleep(.4)
     for file, says in (("view", "only there to be read"), ("locked", ""), ("deaf", "do not show what was put in")):

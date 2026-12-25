@@ -5,6 +5,7 @@ On pages: drop-downs, dates, sliders, trees, menus that open in steps, lists tha
 Everything happens in the window itself, by messages and Windows' accessibility: no window comes to the front, the keyboard and the mouse stay where they are.
 Each change is read back. What did not take raises a ValueError with the reason in plain words, and gives nothing if a control is not of a kind it knows.
 """
+import contextlib
 import ctypes as c
 import datetime
 import json
@@ -866,7 +867,8 @@ def choose(page, r, value):
             if flat(got[i][0]) != flat(value) and (risky(got[i][0]) or FIRM.search(got[i][0])):
                 raise ValueError(f"write the whole name of the option: {got[i][0]!r}")
         except ValueError:
-            page.key("escape")
+            with contextlib.suppress(Exception):    # which one was not there is what he should hear
+                page.key("escape")
             until(lambda: not opened(), .2)
             shut()                                  # not every page listens to Escape
             raise
@@ -1013,6 +1015,7 @@ def page_menu(page, path, r, check=lambda: None):
         u.ScreenToClient(page.at["window_id"], c.byref(p))
         for message, keys in ((0x204, 2), (0x205, 0)):
             u.PostMessageW(page.at["window_id"], message, keys, (p.y & 0xFFFF) << 16 | p.x & 0xFFFF)
+            native.FED.pop(page.at["window_id"], None)
             time.sleep(.012)
     try:
         got = popped(1.2)
@@ -1039,5 +1042,6 @@ def page_menu(page, path, r, check=lambda: None):
                 got = popped(1)
         return [] if path else [[g[0]] for g in got]
     except BaseException:                           # a stop, too
-        page.key("escape")
+        with contextlib.suppress(Exception):
+            page.key("escape")
         raise

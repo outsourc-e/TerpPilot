@@ -43,7 +43,6 @@ from pc import Declined, Trouble
 
 BUTTONS = dict(left=(0x201, 0x202, 1), right=(0x204, 0x205, 2), middle=(0x207, 0x208, 16))
 HOLD = dict(shift=(16, 4), ctrl=(17, 8), control=(17, 8), alt=(18, 0))
-MODS = (16, 17, 18, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5)
 CODES = dict(pages.KEYS, plus=0xBB, minus=0xBD, back=0xDB)              # back: the [ key, which sends things to the back
 CANVAS = re.compile(r"excalidraw\.com|tldraw\.com|figma\.com/(?:board|design|file|slides)|miro\.com/app/board|diagrams\.net|draw\.io|photopea\.com", re.I)
 MINE = re.compile(r"\b(?:use|take|grab|borrow|control|with) (?:over )?my (?:real |actual )?(?:mouse|cursor|pointer)\b", re.I)
@@ -101,18 +100,21 @@ class Pen:
         if u.AttachThreadInput(me, them, True):
             u.GetKeyboardState(was)
             u.AttachThreadInput(me, them, False)
-        self.stuck = any(was[m] & 0x80 for m in MODS)
+        self.stuck = any(was[m] & 0x80 for m in native.HANDS)
 
     def spot(self, x, y):
         p = w.POINT(round(x), round(y))
         u.ScreenToClient(self.hwnd, c.byref(p))
         return (p.y & 0xFFFF) << 16 | p.x & 0xFFFF
 
+    @native.single
     def send(self, messages, hold=()):
         """Posted, unless keys are to be held with it, or he holds one that must not count: then the window is told so for that moment only. A trip has told it already."""
-        if self.trip or not hold and not self.stuck and not any(u.GetAsyncKeyState(m) & 0x8000 for m in MODS[:3]):
+        if self.trip or not hold and not self.stuck and not any(u.GetAsyncKeyState(m) & 0x8000 for m in native.HANDS[:5]):
             for m in messages:
-                u.PostMessageW(self.hwnd, *m)
+                if m[0] != 0x102:               # the window makes the letter of a key in its queue by itself. With this one, holding enter sent everything twice
+                    u.PostMessageW(self.hwnd, *m)
+            native.FED.pop(self.hwnd, None)
             return
         them, me, out = u.GetWindowThreadProcessId(self.hwnd, None), k.GetCurrentThreadId(), c.c_size_t()
         was = (c.c_ubyte * 256)()
@@ -121,7 +123,7 @@ class Pen:
             if joined:
                 u.GetKeyboardState(was)
                 now = (c.c_ubyte * 256)(*was)
-                for m in MODS:
+                for m in native.HANDS:
                     now[m] = 0
                 for h in hold:
                     now[HOLD[h][0]] = 0x80
@@ -133,7 +135,7 @@ class Pen:
                         time.sleep(.01)         # what is asked overtakes what is posted, so not just once
                         u.SendMessageTimeoutW(self.hwnd, 0, 0, 0, 2, 800, c.byref(out))
                 finally:
-                    u.SetKeyboardState(was)
+                    u.SetKeyboardState(native.as_held(was))
                 return
             raise Trouble("the window does not take shortcuts right now")
         finally:

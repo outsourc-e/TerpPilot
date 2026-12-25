@@ -481,7 +481,7 @@ For a question about the text use page."""
         if not undo.until(lambda: name["el"].CurrentHasKeyboardFocus, 1.5):
             raise Trouble("the box with the cell's name does not take the cursor")
         window.chord("ctrl+a")
-        Across.letters(window.at["window_id"], ref)
+        window.chars(ref, True)
         if not undo.until(lambda: says(name) == ref, 1, .003):        # any other name would be given to the cells instead
             back("the box with the cell's name did not take it")
         if "gone" in on:                        # leaving the last cell can have led to one beside it. The bar has to have that one's text by now, or it is taken for this one's
@@ -575,7 +575,7 @@ For a question about the text use page."""
             raise Trouble(f"that is more than the {MOST} cells I type into in one go")
         if any(r["hint"] == "docs-access-level-indicator" for r in window.body):
             raise Trouble("this sheet is only there to be read")
-        h, now = window.at["window_id"], dict(was)
+        now = dict(was)
 
         def one(on, at, slow):
             seen = self.shows(on, now[at])
@@ -589,7 +589,7 @@ For a question about the text use page."""
             for n, line in enumerate(raw(want[at]).split("\n")):
                 if n:
                     window.chord("alt+enter")
-                Across.letters(h, line, lambda: self.stay(window, on))
+                window.chars(line, True, lambda: self.stay(window, on))
             if slow:                                    # a sheet likes to finish a word from the cells above it: take that away again
                 time.sleep(.15)
                 window.chord("delete")
@@ -741,7 +741,7 @@ For a question about the text use page."""
             self.stay(window, on)
             if n or atend and before.lines:
                 window.chord("enter")
-            Across.letters(window.at["window_id"], part, lambda: self.stay(window, on))
+            window.chars(part, True, lambda: self.stay(window, on))
             if re.search(r"(?:^|\s)@\S", part):              # that can open a list of people, and enter would put the first of them in
                 time.sleep(.3)
                 window.chord("escape")
