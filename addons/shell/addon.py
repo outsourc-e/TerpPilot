@@ -35,7 +35,7 @@ flat = lambda x: "".join(str(x).split())
 
 def stands(term):
     """Where the cursor is: (shell or "", folder, what is on the line already), or nothing when this is no line for a command."""
-    line = term.before
+    line = term if isinstance(term, str) else term.before
     for shell, rule in PROMPTS:
         if m := rule.match(line):
             return shell, (m["at"] or "").strip(), (m["rest"] or "").strip()
@@ -87,6 +87,12 @@ class Addon:
         at = stands(term)
         if at is None:
             raise RuntimeError("this terminal is not waiting for a command right now. A program in it is asking something")
+        wide, n = max(map(len, term.lines), default=0) - 2, term.at - 1             # a long line goes on in the next row, and "# ls" at its end is no prompt
+        while n >= 0 and len(term.lines[n]) >= max(wide, 40):
+            up = stands(term.lines[n])
+            if up and up[2] and (up[0] != at[0] or not at[0] and up[1] != at[1] and not re.match(r"(?:cd|z|pushd)\b", up[2])):
+                raise RuntimeError("the line there is so long that I only see the end of it. Look at it and press Enter yourself, or clear it")
+            n -= 1
         return term, at
 
     def ask(self, line, v, runs):

@@ -197,6 +197,16 @@ t = Terminal(behind="git log"); t.after = " ; rm -r build"
 do(t, act="run")
 check("what stands behind the cursor counts", not steps and "rm -r build" in host.asked[0], host.asked)
 
+# a long line goes on in the next row, and its end can look like a prompt with a harmless command
+for tail in ("# ", "C:\\x> "):
+    for way in (dict(act="run"), dict(act="type", text="ls")):
+        fails("only see the end", Terminal(tail, "ls" if way["act"] == "run" else "", above="PS C:\\code\\app> git clean -fdx; echo " + "a" * 90 + "\n"), **way)
+        check("nothing pressed there", not steps)
+do(Terminal(above="PS C:\\code\\app> git commit -m '" + "a" * 90 + "'\n"), act="type", text="ls")
+check("a long line before it does not matter", steps == [dict(do="type", text="ls")])
+do(Terminal("PS C:\\code\\other> ", above="PS C:\\code\\app> cd " + "a" * 90 + "\n"), act="type", text="ls")
+check("nor a new folder", steps == [dict(do="type", text="ls")])
+
 # which shell it is
 for prompt, says in (("PS C:\\code\\app> ", "This is PowerShell, in the folder app."), ("(.venv) PS C:\\code\\app> ", "This is PowerShell, in the folder app."), ("C:\\code\\my app>", "This is the Windows command prompt, in the folder my app."),
                      ("ada@pc:~/code/web$ ", "This is a Linux shell, in the folder web."), ("[ada@pc web]$ ", "This is a Linux shell, in the folder web."), ("root@4f2a:/# ", "This is a Linux shell."), ("bash-5.1$ ", "This is a Linux shell."),

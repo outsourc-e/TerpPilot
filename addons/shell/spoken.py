@@ -349,6 +349,8 @@ class Writer:
     def loose(self):
         """Is the last word one of his own, so that "slash" and "dot" go on with it? Not the program, what it should do, or a switch."""
         now = self.here()
+        if len(now) == 1 and not self.apart and re.match(r"(?:\.{0,2}|~)[/\\]\w|\.\w", now[0]):
+            return True                                 # ./deploy.sh is his own word, although it stands first
         if len(now) < 2 or self.apart or now[-1].startswith("-") and "=" not in now[-1] or now[-1] in APART:
             return False
         if len(now) == 2 and now[1] in SUBS.get(now[0], ()) or len(now) == 3 and now[2] in DEEPER.get((now[0], now[1]), ()):

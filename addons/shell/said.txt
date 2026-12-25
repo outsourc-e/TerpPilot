@@ -153,3 +153,7 @@ code dot dot slash web => code ../web
 set dash location dot dot => set-location ..
 get dash child item dash recurse => get-childitem -recurse
 git checkout dash dash readme dot md => git checkout -- readme.md
+dot slash deploy dot sh => ./deploy.sh
+dot venv slash scripts slash activate => .venv/scripts/activate
+dot slash run dot sh dot => ./run.sh .
+sudo dot slash install dot sh => sudo ./install.sh
