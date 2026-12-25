@@ -21,9 +21,9 @@ never b rm -rf ~
 never b rm -rf /etc/../
 never b rm -rf /./
 never b rm -rf //
-never b rm -r /home/robby
+never b rm -r /home/¦ada
 never b rm -rf /c/Users
-never b rm -rf /mnt/c/*
+never b rm -rf /mnt/¦c/*
 never b rm --no-preserve-root -rf /
 never b sudo rm -rf /var
 never b \rm -rf /
@@ -208,7 +208,7 @@ never p Start-Job { rm -r C:\ }
 never p cmd /c "rd /s /q C:\"
 never p Remove-Item -Path "$HOME" -Force -Recurse
 never p cmd /c 'del /s /q C:\*'
-never p wsl -e rm -rf /mnt/c
+never p wsl -e rm -rf /mnt/¦c
 never p Set-NetFirewallProfile -Profile Domain,Public -Enabled False
 never p sc.exe stop WinDefend
 never p powershell /enc AAA
@@ -939,7 +939,7 @@ fine b gh pr list
 changes b gh pr checkout 3
 fine b gh pr view 3
 fine b jq .name package.json
-fine b git log --author=robby --since=yesterday
+fine b git log --author=ada --since=yesterday
 fine b wc -l src/*.py
 fine b sort a.txt | uniq -c
 fine b diff a b
@@ -1133,3 +1133,38 @@ changes c start notepad
 changes c curl -O https://x.io/a.zip
 changes p $x='some text'
 changes p $x="hi"
+dangerous c =del a
+dangerous b xargs --arg-file list rm
+dangerous b find . -name x | parallel -j4 rm
+dangerous b find . -name x | parallel 'rm {}'
+dangerous b tar --checkpoint-act=exec=x -cf a b
+dangerous b tar -xf a --use-compress-prog=./x
+dangerous b rsync --rsh='sh -c rm' a b:
+dangerous b rsync --rsync-path='rm a' a b:
+dangerous b vim -c 'call system("rm a")'
+dangerous b less '+!rm a' x
+dangerous b npx -c 'rm a'
+dangerous b npx --call 'rm a'
+dangerous b npm exec -c 'rm a'
+dangerous b ssh x -p 22 rm a
+dangerous b ssh x -- rm a
+dangerous b psql -c "drop owned by x"
+dangerous b mysql --execute='drop table x'
+dangerous b mongosh mongodb://x --eval 'db.x.remove({})'
+changes b npm exec -- eslint src
+changes b npx -y prettier --check .
+changes b pnpm exec tsc
+changes b poetry run pytest
+changes b conda run -n x python a.py
+changes b kubectl config use-context x
+changes b rsync --rsh=ssh a b:
+changes b python3 a.py < in.txt
+fine b find -L . -name x
+fine b git log --output-indicator-new=x
+changes b vim a.txt
+changes b set -e; ls
+changes b hash -r
+changes b psql -c "delete from users where id = 3"
+fine c dir & cls
+fine c if exist a echo hi
+fine p ls | ? { $_.Name -like 'a*' }

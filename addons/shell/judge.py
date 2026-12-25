@@ -204,7 +204,7 @@ NETS = [(re.compile(p, re.I), why) for p, why in (
     (r"/dev/(?:tcp|udp)/", "opens a way into this PC from outside"),
     (r"amsi(?:[u]tils|[i]nitfailed|[c]ontext)|mimi[k]atz|sekur[l]sa|lsass\.dmp|comsvcs(?:\.dll)?\W+minidump", "goes around the virus protection or takes passwords out of Windows"))]
 GUARD = re.compile(r"(?i)^(?:windefend|wdnissvc|wdfilter|sense|securityhealthservice|mpssvc|wscsvc|bfe|eventlog|ufw|firewalld|apparmor|auditd|fail2ban|clamav\w*)(?:\.service)?$")
-ORDER = re.compile(r"(?is)\b(?:(drop)\s+(?:table|database|schema|index|view|user|role|column|function|trigger|keyspace|collection)\b|(truncate)\s+(?:table\s+)?[\w\"`\[.]+|(delete)\s+from\s+[^;]*|(update)\s+[\w\"`\[\].]+\s+set\s+[^;]*|(dropdatabase|flushall|flushdb|deletemany\s*\(\s*\{\s*\}|\.drop\(\)))")
+ORDER = re.compile(r"(?is)\b(?:(drop)\s+(?:owned|table|database|schema|index|view|user|role|column|function|trigger|keyspace|collection)\b|(truncate)\s+(?:table\s+)?[\w\"`\[.]+|(delete)\s+from\s+[^;]*|(update)\s+[\w\"`\[\].]+\s+set\s+[^;]*|(dropdatabase|flushall|flushdb|(?:deletemany|remove)\s*\(\s*\{\s*\}|\.drop\(\)))")
 
 
 def short(text, most=50):
@@ -831,6 +831,12 @@ class Judge:
         self.line(" ".join(w.text for w in rest), "bash") if rest and not any(w.moving for w in rest) else self.command(rest, "bash") if rest else self.add(CHANGES, "opens Linux")
 
     def do_npx(self, name, args, shell, before, one):
+        call = next((n for n, w in enumerate(args) if re.fullmatch(r"-c|--call(?:=.*)?", w.text)), None)
+        if call is not None and self.after(args, ("-p", "--package"))[:1] in ([], args[call + 1:call + 2]):        # npx -c "a whole line"
+            text = args[call] if "=" in args[call].text else (args[call + 1:] or [word("")])[0]
+            if text.moving:
+                raise Unclear("what it runs is only put together while it runs")
+            return self.line(text.text.split("=", 1)[1] if text is args[call] else text.text, "bash")
         rest = self.after(args, ("-p", "--package", "-c", "--from", "--with", "--python"))
         if not rest:
             return self.add(CHANGES, "runs a package")
@@ -891,6 +897,9 @@ class Judge:
         for n, w in enumerate(args[:-1]):               # the program that makes the connection
             if name == "rsync" and re.fullmatch(r"-[a-zA-Z]*e", w.text) or name in ("scp", "sftp") and w.text == "-S":
                 self.line(args[n + 1].text, "bash")
+        for w in args:
+            if name == "rsync" and re.match(r"--rs(?:h|ync-path)=", w.text):
+                self.line(w.text.split("=", 1)[1], "bash")
         if any("proxycommand" in x or "localcommand" in x for x in low):
             self.add(DANGEROUS, "starts another program on the way")
         if name == "robocopy" and {"/mir", "/purge", "/move", "/mov"} & set(low) or name == "rsync" and any(x.startswith("--del") or x == "--remove-source-files" for x in low) or name == "rclone" and low[:1] and low[0] in ("sync", "delete", "purge", "move", "deletefile", "cleanup"):
@@ -1024,7 +1033,7 @@ class Judge:
             lost = "puts a file that keeps keys or passwords into the repository, where others can see it later"
         elif sub in ("add", "stage") and (tiny("f") or long("--force")):
             says = "marks files for the next commit, also ignored ones"
-        elif sub in ("grep", "diff", "log", "show") and any(x.startswith(("-O", "--open-files-in-pager", "--output")) for x in opts):
+        elif sub in ("grep", "diff", "log", "show") and any(x.startswith(("-O", "--open-files-in-pager", "--output=")) or x == "--output" for x in opts):
             lost = "starts another program or writes over a file"
         elif sub == "clone":
             self.loaded = True
@@ -1418,7 +1427,7 @@ class Judge:
 
     # ---- databases ----------------------------------------------------------------------
     def do_sql(self, name, args, shell, before, one):
-        texts = [w.text for w in args if w.quoted or w.moving or " " in w.text] + [w.text for x in before for w in x.words[1:]] + [w.text for how, w in (one.into if one else ()) if how == "<<<"]
+        texts = [re.sub(r"^--\w+=", "", w.text) for w in args if w.quoted or w.moving or " " in w.text] + [w.text for x in before for w in x.words[1:]] + [w.text for how, w in (one.into if one else ()) if how == "<<<"]
         self.add(CHANGES, "talks to a database")
         if any(re.search(r"(?m)^\s*(?:\.(?:shell|system|output|once)\b|\\!|\\copy\b.*program)", x) for x in texts):
             self.add(DANGEROUS, "starts another program from inside the database, or writes over a file")

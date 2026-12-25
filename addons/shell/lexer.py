@@ -236,7 +236,7 @@ class Reader:
             elif c == "\n":
                 self.next("\n")
                 self.i += 1
-            elif c.isspace() or cmd and c in ",;":              # cmd takes a comma for a space
+            elif c.isspace() or cmd and (c in ",;" or c == "=" and self.word is None and not self.now.words):       # cmd takes a comma for a space
                 self.end()
                 self.i += 1
             elif c == "#" and self.word is None and not cmd:
