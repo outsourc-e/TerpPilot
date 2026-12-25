@@ -52,7 +52,7 @@ class Addon:
         kept = kept if isinstance(kept, dict) else {}
         self.known = [x for x in kept.get("known") or [] if local(x)][:50]
         at = kept.get("at")                     # where he was: names and numbers, never a line of code
-        self.at = at if isinstance(at, dict) and local(at.get("top")) and isinstance(at.get("spec"), dict) and all(isinstance(at.get(k), list) for k in ("heard", "skipped", "ids")) and '"-' not in json.dumps(at["spec"]) else None
+        self.at = at if isinstance(at, dict) and local(at.get("top")) and isinstance(at.get("spec"), dict) and all(isinstance(at.get(k), list) for k in ("heard", "skipped", "ids")) and all(isinstance(at.get(k), (int, float)) for k in ("n", "used")) and '"-' not in json.dumps(at["spec"]) else None
 
     # ---- what the user says -----------------------------------------------------------
     def serve(self, step, window):
@@ -70,8 +70,8 @@ class Addon:
     def quick(self, text, window):
         if not self.fresh() or not (NEXT.fullmatch(text) or BACK.fullmatch(text) or SKIP.fullmatch(text)):
             return None
-        if re.search(r"(?i)\bword\b|winword", f"{window.app} {window.title}" if window else ""):
-            return None                         # Word has a "next change" of its own
+        if re.search(r"(?i)\bword\b|winword|powerpnt|powerpoint|soffice|libreoffice|google docs|\bexplorer\b", f"{window.app} {window.title}" if window else ""):
+            return None                         # Word and its like have a "next change" of their own, and Windows asks "skip this file" when it copies
         return dict(do="review", act="skip" if text.startswith("skip") else "next" if "next" in text else "previous")
 
     def fresh(self):

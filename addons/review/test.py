@@ -169,6 +169,8 @@ has("tells a rename", aloud.tell(patch.stops(by["n.py"])[0]), "renamed from o.py
 has("tells a new mode", aloud.tell(patch.stops(by["mode.sh"])[0]), "started as a program")
 has("tells another repository", aloud.tell(patch.stops(by["sub"])[0]), "another repository inside this one")
 has("tells a merge", aloud.tell(patch.stops(by["both.py"])[0]), "middle of a merge")
+link = patch.parse(b"diff --git a/x.py b/x.py\ndeleted file mode 100644\nindex 11..00\n--- a/x.py\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-a = 1\n-b = 2\ndiff --git a/x.py b/x.py\nnew file mode 120000\nindex 00..22\n--- /dev/null\n+++ b/x.py\n@@ -0,0 +1 @@\n+../y\n\\ No newline at end of file\n")
+check("a file that became a link is no new file", len(link) == 1 and (link[0].kind, link[0].added, link[0].removed, link[0].mode) == ("changed", 1, 2, ("100644", "120000")) and "link to another place" in aloud.tell(patch.stops(link[0])[0]))
 check("nonsense gives nothing and no error", patch.parse(b"") == [] and patch.parse(b"@@ -1 +1 @@\nhello\n") == [] and len(patch.parse(b"diff --git \n@@ -x\n")) == 0)
 order = [f.path for f in patch.order([patch.fresh(n, b"x\n" * k, 2 * k) for n, k in (("package-lock.json", 900), ("README.md", 50), ("test_a.py", 40), ("small.py", 2), ("big.py", 30), ("package.json", 3), ("dist/app.js", 99))])]
 check("code first, locks last", order == ["big.py", "small.py", "package.json", "test_a.py", "README.md", "dist/app.js", "package-lock.json"], order)
@@ -220,7 +222,31 @@ check("nothing of a .env file is read out", not re.search(r"mail|1234", " ".join
 files, _ = found("-----BEGIN RSA " + "PRIVATE KEY-----\nMIIEpAIBAAKCAQEA\nabcdefgh12\n-----END RSA PRIVATE KEY-----", "k.txt")
 risks.hide(files)
 check("nothing of a private key is read out", not re.search(r"MII|abcd", " ".join(x.text for x in files[0].hunks[0].lines)))
-has("a password that changed is not told", tell('password = "hunter2x9"', 'password = "hunter3x9"'), "")
+has("but that it changed is told, and not taken for line endings", tell('password = "hunter2x9"', 'password = "hunter3x9"'), "What I keep hidden is different now")
+has("so is another commit of somebody's action", tell("uses: a/b@" + "a1b2" * 10, "uses: a/b@" + "c3d4" * 10, "x.yml"), "What I keep hidden is different now")
+has("also beside another change", tell(f'sha = "{"a1b2" * 10}"\nn = 1', f'sha = "{"c3d4" * 10}"\nn = 2'), "N goes from 1 to 2", "What I keep hidden is different now")
+PW = "hunter" + "2x9"
+for name, line in (("a.py", f'DB_PASS = "{PW}"'), ("Dockerfile", f"ENV DB_PASSWORD {PW}"), ("Dockerfile", f"ENV DB_PASSWORD={PW}"), ("a.sh", f"export TOKEN={PW}"), ("a.sh", f"PGPASSWORD={PW} psql"), ("a.sh", f"login --password {PW}"), ("a.sh", f"mysql -u root -p{PW}"), ("a.sh", f"curl -u me:{PW} https://a.example"),
+                   ("a.sh", f'curl -H "X-Api-Key: {PW}"'), ("a.bat", f"set TOKEN={PW}"), ("a.cs", f'var c = "Server=db;User Id=sa;Password={PW};";'), ("a.cs", f'Password = @"{PW}"'), ("a.rs", f'let password: &str = "{PW}";'), ("a.xml", f"<password>{PW}</password>"), ("a.config", f'<add key="ApiToken" value="{PW}" />'),
+                   ("a.py", f"# the password is {PW}"), ("a.java", f'setPassword("{PW}")'), ("a.py", f'os.environ["API_KEY"] = "{PW}"'), ("a.js", f'if (password === "{PW}") {{'), ("a.py", f'password = ("{PW}")'), ("a.py", f'password = """{PW}"""'), ("a.py", f'password = "{PW}'), ("a.sql", f"ALTER USER me WITH PASSWORD '{PW}'"),
+                   ("a.sql", f"CREATE USER me IDENTIFIED BY '{PW}'"), ("a.py", f'u = "redis://:{PW}@db.example"'), ("a.py", f'k = "SG.{PW}abcdefghijk.{PW}abcdefghijk"'), ("a.py", f'u = "https://hooks.slack.com/services/T0/B0/{PW}"')):
+    files, seen = found(line, name)
+    risks.hide(files)
+    check(f"a password in {name} is found and hidden: {line.replace(PW, '...')}", any("password or key" in x.what for x in seen) and PW not in files[0].hunks[0].lines[0].text, files[0].hunks[0].lines[0].text)
+files, _ = found(f"stripe: {PW}\nmail:\n  - key: {PW}\n", "secrets.yml")
+risks.hide(files)
+check("nothing of a file for secrets is read out, whatever a value is called", PW not in " ".join(x.text for x in files[0].hunks[0].lines))
+files, _ = found(f'CERT="first\n{PW}\nlast"\n# OLD={PW}\n', ".env")
+risks.hide(files)
+check("also not a value over several lines, or one behind a hash", PW not in " ".join(x.text for x in files[0].hunks[0].lines), [x.text for x in files[0].hunks[0].lines])
+for name, line in (("a.py", 'fields = ["password", "username"]'), ("a.py", "token = tokens[1]"), ("a.js", "say(ok ? 'PASS' : 'FAIL 1')"), ("a.py", 'raise TokenError("that is not a token")'), ("a.sh", "TOKEN=$(cat file1)"), ("a.py", "password = hash256(x)")):
+    files, seen = found(line, name)
+    risks.hide(files)
+    check(f"and this is no password: {line}", not seen and (name == "a.py" and "fields" in line or files[0].hunks[0].lines[0].text == line), files[0].hunks[0].lines[0].text)
+away_ = "".join(f"-{x}\n" for x in ("def go():", "    one_thing_after_another()", f"    pin('{'a1b2' * 10}')"))
+files = patch.parse((f"diff --git a/a.py b/a.py\nindex 1..2 100644\n--- a/a.py\n+++ b/a.py\n@@ -1,3 +0,0 @@\n{away_}diff --git a/b.py b/b.py\nindex 1..2 100644\n--- a/b.py\n+++ b/b.py\n@@ -0,0 +1,3 @@\n" + away_.replace("-", "+").replace("a1b2", "c3d4")).encode())
+risks.hide(files); patch.shift(files)
+check("a block with another hidden value in it did not just move", not any(h.moved for f in files for h in f.hunks))
 check("a password that changed is not told, in no form", "hunter" not in tell('password = "hunter2x9"', 'password = "hunter3x9"') + tell("API_TOKEN=aaaa1111", "API_TOKEN=bbbb2222", ".env"))
 
 # ---- the short commands ----------------------------------------------------------------------------------
@@ -233,10 +259,12 @@ for act, says in TAKEN.items():
         check(f"{act}: {x}", a.quick(x, None) == dict(do="review", act=act), a.quick(x, None))
 ALONE = ["next", "next one", "next song", "next video", "next tab", "next page", "next slide", "previous", "previous song", "previous tab", "go back", "skip", "skip this", "skip it", "skip this song", "skip this ad", "skip the file", "skip this video", "change", "change it", "change this file",
          "change the next one", "next change the title", "next change of plan", "what is the next change", "next changes", "undo that change", "undo the last change", "accept this change", "reject the change", "discard this file", "delete this file", "close this file", "save this file", "open the next file", "stage this file",
-         "stage this change", "commit this change", "revert this file", "read that again", "read this", "keep going", "go on", "skip this file and delete it", "skip this file upload", "next change request", "get diff", "get status", "run the tests", "next error", "go to line forty", "what is left", "how much change is left"]
+         "stage this change", "next exchange", "next change of clothes", "the next change of season", "previous changes", "skip these files", "skip this file for now and call mum", "back to change", "next charge", "next chance", "previous chapter", "go back one", "go back a page", "skip the next file", "next change over", "change back", "commit this change", "revert this file", "read that again", "read this", "keep going", "go on", "skip this file and delete it", "skip this file upload", "next change request", "get diff", "get status", "run the tests", "next error", "go to line forty", "what is left", "how much change is left"]
 wrong = [x for x in ALONE + ORDINARY if a.quick(x, None)]
 check(f"{len(ALONE) + len(ORDINARY)} other sentences are left alone", not wrong, wrong)
 check("Word keeps its own next change", a.quick("next change", win("Letter - Word", "WINWORD.EXE")) is None and a.quick("next change", win("a.py - x - Visual Studio Code", "Code.exe")) is not None)
+for x, w in (("next change", win("Deck - PowerPoint", "POWERPNT.EXE")), ("next change", win("Letter - Google Docs - Chrome", "chrome.exe")), ("next change", win("Letter.odt - LibreOffice Writer", "soffice.bin")), ("skip this file", win("Replace or Skip Files", "explorer.exe"))):
+    check(f"{x} belongs to {w.app}", a.quick(x, w) is None)
 real.at["used"] = time.time() - 3600
 check("an hour later it is nobody's business any more", a.quick("next change", None) is None and a.around() == "")
 real.at = None
@@ -332,7 +360,7 @@ check("the place is kept, and no line of code with it", kept["at"]["skipped"] ==
 again = m.Addon(real.host)
 place = Path(host.data) / "addons-data" / "review" / "review.json"
 was = place.read_text("utf-8")
-for broken in ("", "[]", "{", json.dumps(dict(at=dict(kept["at"], spec=dict(what="commit", old="--output=x", new="HEAD"))))):
+for broken in ("", "[]", "{", json.dumps(dict(at=dict(kept["at"], used="now"))), json.dumps(dict(at=dict(kept["at"], spec=dict(what="commit", old="--output=x", new="HEAD"))))):
     place.write_text(broken, "utf-8")
     check(f"a broken note of the place is no place: {broken[:9]!r}", m.Addon(real.host).at is None)
 place.write_text(was, "utf-8")
@@ -366,9 +394,28 @@ git(shop, "checkout", "-q", "main", "--force")
 has("a branch as it is said", do("start", code, what="range", **{"from": "main", "to": "feature slash log in"}), "login.py")
 has("nothing on it", do("start", code, what="branch", base="main"), "nothing on it")
 has("a branch that is not there", do("start", code, what="branch", base="nope"), "ERROR there is no branch, tag or commit called nope")
+two = git(shop, "rev-parse", "HEAD")
+check("the second parent is not the grandparent", real.git.version(str(shop), "HEAD^") == real.git.version(str(shop), "HEAD~1") != "" and real.git.version(str(shop), "HEAD^2") == "")
 for x in ("--output=evil.txt", "-O evil", "main; echo x", "main\n--help", "HEAD^{/x}", "$(id)", "main:app.py", "@{upstream}"):
     said = do("start", code, what="branch", base=x)
     check(f"a hostile branch name is only looked for: {x!r}", said.startswith("ERROR there is no branch") and not (shop / "evil.txt").exists(), said)
+
+# our count against Git's own, over made-up changes
+import random
+ROWS = ["x = 1", "", "--- a/x", "+++ b/x", "-- sql", "++ i", "@@ -1 +1 @@", "diff --git a/x b/x", "a\r", "\r", "\x0c", "\x85", "\u2028", "\\ No newline at end of file", "def f():", "Binary files a and b differ", "\t"]
+dice = random.Random(5)
+text = lambda: "\n".join(dice.choice(ROWS) for _ in range(dice.randrange(1, 30))) + dice.choice(["\n", ""])
+spots = ["a.py", "b c.py", "sub/x.js", "sub/\u00fc.py", "-d.py", "x b/x.py", ".env", "y.md"]
+mess = make("mess", {n: text() for n in spots})
+git(mess, "config", "diff.suppressBlankEmpty", "true"); git(mess, "config", "diff.noprefix", "true"); git(mess, "config", "diff.context", "0")
+for turn in range(4):
+    put(mess, {n: text() for n in spots if dice.random() < .7})
+    if turn:
+        (mess / dice.choice(spots)).unlink(missing_ok=True)
+    do("start", folder=str(mess))
+    want = {p: (int(x), int(y)) for x, y, p in (r.split("\t") for r in git(mess, "-c", "core.quotePath=false", "diff", "--numstat", "--no-renames", "-z", "HEAD").split("\0") if r)}
+    got = {f.path: (f.added, f.removed) for f in real.files}
+    check(f"round {turn}: the same lines as Git counts", got == want, (got, want))
 
 # folders
 other = make("shop", {"a.py": "a = 1\n"}, "code/old")

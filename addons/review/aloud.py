@@ -308,7 +308,14 @@ def tell(c, moved=True):
     at, text = where(h, first, f.ends), did(h, lines, f.ends)
     if at and named("function", at)[13:] not in text:
         text = f"In {clean(own(at) if f.ends not in SECTION else at)}, {text[0].lower() if not re.match(r'[A-Z]{2}|HTTP', text) else text[0]}{text[1:]}"
+    if h.veiled and veiled(h).casefold() not in text.casefold():
+        more.insert(0, veiled(h))
     return ". ".join([text.rstrip("."), *more]) + "."
+
+
+def veiled(h):
+    """Something changed that is never read out. That it did change has to be said."""
+    return "What I keep hidden is different now, a password or a long code" + (f", in {h.veiled} lines" if h.veiled > 1 else "")
 
 
 def new(f):
@@ -342,6 +349,8 @@ def did(h, lines, ends):
     if not out and not into:
         n = [sum(x.sign == s for x in h.lines) for s in "-+"]
         return "Only empty lines " + ("came in" if n[1] > n[0] else "went" if n[0] > n[1] else "changed")
+    if out == into and h.veiled:
+        return veiled(h)
     if out == into:
         raw = [[x.text.rstrip("\r") for x in lines if x.sign == s] for s in "-+"]
         if raw[0] == raw[1]:
@@ -447,7 +456,7 @@ def did_pairs(out, into, ends):
     """When the same number of lines went and came, and each is the old one with little changed: exactly what."""
     if not out or len(out) != len(into) or len(out) > 40:
         return ""
-    notes, swaps, single = [], [], []
+    swaps, single = [], []
     for a, b in zip(out, into):
         ta, tb = tokens(remark(a, ends)[0][:600]), tokens(remark(b, ends)[0][:600])
         if ta == tb:

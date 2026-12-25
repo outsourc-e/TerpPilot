@@ -151,7 +151,7 @@ class Git:
     def version(self, top, name):
         """The full number of a version said out loud, or "" when there is none. Only names that Git listed are ever handed back to it."""
         said = str(name or "").strip()
-        if m := re.fullmatch(r"(?i)head(?:[~^](\d{0,4}))?", said):
+        if m := re.fullmatch(r"(?i)head(?:~(\d{0,4})|\^1?)?", said):
             said = "HEAD" + (f"~{m[1] or 1}" if len(said) > 4 else "")
             return self.line(top, "rev-parse", "--verify", "--quiet", said + "^{commit}", bad="")
         if re.fullmatch(r"[0-9a-f]{7,64}", said) and (got := self.line(top, "rev-parse", "--verify", "--quiet", said + "^{commit}", bad="")):

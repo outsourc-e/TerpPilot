@@ -2,6 +2,7 @@
 
 Also here: taking keys and passwords out of the lines, so that no other part of the add-on ever has one to read out.
 """
+import hashlib
 import re
 from collections import namedtuple
 
@@ -9,17 +10,27 @@ from .patch import Line
 
 Look = namedtuple("Look", "weight what file n")     # weight: which are told first
 HID, LONG = "HIDDEN_VALUE", "LONG_CODE"             # what stands in the place of a secret, and of a number that nobody can follow by ear
-KEYS = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----.*|\b(?:sk|pk|rk)[-_][\w-]{16,}|\bgh[pousr]_\w{20,}|\bgithub_pat_\w{20,}|\bglpat-[\w-]{16,}|\bA(?:KIA|SIA)[A-Z0-9]{16}\b|\bxox[a-z]-[\w-]{10,}|\bAIza[\w-]{30,}|"
-                  r"\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?|\b(?:hf|npm)_\w{20,}|(?i:(?<=bearer ))[\w.~+/=-]{12,}|(?<=://)[^/\s:@\"']{1,200}:[^/\s@\"']{1,200}(?=@)")
-WORD = r"[\w.-]{0,40}?(?:secret|token|passw(?:or)?d|passphrase|pwd|api[_-]?key|access[_-]?key|private[_-]?key|credential)s?(?:[_-]?\w{1,20})?"
-QUOTED = re.compile(rf"(?i)(\b{WORD}[\"']?\s{{0,3}}(?::\s{{0,3}}\w{{1,20}}\s{{0,3}})?(?:=>|[=:]|,)\s{{0,3}}[rbf]?)([\"'`])((?:(?!\2)[^\\]|\\.){{1,300}})\2")
-BARE = re.compile(rf"(?i)^(\s*(?:export\s+|-\s+)?[\"']?{WORD}[\"']?\s{{0,3}}[=:]\s{{0,3}})([^\s\"'#][^\s#]{{0,300}})")
-LOOSE = re.compile(r"(?i)(\b(?:secret|token|passw(?:or)?d|passphrase|pwd|api[_-]?key)\s?[=:]\s?)(?=\S*\d)\S{4,}")          # in a text there are no quotes around it
+KEYS = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----.*|\b(?:sk|pk|rk)[-_][\w-]{16,}|\bgh[pousr]_\w{20,}|\bgithub_pat_\w{20,}|\bglpat-[\w-]{16,}|\bA(?:KIA|SIA)[A-Z0-9]{16}\b|\bxox[a-z]-[\w-]{10,}|\bAIza[\w-]{30,}|\bSG\.[\w-]{16,}\.[\w-]{16,}|"
+                  r"\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?|\b(?:hf|npm)_\w{20,}|(?i:(?<=bearer )|(?<=basic ))(?=[\w.~+/=-]*[\dA-Z])[\w.~+/=-]{12,}|(?<=hooks\.slack\.com/services/)[\w/]{8,}|(?<=/api/webhooks/)[\w/-]{8,}|(?<=://)[^/\s:@\"']{0,200}:[^/\s@\"']{1,200}(?=@)")
+NAME = r"(?:secret|token|passw(?:or)?d|passphrase|pwd|(?<![a-z])pass(?=[\"']?\s?=(?!=)|[\"']?:)|api[_-]?key|access[_-]?key|private[_-]?key|credential)s?"
+WORD = rf"[\w.-]{{0,40}}?{NAME}(?:[_-]?\w{{1,20}})?"
+QUOTED = re.compile(rf"(?i)(\b{WORD}[\"']?\s{{0,3}}(?::\s{{0,3}}[&?\w]{{1,20}}\s{{0,3}})?(?:=>|[=:]|,)\s{{0,3}}[rbf]?)([\"'`])((?:(?!\2)[^\\]|\\.){{1,300}})\2")
+BARE = re.compile(rf"(?i)(^\s*(?:-\s+|//\S*:)?[\"']?{WORD}[\"']?\s{{0,3}}[=:]\s{{0,3}})([^\s\"'#][^\s#]{{0,300}})")
+LOOSE = re.compile(rf"(?i)({NAME}[\"']?\s?(?:[=:]|\bis\b)\s?)(?=\S*\d)([^\s;\"'`]{{4,300}})")            # in a text there are no quotes around it
+# Less certain places: hidden all the same, but only called a password when there is a number in it.
+SPOTS = [re.compile("(?i)" + p) for p in (
+    rf"(\b{WORD}(?:[\"']?[\])])?(?:\s{{0,3}}(?:[=!]==?|[=:(])\s{{0,3}}|\s{{1,3}})[@$(rbf]{{0,3}})(?P<q>\"\"\"|'''|[\"'`])(?P<v>(?:(?!(?P=q))[^\\]|\\.){{1,300}})(?=(?P=q)|$)",
+    r"(\bidentified\s+by\s+)(?P<q>[\"'])(?P<v>[^\"']{1,300})", rf"(\b{WORD}[\"']\s+value\s*=\s*)(?P<q>[\"'])(?P<v>[^\"']{{1,300}})", rf"(<[\w:.-]{{0,40}}{NAME}[\w:.-]{{0,20}}>)(?P<q>)(?P<v>[^<>]{{1,300}})",
+    rf"((?:^|\s)--?[\w-]{{0,40}}?{NAME}(?:=|\s+))(?P<q>)(?P<v>[^\s\"'$-][^\s\"']{{0,300}})", r"(\bmysql\w{0,10}\b.{0,200}?\s-p)(?P<q>)(?P<v>[^\s\"'$]{1,300})", r"(\bcurl\b.{0,300}?\s(?:-u|--user)[\s=]\s?[\"']?[^\s:\"']{1,100}:)(?P<q>)(?P<v>[^\s\"'$]{1,300})")]
+SHELL = re.compile(rf"(?i)((?:^|[\s;])(?:env\s+|set\s+[\"']?|-e\s+)?{WORD}=)(?P<q>)(?P<v>[^\s\"'`$(){{}};]{{1,300}})|(^\s*ENV\s+{WORD}\s+)(?P<v2>[^\s\"'$=][^\s]{{0,300}})")
+NEAR = re.compile(rf"(?i){NAME}|\bidentified\s|\bcurl\b|\bmysql")        # without one of these words the rest need not be tried
+SHELLS = {"sh", "bash", "zsh", "bat", "cmd", "dockerfile", "containerfile", "makefile", "yml", "yaml"}
 QUERY = re.compile(r"(?i)([?&](?:access_token|token|id_token|key|api_?key|secret|password|pwd|sig|signature|auth)=)[^&#\s\"']+")
 CODE = re.compile(r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{16,}\b|(?<![\w/+-])(?=[A-Za-z0-9+/=]*\d)(?=[A-Za-z0-9+/=]*[a-z])(?=[A-Za-z0-9+/=]*[A-Z])[A-Za-z0-9+/]{32,}={0,2}(?![\w/+-])")
 PLAIN = re.compile(r"(?i)^(?:|x+|\*+|\.+|<.*>|\$.*|\{.*\}|%.*|(?:your|my|the|some|an?|test|fake|dummy|example|sample|change|insert|replace|placeholder|todo|none|null|true|false|password|secret|token|string|str|user)\b.*|.*(?:changeme|example|placeholder|dummy).*|HIDDEN_VALUE|[a-z]+ed|.*\s.*\s.*)$")
 KEPT = re.compile(r"(?i)^(?:|<.*>|\$.*|\{.*\}|none|null|true|false|HIDDEN_VALUE)$")          # what may be read out although it stands where a password does
 VAULT = re.compile(r"(?i)(?:^|/)(?:\.env(?:\.(?!example|sample|template|dist)[\w-]+)?|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]+\.(?:pem|key|pfx|p12|keystore|jks|kdbx)|credentials(?:\.json)?|\.netrc|_netrc|\.npmrc|\.pypirc|secrets?\.(?:json|ya?ml|toml|ini))$")
+PROSE = {"md", "txt", "rst", "adoc", "mdx"}
 SETTINGS = {"env", "ini", "cfg", "conf", "properties", "yaml", "yml", "toml", "npmrc", "pypirc"}
 TEXTS = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`")
 TURN = re.compile("[\u202a-\u202e\u2066-\u2069]")
@@ -74,9 +85,31 @@ def secret(text, ends):
     """Does this line hold a key or a password that somebody wrote into it?"""
     if KEYS.search(text):
         return True
-    if any(not PLAIN.match(m[3]) and len(m[3]) >= 6 for m in QUOTED.finditer(text)):
+    if not NEAR.search(text):
+        return False
+    if any(not PLAIN.match(m[3]) and len(m[3]) >= 6 and ("," not in m[1][-3:] or re.search(r"\d", m[3])) for m in QUOTED.finditer(text)):
+        return True
+    if any(len(v) >= 6 and re.search(r"\d", v) and not PLAIN.match(v) for v in spots(text, ends)):
         return True
     return bool(ends in SETTINGS and (m := BARE.match(text)) and len(m[2]) >= 6 and not PLAIN.match(m[2]) and not re.search(r"[({]", m[2]))
+
+
+def places(text, ends):
+    """The parts of a line in which a password can stand without quotes of its own: texts, and the comment."""
+    if ends in PROSE:
+        return [(0, len(text))]
+    code = notes(blank(text), ends)
+    return [m.span() for m in TEXTS.finditer(code and text[:len(code)])] + [(len(code), len(text))]
+
+
+def spots(text, ends):
+    """What stands where a password is likely, as it is written."""
+    for rule in SPOTS + [SHELL] * (ends in SHELLS):
+        for m in rule.finditer(text):
+            yield m["v"] or m["v2"]
+    for a, b in places(text, ends):
+        for m in LOOSE.finditer(text[a:b]):
+            yield m[2]
 
 
 def find(files):
@@ -115,7 +148,7 @@ def find(files):
                 look(42, f"{less[0] - less[1]} fewer check{'s' * (less[0] - less[1] != 1)} than before")
         for h in f.hunks:
             for i, x in enumerate(h.lines):
-                text = x.text[:2000]
+                text = x.text[:1500]
                 if x.sign == "-":
                     m = f.kind != "deleted" and TEST.search(text[:400])
                     if m and m[0].strip() not in here:
@@ -162,24 +195,36 @@ def find(files):
     return out
 
 
-def mask(text, ends):
+def mask(text, ends, vault=False):
+    if ends == "env" or vault:                  # every value in such a file, also one that goes over several lines
+        if m := re.match(r"(\s*(?:#\s*)?(?:export\s+|-\s+)?[\"']?[\w.-]+[\"']?\s*[=:]\s*)\S", text):
+            return m[1] + HID
+        return text if re.match(r"\s*(?:#|\[[\w. -]+\]\s*$|$)", text) else HID
     text = QUERY.sub(rf"\1{HID}", KEYS.sub(HID, text))
+    if not NEAR.search(text):
+        return CODE.sub(LONG, text)
     text = QUOTED.sub(lambda m: f"{m[1]}{m[2]}{HID if not KEPT.match(m[3]) else m[3]}{m[2]}", text)
-    if ends == "env":
-        text = re.sub(r"^(\s*(?:export\s+)?[\w.-]+\s*=\s*)\S.*", rf"\1{HID}", text)
-    elif ends in SETTINGS:
+    for rule in SPOTS + [SHELL] * (ends in SHELLS):
+        text = rule.sub(lambda m: m[0] if KEPT.match(m["v"] or m["v2"]) or re.match(r"\D*\s\D*\s\D*$", m["v"] or m["v2"]) else m[0][:-len(m["v"] or m["v2"])] + HID, text)
+    if ends in SETTINGS:
         text = BARE.sub(lambda m: m[0] if KEPT.match(m[2]) or re.search(r"[({]", m[2]) else m[1] + HID, text)
-    elif ends in ("md", "txt", "rst", "adoc", "mdx"):
-        text = LOOSE.sub(rf"\1{HID}", text)
+    for a, b in reversed(places(text, ends)):
+        text = text[:a] + LOOSE.sub(rf"\1{HID}", text[a:b]) + text[b:]
     return CODE.sub(LONG, text)
 
 
 def hide(files):
     """After this no line of the change holds a key, a password or a value from a .env file any more."""
     for f in files:
-        ends = f.ends
-        vault = VAULT.search("/" + f.path) and ends not in SETTINGS
+        ends, vault = f.ends, bool(VAULT.search("/" + f.path))
+        whole = vault and ends not in SETTINGS
         for h in f.hunks:
-            inside = any("PRIVATE KEY" in x.text for x in h.lines)
-            h.lines = [Line(x.sign, HID if vault or inside and re.fullmatch(r"\s*[\"']?[A-Za-z0-9+/=]{8,}(?:\\n)?[\"',;]*\s*", x.text) else mask(x.text[:4000], ends), x.n) for x in h.lines]
-            h.head = mask(h.head, ends)
+            inside, lines, was = any("PRIVATE KEY" in x.text for x in h.lines), [], {}
+            for x in h.lines:
+                text = HID if whole or inside and re.fullmatch(r"\s*[\"']?[A-Za-z0-9+/=]{8,}(?:\\n)?[\"',;]*\s*", x.text) else mask(x.text[:1500], ends, vault)
+                lines.append(Line(x.sign, text, x.n))
+                if x.sign != " " and text != x.text:
+                    h.prints[x.sign, x.n] = hashlib.sha1(x.text.strip().encode("utf-8", "replace")).hexdigest()
+                    was.setdefault((x.sign, text.strip()), []).append(h.prints[x.sign, x.n])
+            h.veiled = sum(x not in was["-", text] for (sign, text), those in was.items() if sign == "+" and ("-", text) in was for x in those)
+            h.lines, h.head = lines, mask(h.head, ends)

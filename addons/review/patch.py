@@ -48,6 +48,7 @@ class Hunk:
     def __init__(self, new, head=""):
         self.new, self.head, self.lines, self.bare = new, head, [], set()       # bare: the signs of last lines without a line break
         self.moved = []
+        self.prints, self.veiled = {}, 0            # what tells two hidden lines apart, and how many differ only in what was hidden
 
     added = property(lambda self: sum(x.sign == "+" for x in self.lines))
     removed = property(lambda self: sum(x.sign == "-" for x in self.lines))
@@ -151,6 +152,10 @@ def parse(data):
         if f.path in out:                       # a file in the middle of a merge is told twice
             f.clash |= out[f.path].clash
             f.hunks = f.hunks or out[f.path].hunks
+            if out[f.path].kind == "deleted" and f.kind == "new":       # a file became a link, or a link a file: Git tells that as one gone and one new
+                was = out[f.path]
+                f.kind, f.mode, f.blobs = "changed", (was.mode[0], f.mode[1]), (was.blobs[0], f.blobs[1])
+                f.hunks = was.hunks + [h for h in f.hunks if h not in was.hunks]
         if f.hunks or f.binary or f.module or f.clash or f.kind != "changed" or f.mode[0] != f.mode[1]:        # nothing at all: only its date is new
             out[f.path] = f
     return list(out.values())
@@ -201,8 +206,8 @@ def shift(files):
             run = []
             for x in [*h.lines, Line(" ", "", 0)]:
                 if run and x.sign != run[0].sign:
-                    key = tuple(y.text.strip() for y in run if y.text.strip())
-                    if len(key) >= 3 and sum(map(len, key)) >= 30 and run[0].sign != " ":
+                    key = tuple(y.text.strip() + h.prints.get((y.sign, y.n), "") for y in run if y.text.strip())
+                    if len(key) >= 3 and sum(len(y.text.strip()) for y in run) >= 30 and run[0].sign != " ":
                         (gone if run[0].sign == "-" else come).setdefault(key, []).append((f, h, run))
                     run = []
                 run.append(x)
