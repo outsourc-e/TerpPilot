@@ -32,15 +32,16 @@ def tests(rollup, repo):
     out, seen = ([], [], []), {}
     for x in rollup or []:
         run = re.match(rf"https://github\.com/{re.escape(repo)}/actions/runs/(\d+)", str(x.get("detailsUrl") or ""), re.I)
-        name = clean(x.get("name") or x.get("context") or "a check", 60)
+        whole = str(x.get("name") or x.get("context") or "")
+        name = clean(whole, 60) or "a check"
         if "context" in x:
             state = str(x.get("state") or "").upper()
             kind = 0 if state == "SUCCESS" else 2 if state in ("PENDING", "EXPECTED") else 1
         else:
             state = str(x.get("conclusion") or "").upper()
             kind = 2 if str(x.get("status") or "").upper() != "COMPLETED" else 0 if state in FINE else 1
-        key, new = (x.get("workflowName"), name, run and run[1]), (kind == 2, str(x.get("startedAt") or ""))
-        if key not in seen or seen[key][0] < new:       # run again, it stands there twice. The newest one counts
+        key, new = (x.get("workflowName"), whole, run and run[1]), (kind == 2, str(x.get("startedAt") or ""), kind == 1)      # the whole name: long ones differ only at their end
+        if key not in seen or seen[key][0] < new:       # run again, it stands there twice. The newest one counts, and of two at the same time the red one
             seen[key] = new, kind, dict(name=name, run=run[1] if run else ""), state
     good = {(k[0], k[1]) for k, v in seen.items() if v[1] == 0}
     for key, (_, kind, x, state) in seen.items():
@@ -189,9 +190,10 @@ class Addon:
         return next((x for x in xs if not x.get("isCrossRepository") and x.get("headRefName") == branch), None)      # a stranger's copy can have a branch of the same name
 
     def runs(self, repo, branch):
-        """The runs of a branch's newest commit, the newest of each workflow, in the shape of tests()."""
+        """The runs of a branch's newest commit, the newest of each workflow, in the shape of tests(). GitHub lists runs by the branch's name alone: a stranger's copy can
+        have a "main" as well, and right after a push the newest runs are those of the commit before. So the commit is asked for."""
         xs = self.gh.json("run", "list", "--repo", repo, f"--branch={branch}", "--limit", "40", "--json", RUNS)
-        sha, seen, out = xs[0].get("headSha") if xs else "", set(), ([], [], [])
+        sha, seen, out = self.tip(repo, branch) if xs else "", set(), ([], [], [])
         for x in xs:
             key = x.get("workflowDatabaseId"), x.get("event")
             if x.get("headSha") == sha and key not in seen:
@@ -449,6 +451,8 @@ class Addon:
                 raise RuntimeError(f"{repo} does not allow that way of merging. It allows {' and '.join(k for k, v in ways.items() if v) or 'none I know'}")
             how = next(k for k, v in ways.items() if v)
         state = f"{len(going)} of {some(len(good) + len(going), 'check')} STILL RUNNING" if going else f"{some(len(good), 'check')} green" if good else "NO checks"
+        if x.get("mergeStateStatus") == "UNSTABLE" and not going:       # GitHub knows of one that is not green. It is not among those we were given, or has the name of another
+            state += ", but GitHub says NOT ALL are"
         notes = ["NEW commits since you looked"] * bool(before and before != x["headRefOid"]) + ["GitHub then deletes its branch"] * bool(fact.get("deleteBranchOnMerge"))
         if not self.headed(f"Merge pull request {n} into {clean(x['baseRefName'], 80)} of {repo} ({how}), for good. {state}{''.join(', ' + y for y in notes)}", x["title"]):
             return "Not merged."
@@ -593,6 +597,8 @@ class Addon:
                     return got
             except Failed:
                 pass
+            except RuntimeError:                # no answer in time, or none that can be read. What was done is done, so that must not sound as if it was not
+                break
             if self.gh.stopped:
                 break
             time.sleep(wait * self.pace)

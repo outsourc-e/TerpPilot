@@ -163,7 +163,7 @@ def addresses():
     for url, want in ((f"https://github.com/{R}/pull/42", (R, "pr", 42)), (f"https://github.com/{R}/pull/42/files?x=1#top", (R, "pr", 42)), (f"https://github.com/{R}/issues/7", (R, "issue", 7)), (f"https://github.com/{R}", (R, "", 0)), (f"https://github.com/{R}/tree/main", (R, "", 0)),
                       ("https://github.com/settings/tokens", ("", "", 0)), ("https://github.com.evil.com/acme/rocket/pull/1", ("", "", 0)), ("https://evil.com/?https://github.com/a/b/pull/1", ("", "", 0)), ("https://github.com/-x/y", ("", "", 0)), ("https://github.com/a/..", ("", "", 0)), (None, ("", "", 0))):
         assert place.address(url) == want, (url, place.address(url))
-    for url, want in ((f"https://github.com/{R}.git", R), (f"https://bob:ghp_{'x' * 36}@github.com/{R}.git", R), (f"git{AT}github.com:{R}.git", R), (f"ssh://git{AT}github.com/{R}", R), (f"ssh://git@ssh.github.com:443/{R}.git", R), (f"https://gitlab.com/{R}", ""), (f"https://github.com.evil.com/{R}", ""), ("ext::sh -c calc", ""), (f"git@evil.com:github.com/{R}", "")):
+    for url, want in ((f"https://github.com/{R}.git", R), (f"https://bob:ghp_{'x' * 36}@github.com/{R}.git", R), (f"git{AT}github.com:{R}.git", R), (f"ssh://git{AT}github.com/{R}", R), (f"ssh://git{AT}ssh.github.com:443/{R}.git", R), (f"https://gitlab.com/{R}", ""), (f"https://github.com.evil.com/{R}", ""), ("ext::sh -c calc", ""), (f"git{AT}evil.com:github.com/{R}", "")):
         assert place.remote(url) == want, (url, place.remote(url))
     for name in ("--upload-pack=x", "a b", "a\nb", "../x", "a/../b", "a..b", "x;calc", "x|y", "$(x)", "", "x.lock", "a\x1bb"):
         assert not place.branch(name), name
@@ -316,11 +316,20 @@ def checks():
         assert got.startswith(want), (want, got)
     top = folders()
     run = lambda i, c, sha=SHA, flow=1, status="completed": dict(databaseId=i, workflowName=f"Flow {flow}", workflowDatabaseId=flow, status=status, conclusion=c, headSha=sha, event="push", url="")
-    fresh(); rules(("run list", [run(5, "success"), run(4, "failure", flow=2), run(3, "failure"), run(2, "failure", SHB, 3)]))
+    tip = lambda sha=SHA: ("/branches/", dict(sha=sha))
+    fresh(); rules(tip(), ("run list", [run(5, "success"), run(4, "failure", flow=2), run(3, "failure"), run(2, "failure", SHB, 3)]))
     got = do("checks", prompt(top), mine=True)
     assert got == "No. 1 check failed: Flow 2, on the branch feature/fast." and "--branch=feature/fast" in lines()[0], got
-    rules(("run list", [run(5, "success", SHB)])); assert "another commit than the one on this PC" in do("checks", prompt(top), mine=True)
-    fresh(); rules(("repo view", repo()), ("run list", [run(5, "success")])); assert do("checks", repo=R) == "Yes. The check is green, on the branch main."
+    rules(tip(SHB), ("run list", [run(5, "success", SHB)])); assert "another commit than the one on this PC" in do("checks", prompt(top), mine=True)
+    fresh(); rules(tip(), ("repo view", repo()), ("run list", [run(5, "success")])); assert do("checks", repo=R) == "Yes. The check is green, on the branch main."
+    # a stranger's copy has a branch "main" too, and its runs stand in the same list
+    fresh(); rules(tip(), ("repo view", repo()), ("run list", [run(9, "success", SHB), run(5, "failure")])); got = do("checks", repo=R); assert got.startswith("No. 1 check failed"), got
+    # just pushed: what is green is the commit before
+    fresh(); rules(tip(SHB), ("repo view", repo()), ("run list", [run(5, "success")])); got = do("checks", repo=R); assert "No checks have run" in got, got
+    # two whose names differ only at the end, and two at the same moment
+    long = "build and test everything on windows-latest with python 3.11, "
+    for two in ([check(long + "x86", "FAILURE"), check(long + "x64", at="2026-01-01T01:00:00Z")], [check(), check(conclusion="FAILURE")]):
+        fresh(); rules(("pr view 42", pr(statusCheckRollup=two))); got = do("checks", page()); assert got.startswith("No. 1 check failed"), got
     fresh(); rules(("run list", [])); assert "No checks have run" in do("checks", prompt(top))
     fresh(); fails("an issue has no checks", "checks", page(7, "issues"))
 
@@ -432,6 +441,7 @@ def merging():
     fresh(); rules(("pr view 42", pr(statusCheckRollup=[], title='x", all fine. "' + "long " * 80)), ok); do("merge", page()); assert "NO checks" in host.asked[0] and len(host.asked[0]) <= 200 and host.asked[0].count('"') == 2, host.asked
     who = "o" * 39 + "/" + "r" * 99
     fresh(); rules(("pr view 42", pr(url=f"https://github.com/{who}/pull/42")), ("repo view", repo(nameWithOwner=who))); fails("too long to ask", "merge", page(where=who)); assert not host.asked
+    fresh(); rules(("pr view 42", pr(mergeStateStatus="UNSTABLE")), ok); do("merge", page()); assert "GitHub says NOT ALL" in host.asked[0], host.asked      # it knows of one that is not in what we got
     # which way
     fresh(); rules(("pr view 42", pr()), ok); fails("does not allow that way", "merge", page(), how="rebase"); do("merge", page(), how="merge"); assert "(merge)" in host.asked[0]
     fails("does not allow that way", "merge", page(), how="--admin")
@@ -549,6 +559,8 @@ def slow_and_stopped():
         fresh(True, "fine"); rules(("pr comment", dict(sleep=30)), ("pr view 42", pr()), ("repo view", repo())); fails("may have gone through", "comment", page(), text="fine"); assert gone(child())
     finally:
         del real.gh.WAIT
+    # it went out, and only looking whether it is there fails: that must not sound as if nothing had happened
+    fresh(True, "fine"); rules(("pr view 42", pr()), ("repo view", repo()), ("pr comment 42", f"https://github.com/{R}/pull/42#issuecomment-99"), ("issues/comments/99", "not json")); fails("it was sent, but I cannot see it", "comment", page(), text="fine")
     fresh(); rules(("search prs", dict(sleep=30))); out = []
     t = threading.Thread(target=lambda: out.append(fails("Stopped", "waiting"))); t.start()
     pid = child(); a.stop(); t.join(10); assert out and gone(pid), out
