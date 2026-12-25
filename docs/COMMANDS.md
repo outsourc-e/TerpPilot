@@ -116,6 +116,10 @@ More: [Agents: yours, and its own](TEAM.md).
 - "Give Codex what Claude just said." "Who is waiting for me?" "Read me the rest."
 - "What did you tell Codex?" "What did the agents do today?" In the panel, under Agents, every agent has a History: what you asked, exactly what was sent to it, what came back, and what it asked you.
 
+## Writing code
+
+"Run the tests." "What did I change?" "Where is parse config defined?" Twelve add-ons, off until you switch them on: [Coding by voice](CODING.md).
+
 ## It remembers
 
 More: [Routines and reminders](ROUTINES.md).
