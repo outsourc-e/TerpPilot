@@ -2,7 +2,7 @@
 Above all: nothing that comes from a phone is ever a yes, and its Stop never ends what he does himself.
     python lab/phonedesk_test.py"""
 from here import LAB, ROOT, SCRATCH
-import ast, asyncio, base64, contextlib, io, json, os, shutil, sys, threading, time, types
+import ast, asyncio, base64, collections, contextlib, io, json, os, shutil, sys, threading, time, types
 from pathlib import Path
 sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
 import numpy as np
@@ -57,6 +57,7 @@ class Quiet(app.Session):
         self.dictation, self.lane, self.recent, self.active, self.trying, self.head, self.going = Fake(on=False, drop=lambda: None), threading.RLock(), [], None, "", None, None
         self.wrote, self.hush, self.last, self.goals, self.moved, self.speaking, self.asked, self.latest = 0.0, False, None, 0, 0.0, False, (0.0, 0.0), None
         self.terppilot, self.desktop, self.ears, self.voice = Hands(self), Fake(current=lambda: None), Fake(model=None, talking=False), Fake(know=lambda t: None, hush=lambda: None)
+        self.traced = collections.deque(maxlen=8)       # what the loudspeaker played last: nothing, so a yes that is heard is somebody in the room
         self.memory, self.door = Fake(told=lambda s: ""), threading.Lock(); self.outside = Fake(now=None, about=lambda job: "")
         threading.Thread(target=self.work, daemon=True).start()
     def push(self, **m): self.sent.append(m); self.desk.saw(m)
