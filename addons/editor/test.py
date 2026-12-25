@@ -13,6 +13,8 @@ a, host = load(__file__)
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "kit" / "kit.py").is_file())
 ORDINARY = re.search(r'ORDINARY = """(.*?)"""', (ROOT / "kit" / "kit.py").read_text("utf-8"), re.S)[1].replace("\n", "|").split("|")       # read and not imported: that would bring in all of TerpPilot
 keys, words = a.real.press.__globals__["which"].__globals__, a.real.quick.__globals__["meant"].__globals__
+clock = a.real.until.__globals__
+clock["time"] = SimpleNamespace(monotonic=lambda: 6 * time.monotonic())       # what is waited for in vain is over six times sooner
 bad, count = 0, 0
 
 
@@ -340,8 +342,9 @@ check("a key that does not arrive is told", do(w, "delete") == "! did not work")
 w = use(Code())
 w.extra = "x"
 threading.Timer(.3, a.stop).start()
-t = time.monotonic()
+t, fast, clock["time"] = time.monotonic(), clock["time"], time
 check("stop ends the waiting", do(w, "line", n=5) == "! stopped" and time.monotonic() - t < 1.2)
+clock["time"] = fast
 check("and the next one works again", do(use(Code()), "line", n=5) == "You are at line 5.")
 
 
@@ -450,6 +453,13 @@ w = other("devenv.exe", "Shop (Debugging) - Microsoft Visual Studio")
 check("Visual Studio: F10 while it is debugging", "Pressed F10" in do(w, "over") and pressed() == ["f10"])
 w = other("devenv.exe", "Shop - Microsoft Visual Studio")
 check("Visual Studio: comment without a question", "Pressed ctrl K and then ctrl C" in do(w, "comment") and not host.asked)
+w = other("devenv.exe", "Shop - Microsoft Visual Studio")
+def second(step, window):
+    host.steps.append(step)
+    if step["keys"] == "ctrl+d":
+        raise PermissionError("no")
+host.terppilot.act = second
+check("Visual Studio: a no to the second key does not leave it waiting for one", do(w, "format") == "! no" and pressed() == ["ctrl+k", "ctrl+d", "escape"], pressed())
 w = other("devenv.exe", "Shop - Microsoft Visual Studio", "Developer PowerShell")
 check("Visual Studio: with a terminal in it, asked", do(w, "comment") == "Nothing was pressed." and len(host.asked) == 1)
 w = other("notepad++.exe", "a.txt - Notepad++")

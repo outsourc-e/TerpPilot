@@ -162,10 +162,15 @@ class Addon:
         return True
 
     def keys(self, window, keys):
-        for one in keys.split():
-            if self.over.is_set():
-                raise RuntimeError("stopped")
-            self.host.step({"do": "key", "keys": one}, window)
+        for n, one in enumerate(keys.split()):
+            try:
+                if self.over.is_set():
+                    raise RuntimeError("stopped")
+                self.host.step({"do": "key", "keys": one}, window)
+            except Exception:
+                if n:                           # else the editor goes on waiting for the second one, and takes his next key for it
+                    self.leave(window)
+                raise
 
     def press(self, ed, window, act, way):
         """The first way that can be gone: the key, the button, the menu, its list of commands. Says what was done."""
