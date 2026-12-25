@@ -32,7 +32,7 @@ HERE = "Say yes on the PC itself"
 NO = "Press No below the question. Without a question there is nothing to answer"
 PRIVATE = "That window is private"
 AGREES = re.compile(r"(?i)\W*(?:y|ye|yess+|yes|ja|jo|oui|d['\u2019 ]?accord|s[i\u00ed\u00ec]|sim|dale|vale|alright|all right|sounds good|(?:allow|approve|accept|confirm)(?: (?:it|that|this))?)\W*")       # in any language, whichever he chose
-UPDATES = re.compile(r"(?i)\W*(?:please )?(?:update|upgrade) (?:yourself|terppilot)\b.*")
+UPDATES = re.compile(r"(?i)\W*(?:please )?(?:update|upgrade) (?:yourself|terppilot)(?: now| please)*\W*")
 LONGEST, SIDE = 300, 1600       # seconds a new phone waits for his answer; the longer side of a picture
 TURN = 30                       # seconds a phone's request waits at most for him to finish his sentence at the PC
 

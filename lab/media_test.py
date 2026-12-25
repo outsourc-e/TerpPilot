@@ -76,7 +76,7 @@ class Fixed:
 
 class Host:
     """What host.py gives, and nothing more."""
-    def __init__(s): s.data, s.said, s.told, s.cards, s.yes, s.asked, s.mind = RUN / "data", "", [], [], True, [], None; s.data.mkdir(parents=True, exist_ok=True)
+    def __init__(s): s.data, s.said, s.told, s.cards, s.yes, s.asked, s.mind, s.s = RUN / "data", "", [], [], True, [], None, types.SimpleNamespace(from_phone=lambda: False); s.data.mkdir(parents=True, exist_ok=True)
     def push(s, **m): s.cards.append(m)
     def say(s, t): s.told.append(t); print("     says:", t)
     def log(s, kind, **d): d and "stopped" not in str(d) and print("     log:", str(d)[:400])

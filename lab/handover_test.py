@@ -88,7 +88,7 @@ def sites():
 def others():
     """What waits is given up or goes on once, whoever gets there first."""
     import handover as h, queue
-    pushed, went = [], []; s = Fake(active=None, epoch=0, go_on=lambda t, b: went.append(t)); host = Fake(s=s, push=lambda **m: pushed.append(m), log=lambda *a, **k: None, live=False, say=None)
+    pushed, went = [], []; s = Fake(active=None, epoch=0, go_on=lambda t, b: went.append(t), from_phone=lambda: False); host = Fake(s=s, push=lambda **m: pushed.append(m), log=lambda *a, **k: None, live=False, say=None)
     class T:
         rounds, page, kind, say, steps, goal = 1, True, "password", "Your turn: type your password.", [], ""
         def __init__(self, state="there"): self.now, self.end, self.window = state, time.monotonic() + 60, Fake(at=dict(window_id=0))

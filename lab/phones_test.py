@@ -191,7 +191,8 @@ def pairing(p, d):
     check("his yes gets there at once", max(a[1], b[1]) - start < 1, (a, b))
     check("a yes that got lost on the way can be fetched again, and the key before it is void", y.jar != z.jar and sorted((y("GET", "/state")[0], z("GET", "/state")[0])) == [200, 401] and len(p.list()) == 1, (a, b))
     r = x("POST", "/paired", dict(ticket=ticket)); check("once a key was used, the ticket gets nothing", r[1]["state"] == "no" and not x.jar and len(p.list()) == 1, r)
-    y = y if y("GET", "/state")[0] == 200 else z; flags = {f.strip().casefold() for f in y.set.split(";")[1:]}
+    y = y if y("GET", "/state")[0] == 200 else z; r = y("POST", "/paired", dict(ticket=ticket)); check("but the phone that has the key is told yes again", r[1]['state'] == "yes" and y("GET", "/state")[0] == 200 and len(p.list()) == 1, r)
+    flags = {f.strip().casefold() for f in y.set.split(";")[1:]}
     check("the cookie", y.jar.startswith("__Host-phone=") and {"secure", "httponly", "samesite=strict", "path=/", "max-age=2592000"} <= flags and not any(f.startswith("domain") for f in flags), y.set)
     kept = p.file.read_text("utf-8"); check("the token is not on the disk", y.jar.split("=", 1)[1] not in kept and list(json.loads(kept)[0]) == ["id", "name", "key", "since", "seen"], kept)
     s = y.state(); check("the phone is in", s["name"] == p.list()[0]["name"] and s["pc"] and s["locked"] is False and s["job"] is None, s)

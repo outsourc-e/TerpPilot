@@ -233,24 +233,37 @@ class Phones:
             try:
                 self.write()
             except Trouble:
+                self.stale = True               # look() writes the others back, or goes on trying
                 try:                            # Windows lets nobody replace or delete a file that somebody reads, but mostly empty it. An empty one lets nobody in
                     patient(lambda: self.file.write_bytes(b""))
                 except OSError:
-                    self.stale = True           # look() goes on trying
                     drop(self.file)
             finally:
                 halt and self.halt(phone)
                 self.ring()
         self.told()
 
+    def mend(self):
+        """The file still names a phone that is out, or none at all: once more, not on the loop, because it can take a moment."""
+        with self.lock, contextlib.suppress(Trouble):
+            if self.stale:
+                self.write()
+                self.stale = False
+
     def forget(self):
         with self.lock:
+            self.stale = False
             gone, self.phones, self.code, self.pairing = list(self.phones.values()), {}, None, None
             for phone in gone:
                 self.halt(phone)
             self.ring()
             try:
                 drop(self.file)
+            except Trouble:
+                try:
+                    patient(lambda: self.file.write_bytes(b""))         # as in remove()
+                except OSError:
+                    raise Trouble(f"{self.file.name} cannot be deleted")
             finally:
                 drop(self.pem)
         self.told()
@@ -330,8 +343,9 @@ class Phones:
                     first.key = old
                     return dict(state="no", why="The PC could not write that down, so this phone is not paired.")
                 return self.cookie(web.json_response(dict(state="yes", name=p.name)), token)
-            if first:
-                return gone
+            if first:                           # it has its key, and only the answer to its next question got lost
+                mine = self.phones.get(first.id) is first and same(hashed(request.cookies.get(COOKIE, "")[:200]), first.key)
+                return dict(state="yes", name=p.name) if mine else gone
             if p.state == "no" or len(self.phones) >= MOST:
                 self.pairing = None
                 return dict(state="no", why="The PC said no." if p.state == "no" else f"{MOST} phones are paired already.")
@@ -622,9 +636,10 @@ class Phones:
             raise No(403, "Only TerpPilot's own page may do that.")
         if way in self.STRANGERS:
             return await self.STRANGERS[way](self, None, request)
+        line = self.lines.get(request.transport and request.transport.get_extra_info("peername")) or Fields()
+        line.ours = False                       # it may have been removed since its last request
         phone = self.known(request)
-        if line := self.lines.get(request.transport and request.transport.get_extra_info("peername")):
-            line.ours = True
+        line.ours = True
         if way not in self.WAYS:
             raise No(404, "There is nothing here.")
         longer = self.used(phone)
@@ -655,7 +670,7 @@ class Phones:
                 conn.close()
                 continue
             if len(self.lines) >= LINES:
-                old = next((k for k, x in self.lines.items() if x.way and not x.ours), None)
+                old = min((k for k, x in self.lines.items() if x.way and not x.ours), key=lambda k: self.lines[k].busy > 0, default=None)          # idle ones first: a busy one can be a phone that waits for its yes
                 if old is None:
                     conn.close()
                     continue
@@ -761,21 +776,22 @@ class Phones:
 
     async def look(self):
         """Once a second: is the PC locked, and can it hear. Every ten: is its address still the same, does the certificate still hold, and which phones have not come for a month."""
-        due = 0
+        due, wrong = 0, None
         while True:
             try:
                 self.sweep()
                 if self.stale:
-                    with self.lock, contextlib.suppress(Trouble):
-                        self.write()
-                        self.stale = False
+                    await self.loop.run_in_executor(self.quick, self.mend)
                 far = time.monotonic() >= due
                 if self.at:
                     try:
                         now = await self.loop.run_in_executor(self.quick, lambda: (self.desk.locked() is not False, bool(self.desk.hears())))
                     except Exception as e:      # that must not keep the rest from its turn
-                        logging.warning("phones: %s", type(e).__name__)
-                        now = True, False
+                        if type(e) is not wrong:                # once, not every second
+                            logging.warning("phones: %s", type(e).__name__)
+                        now, wrong = (True, False), type(e)
+                    else:
+                        wrong = None
                     if now != (self.shut_in, self.ears):
                         self.shut_in, self.ears = now
                         self.mark()

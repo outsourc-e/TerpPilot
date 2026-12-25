@@ -242,7 +242,7 @@ def switch():
             async with at("panel") as panel, at("draw") as other, at("") as bar:
                 check("the panel is told how it stands", (await gets(panel, "phones") or {}).get("on") is False)
                 await panel.send_json(dict(t="phone", do="pair")); check("no code while it is off", await gets(panel, "phone code", .4) is None)
-                await panel.send_json(dict(t="set", phone=True)); d = await gets(panel, "phones"); check("switched on: open, and the panel hears of it", d and d["on"] and server.phones and s.phones is server.phones, d)
+                await panel.send_json(dict(t="set", phone=True)); d = await gets(panel, "phones"); check("switched on: open, and the panel hears of it", d and d["on"] and server.phones and s.phones is server.phones, d); check("switched on: whatever an earlier time left is forgotten first", Line.made[0].did == ["close", "forget"] and server.phones is not Line.made[0], Line.made[0].did)
                 await other.send_json(dict(t="phone", do="pair")); await bar.send_json(dict(t="phone", do="pair")); check("neither the bar nor another page gets a code", await gets(other, "phone code", .4) is None and await gets(bar, "phone code", .4) is None and await gets(panel, "phone code", .4) is None)
                 await panel.send_json(dict(t="phone", do="pair")); d = await gets(panel, "phone code"); check("the panel does", d and d["code"] == "SECRETCODE", d)
                 check("and it stands nowhere else", "SECRETCODE" not in repr(list(server.seen.queue)) + repr(server.latest) and not any(b"SECRETCODE" in p.read_bytes() for p in OUT.rglob("*") if p.is_file()))
