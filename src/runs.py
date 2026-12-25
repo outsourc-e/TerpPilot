@@ -386,12 +386,11 @@ class Runs:
 
     def lesson_noted(self, request, result, private):
         """A request is finished: is it a step of the lesson that is going on?"""
-        if self.running:
+        own, self.own = self.own, False
+        if own or self.running:
             return
-        if not self.own:
-            self.since_run = True
-            if not private and self.lesson.open():
-                self.lesson.add(request, result)
-                if self.lesson.why:
-                    self.host.say(self.lesson.why)
-        self.own = False
+        self.since_run = True
+        if not private and self.lesson.open():
+            self.lesson.add(request, result)
+            if self.lesson.why:
+                self.host.say(self.lesson.why)
