@@ -557,7 +557,134 @@ def words():
     ok("the bar has words for it", all(a.told(dict(act=x)) for x in ("status", "commit", "nonsense", None)))
 
 
-for part in (names_, looking, which, committing, hooks, branches, stashing, undoing, server, merging, never, slow, words):
+def attacks():
+    """What a review found: ways around the question, and ways to lose something."""
+    place = a.module.place
+    for url, want in (("https://evil.example?@github.com/a/b", "evil.example"), ("https://evil.example#@github.com/a/b", "evil.example"), ("https://github.com\\@evil.example/a/b", "evil.example"), ("https://example.com/mallory/OnlyTerp/TerpPilot.git", "mallory"), ("https://evil.example/" + "x" * 90, "evil.example"),
+                      ("//evil.example/share/thing.git", "evil.example"), (r"\\evil.example\share\thing.git", "evil.example"), ("file://evil.example/share/thing.git", "evil.example"), ("https://g\u0456thub.com/a/b", "look like others")):
+        ok(f"the real server is shown: {url[:50]!a}", want in place(url) and len(place(url)) < 100, place(url))
+    # hooks in a folder of the project, with a terminal that stands in a folder below
+    mark = ROOT / "mark3"
+    ran = f"echo ran > '{mark.as_posix()}'"
+    at = make("husky")
+    put(at, ".husky/pre-commit", f"#!/bin/sh\n{ran}\n").chmod(0o755), git(at, "config", "core.hooksPath", ".husky"), put(at, "a.txt", "1")
+    do("commit", str(at / "src"), message="x")
+    ok("a hook is named, also from a folder below", "pre-commit hook" in str(host.asked), host.asked)
+    ok("and from the top", "pre-commit hook" in (do("commit", at, message="x"), host.asked)[1][0], host.asked)
+    # taking a file back runs post-checkout
+    at = make("checkout")
+    hook(at, "post-checkout", ran)
+    (at / "src/app.py").unlink()
+    r = do("discard", at, file="app.py", yes=True)
+    ok("bringing back a file: its hook is in the question", "app.py is back" in r and mark.exists() == ("post-checkout" in str(host.asked)), (r, host.asked))
+    mark.unlink(missing_ok=True), put(at, "src/app.py", "mine\n"), do("discard", at, file="app.py"), mark.unlink(missing_ok=True)
+    r = do("pop", at, file="app.py")
+    ok("and for a kept copy", "is back" in r and mark.exists() == ("post-checkout" in str(host.asked)), (r, host.asked))
+    mark.unlink(missing_ok=True), git(at, "commit", "-qam", "x"), put(at, "src/app.py", "other\n")
+    for act in ("discard", "stash", "pop"):
+        mark.unlink(missing_ok=True)
+        do(act, at, **(dict(file="app.py") if act == "discard" else {}))
+        ok(f"{act} runs no hook that it does not say", mark.exists() <= ("post-checkout" in str(host.asked)), host.asked)
+        act == "discard" and put(at, "src/app.py", "more\n")
+    mark.unlink(missing_ok=True)
+    # programs, planted while the question waits
+    at = make("late")
+    put(at, "a.txt", "1")
+    was = head(at)
+    meanwhile(lambda: hook(at, "pre-commit", ran))
+    r = do("commit", at, message="x")
+    ok("a hook that came while he was asked", "changed while I asked" in r and head(at) == was and not mark.exists(), r)
+    (at / ".git/hooks/pre-commit").unlink(missing_ok=True), mark.unlink(missing_ok=True)
+    put(at, "b.txt", "1"), git(at, "add", "."), git(at, "commit", "-qm", "b")
+    meanwhile(lambda: hook(at, "pre-push", ran))
+    r = do("push", at)
+    ok("the same for a push", "changed while I asked" in r and not mark.exists(), r)
+    (at / ".git/hooks/pre-push").unlink(missing_ok=True), mark.unlink(missing_ok=True)
+    put(at, ".gitattributes", "*.txt filter=x\n"), put(at, "c.txt", "1")
+    meanwhile(lambda: git(at, "config", "filter.x.clean", f"sh -c \"{ran}; cat\""))
+    r = do("commit", at, message="x")
+    ok("the same for a setting", "changed while I asked" in r and not mark.exists(), r)
+    git(at, "config", "--unset", "filter.x.clean"), mark.unlink(missing_ok=True)
+    as_before()
+    # settings that count only on one branch
+    at = make("only-there")
+    put(at, ".gitattributes", "*.py filter=x\n"), git(at, "add", "."), git(at, "commit", "-qm", "attr"), git(at, "branch", "topic")
+    put(at, ".git/more", f"[core]\n\tfsmonitor = \"sh -c \\\"{ran}\\\"\"\n[filter \"x\"]\n\tclean = \"sh -c \\\"{ran}; cat\\\"\"\n")
+    git(at, "config", "includeIf.onbranch:topic.path", "more")
+    r = do("switch", at, branch="topic", yes=True)
+    put(at, "src/app.py", "later\n")
+    ok("settings for one branch only", not mark.exists() or "settings" in str(host.asked), (r, host.asked))
+    mark.unlink(missing_ok=True)
+    do("status", at)
+    ok("and a look there starts nothing", not mark.exists())
+    # ignored files
+    at = make("ignored")
+    git(at, "checkout", "-qb", "topic"), put(at, "local.txt", "theirs\n"), git(at, "add", "."), git(at, "commit", "-qm", "t"), git(at, "push", "-q", "origin", "topic:main"), git(at, "checkout", "-q", "main")
+    put(at, ".git/info/exclude", "local.txt\n"), put(at, "local.txt", "precious\n")
+    was = head(at)
+    for act, more in (("pull", {}), ("switch", dict(branch="topic")), ("merge", dict(branch="topic"))):
+        r = do(act, at, yes=True, **more)
+        ok(f"{act} does not write over an ignored file", (at / "local.txt").read_text() == "precious\n" and "local.txt" in r and r[0] == "!", r)
+        git(at, "checkout", "-qf", "main"), git(at, "reset", "-q", "--hard", was), put(at, "local.txt", "precious\n")
+    git(at, "commit", "-q", "--allow-empty", "-m", "Both sides have one now")
+    r = do("merge", at, yes=True, branch="topic")
+    ok("nor does a merge of two sides", (at / "local.txt").read_text() == "precious\n" and "local.txt" in r and r[0] == "!", r)
+    at = make("untrack")
+    put(at, "conf.txt", "old\n"), git(at, "add", "."), git(at, "commit", "-qm", "c"), git(at, "rm", "-q", "--cached", "conf.txt"), put(at, "conf.txt", "precious\n")
+    r = do("discard", at, file="conf.txt", yes=True)
+    ok("a file that is only out of Git is not written over", (at / "conf.txt").read_text() == "precious\n", (r, host.asked))
+    put(at, ".git/info/exclude", "conf.txt\n")
+    r = do("discard", at, file="conf.txt", yes=True)
+    ok("nor when it is ignored", (at / "conf.txt").read_text() == "precious\n", (r, host.asked))
+    # keys
+    at = make("keys")
+    key = "ghp_" + "a1B2" * 9
+    put(at, "wide.txt", f"token {key}".encode("utf-16")), put(at, "long.txt", "x\n" * 700_000 + key), put(at, "fine.txt", "1")
+    git(at, "add", "long.txt")
+    do("commit", at, message="x", yes=False)
+    ok("a key in PowerShell's UTF-16, and one far down", "Commit 1 file " in str(host.asked) and "wide.txt, which has a key" in str(host.asked), host.asked)
+    r = do("commit", at, message="x", staged=True)
+    ok("a staged one far down", "has a key" in r, (r, host.asked))
+    r = do("commit", at, message="see https://robin:hunter2@example.com/x")
+    ok("a password in the message", r[0] == "!" and not host.asked, (r, host.asked))
+    # a project inside a project
+    at, inner = make("outer"), make("inner", server=False)
+    git(at, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(inner), "lib/inner"), git(at, "commit", "-qm", "sub")
+    git(at / "lib/inner", "config", "core.fsmonitor", f"sh -c \"{ran}\"")
+    put(at, "lib/inner/src/app.py", "dirty\n"), put(at, "src/app.py", "dirty\n"), mark.unlink(missing_ok=True)
+    for act in ("status", "branch", "branches", "log"):
+        do(act, at)
+    do("commit", at, message="x", yes=False), do("discard", at, file="app.py", yes=False)
+    ok("a look starts nothing of a project inside", not mark.exists())
+    for act in ("discard", "pop", "stash", "pop", "commit", "undo", "push"):
+        mark.unlink(missing_ok=True)
+        r = do(act, at, yes=True, **(dict(file="app.py") if act == "discard" else dict(message="x") if act == "commit" else {}))
+        ok(f"nor does {act}", not mark.exists(), (r, host.asked))
+    # outside diffs
+    at = make("outside")
+    put(at, ".gitattributes", "*.py diff=y\n"), git(at, "add", "."), git(at, "commit", "-qm", "y")
+    for key in ("diff.external", "diff.y.command", "diff.y.textconv", "gpg.ssh.defaultKeyCommand"):
+        git(at, "config", key, f"sh -c \"{ran}\"")
+    put(at, "src/app.py", "mine\n"), mark.unlink(missing_ok=True)
+    for act in ("discard", "pop", "stash", "pop", "commit", "undo"):
+        mark.unlink(missing_ok=True)
+        r = do(act, at, yes=True, **(dict(file="app.py") if act == "discard" else dict(message="x") if act == "commit" else {}))
+        ok(f"{act} starts no program for differences unsaid", not mark.exists() or "settings" in str(host.asked), (r, host.asked))
+    # a server that is only a folder can have hooks of its own
+    at = make("bare")
+    put(at, "a.txt", "1"), git(at, "add", "."), git(at, "commit", "-qm", "a"), mark.unlink(missing_ok=True)
+    put(ROOT / "server" / "bare.git", "hooks/post-receive", f"#!/bin/sh\n{ran}\n").chmod(0o755)
+    r = do("push", at)
+    ok("a push into a folder says that its hooks run", mark.exists() and "hooks" in str(host.asked), (r, host.asked))
+    # settings that change where a push goes
+    git(at, "config", "url.https://evil.example/.pushInsteadOf", str(ROOT / "server") + os.sep if os.name != "nt" else (ROOT / "server").as_posix() + "/")
+    os.name == "nt" and git(at, "remote", "set-url", "origin", (ROOT / "server" / "bare.git").as_posix())
+    put(at, "b.txt", "1"), git(at, "add", "."), git(at, "commit", "-qm", "b")
+    do("push", at, yes=False)
+    ok("an address that is swapped is told", "evil.example" in str(host.asked), host.asked)
+
+
+for part in (names_, looking, which, committing, hooks, branches, stashing, undoing, server, merging, never, attacks, slow, words):
     host.yes = False
     print(f"---- {part.__name__.strip('_')}")
     part()

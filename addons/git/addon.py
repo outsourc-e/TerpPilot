@@ -4,7 +4,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from .names import KEYS, LOGIN, ONES, TENS, branch, count, either, honest, match, number, shown, some, tidy
+from .names import KEYS, ONES, TENS, branch, count, either, honest, match, number, shown, some, tidy
 from .tool import CHANGE, LONG, Git, Halted, Late, code
 from .where import Places, dev, native, open_file, same
 
@@ -16,7 +16,7 @@ NEVER = {"force": "I do not force a push. It can wipe out commits that others ha
 SHARED = re.compile(r"(?i)(?:main|master|trunk|develop|development|dev|stable|prod|production|live|(?:release|hotfix)s?(?:[/_-].*)?)")
 SHY = re.compile(r"(?i)\.env(?:\.(?!example$|sample$|template$|dist$|defaults?$).*)?|(?!.*\.(?:example|sample|template)\.).*\.env|.*\.(?:pem|key|pfx|p12|jks|keystore|kdbx|ppk|ovpn|asc)|id_(?:rsa|dsa|ecdsa|ed25519)|\.(?:npmrc|pypirc|netrc|htpasswd|git-credentials|pgpass)|_netrc"
                  r"|(?:.*[._-])?(?:secrets?|credentials?|passwords?|tokens?|service[_-]?account)(?:[._-].*)?\.(?:json|ya?ml|toml|ini|cfg|conf|xml|txt|csv|properties|tfvars)|credentials|secrets?|.*\.tfvars|local\.settings\.json")
-BIG, READ, NEW = 5_000_000, 1_000_000, 500      # a big file, as much of one as is looked through for keys, and more new files than that are an accident
+BIG, READ, NEW = 5_000_000, 5_000_000, 500      # a big file, as much of one as is looked through for keys, and more new files than that are an accident
 OURS = "Discarded with TerpPilot: "
 BUSY = dict(MERGE_HEAD="a merge", CHERRY_PICK_HEAD="a cherry-pick", REVERT_HEAD="a revert", **{"rebase-merge": "a rebase", "rebase-apply": "a rebase"})
 STALE = "It changed while I asked, so I did nothing. Say it again and I look anew"
@@ -51,18 +51,23 @@ def feed(paths):
     return b"".join(p.encode("utf-8", "surrogateescape") + b"\0" for p in paths)
 
 
+def plain(data):
+    """A file as text to look for keys in. PowerShell writes UTF-16, with a zero beside every letter."""
+    return data.replace(b"\0", b"").decode("utf-8", "replace")
+
+
 def ago(seconds):
     n, one = next(((int(seconds // s), w) for s, w in ((86400, "day"), (3600, "hour"), (60, "minute")) if seconds >= s), (0, ""))
     return f"{count(n, one)} ago" if n else "just now"
 
 
 def place(url):
-    """Where a remote is, as he knows it, without the password that may stand in it."""
-    url = LOGIN.sub("", str(url).strip())
-    m = re.match(r"(?i)(?!file:)[a-z][\w+.-]*://([^/:]+)(?::\d+)?/*(.*)", url) or re.match(r"(?:[^@/\\:\s]+@)?([^/\\:\s]{2,}):(?!//)(.*)", url)
+    """Where a remote is, as he knows it, without the password that may stand in it. The server is never cut off and never hidden behind a name that only looks like one."""
+    url = re.sub(r"(?<=://)[^/\s?#]+@", "", str(url).strip())        # what stands behind ? or # is no longer the server's name
+    m = re.match(r"(?i)(?!file:)[a-z][\w+.-]*://([^/:?#]+)(?::\d+)?/*(.*)", url) or re.match(r"(?i)(?:file:)?[\\/]{2}([^\\/]+)[\\/]+(.*)", url) or re.match(r"(?:[^@/\\:\s]+@)?([^/\\:\s]{2,}):(?!//)(.*)", url)
     bits = [x for x in re.split(r"[/\\]", re.sub(r"[?#].*", "", m[2] if m else url)) if x]
-    last = re.sub(r"\.git$", "", "/".join(bits[-2:] if m else bits[-1:]))
-    return tidy(f"{last} on {m[1]}" if m else f"the folder {last}", 70)
+    last = tidy(re.sub(r"\.git$", "", "/".join(bits if len(bits) < 5 else [bits[0], "…", *bits[-2:]]) if m else "/".join(bits[-1:])), 70)
+    return f"{last or 'something'} on {shown(m[1])}" + ("" if m[1].isascii() else " (careful, that name has letters that can look like others)") if m else f"the folder {last}"
 
 
 def why(err, hook=""):
@@ -360,7 +365,14 @@ class Addon:
         return s
 
     def still(self, repo, s):
+        self.alike(repo)
         if self.state(repo).stamp != s.stamp:
+            raise RuntimeError(STALE)
+
+    def alike(self, repo):
+        """Would the same hooks and programs run as when he was asked?"""
+        new = self.git.open(repo.top)
+        if not new or (new.dir, new.runs) != (repo.dir, repo.runs):
             raise RuntimeError(STALE)
 
     def on(self, s):
@@ -376,7 +388,7 @@ class Addon:
 
     def held(self, repo, s, files, staged):
         """What should not go into a commit just like that: {path: why}. By its name, by a key in it that was not there before, or by its size."""
-        out, left = {}, 50 * READ
+        out, left = {}, 10 * READ
         for f in files:
             name = re.split(r"[/\\]", f.path.rstrip("/"))[-1]
             if (f.staged if staged else f.here if f.here != "." else f.staged) == "D":
@@ -400,9 +412,9 @@ class Addon:
                 except (OSError, ValueError):
                     continue
                 left -= len(data)
-                keys = set(KEYS.findall(data.decode("utf-8", "replace")))
+                keys = set(KEYS.findall(plain(data)))
                 if keys and s.head and not f.new:
-                    keys -= set(KEYS.findall(self.git.run(repo, "cat-file", "blob", "HEAD:" + f.path).raw.decode("utf-8", "replace")))
+                    keys -= set(KEYS.findall(plain(self.git.run(repo, "cat-file", "blob", "HEAD:" + f.path).raw)))
                 if keys:
                     out[f.path] = "has a key in it"
                 elif size > BIG:
@@ -422,8 +434,8 @@ class Addon:
         message = "\n".join(shown(x) for x in str(step.get("message") or "").strip().splitlines()).strip()[:5000]
         if not message:
             raise RuntimeError("what should the message of the commit say?")
-        if KEYS.search(message):
-            raise RuntimeError("there is a key in that message, and everybody who gets the project would see it")
+        if KEYS.search(message) or re.search(r"://[^/\s:@]*:[^/\s@]+@", message):
+            raise RuntimeError("there is a key in that message, or a password in an address, and everybody who gets the project would see it")
         self.me(repo)
         new = [f.path for f in files if f.new]
         if len(new) > NEW:
@@ -500,7 +512,7 @@ class Addon:
         if not self.ask(f"Make the branch {name} in {repo.name} from {s.branch or 'this commit'} and switch to it{files}{code(repo, 'switch')}"):
             return "No branch was made."
         self.still(repo, s)
-        return self.moved(repo, s, name, "switch", "--quiet", "--no-track", "-c", name)
+        return self.moved(repo, s, name, "switch", "--quiet", "--no-overwrite-ignore", "--no-track", "-c", name)
 
     def switch(self, repo, step, window):
         s, all_ = self.ready(repo), self.refs(repo)
@@ -516,7 +528,7 @@ class Addon:
         self.still(repo, s)
         if self.git.run(repo, "rev-parse", "--verify", "--quiet", ref).text != sha:
             raise RuntimeError(STALE)
-        return self.moved(repo, s, short, "switch", "--quiet", *(["--track=direct", "-c", short, ref] if far else ["--no-guess", short]))
+        return self.moved(repo, s, short, "switch", "--quiet", "--no-overwrite-ignore", *(["--track=direct", "-c", short, ref] if far else ["--no-guess", short]))
 
     def moved(self, repo, s, name, *args):
         r = self.git.run(repo, *args, look=False, wait=CHANGE)
@@ -593,11 +605,13 @@ class Addon:
             raise RuntimeError(f"{some([path])} is new, so there is no earlier version to go back to. Deleting it is something else")
         name = path if len(path) <= 60 else "…" + path[-59:]
         gone = "D" in (f.here, f.staged)
+        if gone and os.path.lexists(os.path.join(repo.top, path)):
+            raise RuntimeError(f"{some([path])} is taken out of Git, but it still lies in the folder, and your version there would be lost. I leave it alone")
         if gone:
             what = f"Bring back the deleted file {name} in {repo.name}, as it was in the last commit"
         else:
             what = f"Take {name} in {repo.name} back to the last commit.{self.lines(repo, s, path)} A copy goes into the stash; without it this cannot be undone"
-        if not self.ask(what + code(repo, "stash"), path):
+        if not self.ask(what + code(repo, "restore" if gone else "stash"), path):
             return f"{some([path])} stays as it is."
         self.still(repo, s)
         if gone:
@@ -613,11 +627,11 @@ class Addon:
     def back(self, repo, s, all_, n, path):
         """One file out of a copy that discard has made."""
         sha = all_[n - 1][0]
-        if any(f.path == path for f in s.files):
+        if any(f.path == path for f in s.files) or os.path.lexists(os.path.join(repo.top, path)) and path not in self.files(repo):
             raise RuntimeError(f"{some([path])} has new changes, and they would be lost. Commit or discard those first")
         if not honest(path):
             raise RuntimeError("that file has characters in its name that cannot be seen. I leave it alone")
-        if not self.ask(f"Bring back your version of {path if len(path) <= 60 else '…' + path[-59:]} in {repo.name}, from {tidy(all_[n - 1][2], 30)}{code(repo, 'stash')}", path):
+        if not self.ask(f"Bring back your version of {path if len(path) <= 60 else '…' + path[-59:]} in {repo.name}, from {tidy(all_[n - 1][2], 30)}{code(repo, 'restore')}", path):
             return "It stays in the stash."
         self.still(repo, s)
         r = self.git.run(repo, "restore", f"--source={sha}", "--worktree", "--", path, look=False, wait=CHANGE)
@@ -671,6 +685,7 @@ class Addon:
         name, urls, where = self.remote(repo, s.branch or "HEAD")
         if not self.ask(f"Ask {where} what is new for {repo.name}. Your files stay as they are{code(repo, 'fetch')}"):
             return "I did not ask the server."
+        self.alike(repo)
         if self.remote(repo, s.branch or "HEAD")[1] != urls:
             raise RuntimeError(STALE)
         self.get(repo, name, f"+refs/heads/*:refs/remotes/{name}/*")
@@ -704,7 +719,7 @@ class Addon:
             return f"{on} is up to date." + (f" You have {count(mine, 'commit')} to push." if mine else "")
         if mine:
             raise RuntimeError(f"nothing was pulled: both sides have new commits, {n:,} on the server and {mine:,} here, so it takes a merge. Say merge {tidy(ref[13:])}")
-        r = self.git.run(repo, "merge", "--quiet", "--ff-only", "--no-autostash", sha, look=False, wait=CHANGE)
+        r = self.git.run(repo, "merge", "--quiet", "--ff-only", "--no-overwrite-ignore", "--no-autostash", sha, look=False, wait=CHANGE)
         if self.look(repo, "rev-parse", "HEAD").text != sha:
             raise RuntimeError(f"the new commits are fetched, but your files are as they were: {why(r.err)}")
         files = self.look(repo, "diff", "--name-only", "--no-renames", "--no-ext-diff", "-z", s.head, sha).parts() if s.head else self.files(repo)
@@ -728,9 +743,10 @@ class Addon:
         if old and not n:
             return f"Everything on {on} is pushed already."
         subjects = [tidy(x) for x in self.look(repo, "log", f"-n{min(n, 50)}", "--no-show-signature", "--no-color", "--format=%s", *spans[0], "--").text.splitlines()] if n else []
-        what = f"Push {count(n, 'commit') if n else 'the branch, without new commits,'} of {repo.name} to {on} at {where}" + ("" if old else ", as a new branch there") + (f". Careful: {on} is a branch that others build on" if SHARED.fullmatch(on) else "") + code(repo, "push")
+        what = f"Push {count(n, 'commit') if n else 'the branch, without new commits,'} of {repo.name} to {on} at {where}" + ("" if old else ", as a new branch there") + (f". Careful: {on} is a branch that others build on" if SHARED.fullmatch(on) else "") + (". That folder's own hooks run too, if it has any" if "the folder " in where else "") + code(repo, "push")
         if not self.ask(what, "; ".join(subjects)):
             return "Nothing was pushed."
+        self.alike(repo)
         now = self.state(repo)
         if (now.head, now.branch, self.remote(repo, on, push=True)[:2]) != (s.head, s.branch, (name, urls)):
             raise RuntimeError(STALE)
@@ -759,6 +775,10 @@ class Addon:
         n = int(self.look(repo, "rev-list", "--count", f"HEAD..{sha}", "--").text)
         if not n:
             return f"Everything of {name} is in {on} already."
+        new = self.look(repo, "diff", "--name-only", "--diff-filter=A", "--no-renames", "--no-ext-diff", "-z", "HEAD", sha).parts()
+        known = {x.casefold() for x in self.files(repo)} if new else ()
+        if lost := [x for x in new if x.casefold() not in known and os.path.lexists(os.path.join(repo.top, x))]:          # Git asks nobody before it writes over a file that is ignored here
+            raise RuntimeError(f"your own version of {some(lost)} would be overwritten. Move it away first")
         if not self.ask(f"Merge {count(n, 'commit')} of {name} into {on} in {repo.name}. If there are conflicts I take it back{code(repo, 'merge')}"):
             return "Nothing was merged."
         self.still(repo, s)
@@ -766,7 +786,7 @@ class Addon:
             raise RuntimeError(STALE)
         err, clash = "", []
         try:
-            r = self.git.run(repo, "merge", "--quiet", "--no-edit", "--commit", "--no-squash", "--no-autostash", "-m", f"Merge branch '{name}'" + ("" if SHARED.fullmatch(on) else f" into {on}"), sha, look=False, wait=LONG)
+            r = self.git.run(repo, "merge", "--quiet", "--no-edit", "--commit", "--no-squash", "--no-overwrite-ignore", "--no-autostash", "-m", f"Merge branch '{name}'" + ("" if SHARED.fullmatch(on) else f" into {on}"), sha, look=False, wait=LONG)
             err = r.err or r.text
         except (Late, Halted) as e:
             err = e

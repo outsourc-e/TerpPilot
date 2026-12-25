@@ -15,7 +15,7 @@ KEEP = {"GIT_SSH", "GIT_SSH_COMMAND", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", 
 ALWAYS = {"core.fsmonitor": "false", "safe.bareRepository": "explicit", "core.quotePath": "false", "color.ui": "false", "gc.auto": "0", "maintenance.auto": "false", "submodule.recurse": "false", "fetch.recurseSubmodules": "false",
           "push.recurseSubmodules": "no", "push.followTags": "false", "log.showSignature": "false", "merge.autoStash": "false", "user.useConfigOnly": "true", "core.pager": ""}
 STARTS = re.compile(r"(?is)(?:filter\..*\.(?:clean|smudge|process)|merge\..*\.driver|core\.(?:sshcommand|askpass|gitproxy|alternaterefscommand)|credential\.(?:.*\.)?helper|gpg\.(?:.*\.)?program|remote\..*\.(?:uploadpack|receivepack|vcs)|hook\..*\.command)")
-RUN = dict(commit={"pre-commit", "prepare-commit-msg", "commit-msg", "post-commit"}, switch={"post-checkout"}, merge={"pre-merge-commit", "prepare-commit-msg", "commit-msg", "post-merge"}, push={"pre-push"})
+RUN = dict(commit={"pre-commit", "prepare-commit-msg", "commit-msg", "post-commit"}, switch={"post-checkout"}, merge={"pre-merge-commit", "prepare-commit-msg", "commit-msg", "post-merge"}, push={"pre-push"}, restore={"post-checkout"})
 EVER = {"post-index-change", "reference-transaction"}
 
 
@@ -35,6 +35,7 @@ class Repo:
     starts: bool = False                    # do its own settings name programs?
     quiet: dict = field(default_factory=dict)       # what switches those off
     label: str = ""
+    runs: set = field(default_factory=set)          # the same hooks and programs exactly, to see whether one came or changed while he was asked
 
     @property
     def name(self):
@@ -188,7 +189,11 @@ class Git:
             raise RuntimeError("that repository says its files are in another folder. I leave it alone") from None
         try:
             with os.scandir(os.path.join(folder, rows[2])) as all_:
-                repo.hooks = {re.sub(r"\.(?:exe|EXE)$", "", e.name) for e in all_ if not e.name.endswith(".sample") and e.is_file() and (os.name == "nt" or os.access(e.path, os.X_OK))}
+                for e in all_:
+                    if not e.name.endswith(".sample") and e.is_file() and (os.name == "nt" or os.access(e.path, os.X_OK)):
+                        repo.hooks.add(re.sub(r"\.(?:exe|EXE)$", "", e.name))
+                        at = os.stat(e.path)
+                        repo.runs.add((e.name, at.st_mtime_ns, at.st_size))
         except OSError:
             pass                            # it has no such folder
         r = self.run(repo.top, "config", "--list", "-z", "--show-scope")
@@ -199,6 +204,7 @@ class Git:
             key = row.partition("\n")[0]
             if scope in ("local", "worktree") and STARTS.fullmatch(key):
                 repo.starts = True
+                repo.runs.add(row)
                 begin, _, last = key.rpartition(".")
                 if key.startswith("hook."):
                     repo.hooks.add(begin[5:])
