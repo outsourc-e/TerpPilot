@@ -59,7 +59,12 @@ public enum Film: Equatable, Sendable {
     static func length(_ rows: [Row]) -> Int? {
         let clock = Rule(#"\bof (?:(\d+) hours? ?)?(?:(\d+) minutes? ?)?(?:(\d+) seconds?)?$"#, .caseInsensitive)
         for r in rows where r.kind == .button || r.kind == .text {
-            if let m = clock.find(r.label), m.first != nil { return (Int(m[1] ?? "") ?? 0) * 3600 + (Int(m[2] ?? "") ?? 0) * 60 + (Int(m[3] ?? "") ?? 0) }
+            if let m = clock.find(r.label), m.first != nil {
+                let hours: Int = Int(m[1] ?? "") ?? 0
+                let minutes: Int = Int(m[2] ?? "") ?? 0
+                let seconds: Int = Int(m[3] ?? "") ?? 0
+                return hours * 3600 + minutes * 60 + seconds
+            }
         }
         return nil
     }
