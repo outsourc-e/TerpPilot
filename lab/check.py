@@ -44,7 +44,7 @@ ELSEWHERE = {"diagram": "excalidraw.com in a Chrome", "draw": "Chrome and Cua Dr
 
 TESTS.append("deck_test.py plain"); ELSEWHERE["deck"] = "Chrome and a hidden desktop"
 TESTS.append("quiz_test.py")
-TESTS += ["devaddons_test.py " + x for x in ("code snippets editor trace", "git review codefind", "build shell pair", "hub ports together")]; STRICT.add("devaddons")
+TESTS += ["devaddons_test.py " + x for x in ("code snippets editor", "git", "trace", "review codefind", "build shell pair", "hub ports together")]; STRICT.add("devaddons")
 ELSEWHERE["board"] = "excalidraw.com in a Chrome"
 TESTS.append("pointat_test.py")
 ELSEWHERE["drops"] = "Chrome and a hidden desktop"

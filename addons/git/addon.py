@@ -840,6 +840,8 @@ class Addon:
         return getattr(self, act)(repo, step, window)
 
     def quick(self, text, window):
+        if re.match(r"(?:run |type )?(?:git|get) (?:status|push|pull|fetch|stash|log|diff)\b", text) and getattr(window, "term", None):
+            return None                         # with a terminal in front this is a line for it: the add-on shell writes it there, or the planner does
         if len(text) > 90 or re.search(r"\b(?:and|then|but)\b", text):
             return None
         sure, git = dev(window), re.match(r"git |get (?=status$|log$|pull$|push$|fetch$|stash\b|branch$|branches$)", text)

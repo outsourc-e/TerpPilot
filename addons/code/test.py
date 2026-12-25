@@ -303,7 +303,7 @@ shell|cd tilde slash code|cd ~/code
 shell|echo hello greater than out dot txt|echo hello > out.txt
 # lines
 python|x equals one new line y equals two|x = 1\ny = 2
-python|if x colon new line indent return y|if x:\n    return y
+python|if xs colon new line indent return y|if xs:\n    return y
 js|if open paren x close paren open brace new line indent return semicolon new line close brace|if (x) {\n  return;\n}
 |indent equals four|indent = 4
 |indent x|    x

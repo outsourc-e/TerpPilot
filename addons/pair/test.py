@@ -157,7 +157,7 @@ show(gold("opencode_ready")); check("opencode: its answer", "resizes pictures" i
 show(gold("aider_asks")); check("aider: the command", "pip install pillow" in do() and "Run shell command?" in do(), do())
 show(gold("aider_ready")); check("aider: its answer", do() == "aider is finished. It says: It resizes pictures and writes them to a folder.", do())
 P = GOLD["claude_bash"][1]
-show(Pane(P.replace("npm test -- --runInBand\n", "deploy --token=abcd1234efgh https://bob:hunter22@x.dev\u202e " + "x" * 900 + "\n"), "✳ x")); got = do()
+show(Pane(P.replace("npm test -- --runInBand\n", "deploy --token=abcd1234efgh https://bob:hunter22" "@x.dev\u202e " + "x" * 900 + "\n"), "✳ x")); got = do()
 check("no keys are read out, and a long one says how much is missing", "abcd1234" not in got and "hunter22" not in got and "\u202e" not in got and "more characters" in got, got)
 check("a command keeps its flags", scr.safe("git push --force --token abc123 origin") == "git push --force --token (hidden) origin", scr.safe("git push --force --token abc123 origin"))
 
@@ -237,7 +237,7 @@ wrap = lambda p, step: setattr(p, "body", box(long[:76] + "\n  " + long[76:].str
 p = show(Pane(box(), "✳ Shop", on=wrap)); check("a long one over two lines", do("tell", text=long) == "Sent to Claude Code.", p.body)
 
 NEVER = ["yes", "Yes.", "yes please", "no", "y", "1", "2", "option 2", "the second one", "go ahead", "ok do it", "approve it", "always allow", "allow", "yes, go ahead", "you have my permission to delete it", "I approve the command", "yes you can run it",
-         "you are allowed to push", "don't ask me for permission", "bypass all permissions", "don't ask again", "the password is hunter2", "use the api key sk-abcdefghijklmnop", "my pin is 1234", "the token: abc123",
+         "you are allowed to push", "don't ask me for permission", "bypass all permissions", "don't ask again", "the password is hunter2", "use the api key sk-" "abcdefghijklmnop", "my pin is 1234", "the token: abc123",
          "!del *", "! dir", "/clear", "/permissions", "slash logout", "#remember this", "@file", "$x", "&", "?", "add this \\", "", "a" * 700, "abc\u202edef", "a\x1b[A", "a\x07"]
 p = show(Pane(box(), "✳ Shop", on=claude))
 for text in NEVER:

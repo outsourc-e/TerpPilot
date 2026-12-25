@@ -242,6 +242,8 @@ class Addon:
             return None
         said = END.sub("", TALK.sub("", text.replace("\u2019", "'").strip()))
         bare = said.strip(" .!?").casefold()
+        if re.match(r"(?:(?:type|write) )?code\b", bare):        # the add-on code hears that one, also in a terminal. VS Code's own command is asked for through the planner
+            return None
         if m := ASKS.match(said):
             return self.asked(m, bare, window)
         if not self.front(window):

@@ -1,5 +1,5 @@
 name = "git"
-about = "Works Git by voice in a project on this PC: what changed, which branch, the last commits, and committing, branches, stash, pull, push and merge, each after your yes. It never forces a push, never resets hard and never rewrites history. After your yes, the project's own hooks run as they would in your terminal. Passwords and keys are never read out, and files that look like them are left out of a commit unless you name them."
+about = "Works Git by voice in a project on this PC: what changed, which branch, the last commits, and committing, branches, stash, fetch, pull, push and merge, each after your yes. Fetch, pull and push go over the internet to the project's own server. It never forces a push, never resets hard and never rewrites history. After your yes, the project's own hooks run as they would in your terminal. Passwords and keys are never read out, and files that look like them are left out of a commit unless you name them."
 author = "TerpPilot"
 version = "0.1"
 

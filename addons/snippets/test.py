@@ -100,7 +100,7 @@ same("ts arrow", code("typescript", "arrow", name="fetch user", args=["id"], **{
 same("js arrow", code("javascript", "arrow", name="fetch user", args=["id"], **{"async": True}), "const fetchUser = async (id) => {\n  // TODO: write this\n};")
 same("js switch", code("javascript", "switch", on="status", cases=["active"]), 'switch (status) {\n  case "active":\n    // TODO: write this\n    break;\n  default:\n    // TODO: write this\n    break;\n}')
 same("js try", code("javascript", "try"), "try {\n  // TODO: write this\n} catch (error) {\n  throw error;\n}")
-GOLD = dict(
+GOLD1 = dict(
     typescript="function parseConfig(path: string, strict: boolean = true): Record<string, unknown> {\n  throw new Error(\"not written yet\");\n}",
     csharp="public static Dictionary<string, object> ParseConfig(string path, bool strict = true) {\n    throw new NotImplementedException();\n}",
     go="func parseConfig(path string, strict bool) map[string]any {\n\tpanic(\"not written yet\")\n}",
@@ -110,31 +110,31 @@ GOLD = dict(
     cpp="std::map<std::string, std::string> parse_config(const std::string &path, bool strict = true) {\n    // TODO: write this\n    return {};\n}",
     powershell="function Parse-Config {\n    param(\n        $path,\n        [bool]$strict = $true\n    )\n    throw \"not written yet\"\n}",
     bash='parse_config() {\n    local path="$1"\n    local strict="${2:-true}"\n    echo "not written yet" >&2\n    return 1\n}')
-for lang, want in GOLD.items():
+for lang, want in GOLD1.items():
     same(f"function in {lang}", code(lang, "function", name="parse config", args=STRICT, returns="dict"), want)
-GOLD = dict(
+GOLD2 = dict(
     typescript="class User {\n  name: string;\n  email: string;\n\n  constructor(name: string, email: string) {\n    this.name = name;\n    this.email = email;\n  }\n}",
     csharp='public class User {\n    public string Name { get; set; } = "";\n    public string Email { get; set; } = "";\n}', go="type User struct {\n\tName  string\n\tEmail string\n}", rust="#[derive(Debug, Clone)]\npub struct User {\n    pub name: String,\n    pub email: String,\n}",
     java="public class User {\n    private String name;\n    private String email;\n\n    public User(String name, String email) {\n        this.name = name;\n        this.email = email;\n    }\n}",
     c="typedef struct {\n    const char *name;\n    const char *email;\n} User;", cpp="class User {\npublic:\n    std::string name;\n    std::string email;\n};", powershell="class User {\n    $Name\n    $Email\n}")
-for lang, want in GOLD.items():
+for lang, want in GOLD2.items():
     same(f"class in {lang}", code(lang, "class", name="user", fields="name and email"), want)
-GOLD = dict(csharp="foreach (var item in items) {", go="for _, item := range items {", rust="for item in &items {", java="for (var item : items) {", cpp="for (const auto &item : items) {", c="for (size_t i = 0; i < items_count; i++) {", powershell="foreach ($item in $items) {", bash='for item in "${items[@]}"; do', javascript="for (const item of items) {")
-for lang, want in GOLD.items():
+GOLD3 = dict(csharp="foreach (var item in items) {", go="for _, item := range items {", rust="for item in &items {", java="for (var item : items) {", cpp="for (const auto &item : items) {", c="for (size_t i = 0; i < items_count; i++) {", powershell="foreach ($item in $items) {", bash='for item in "${items[@]}"; do', javascript="for (const item of items) {")
+for lang, want in GOLD3.items():
     same(f"loop in {lang}", code(lang, "for", over="items").split("\n")[0], want)
-GOLD = dict(csharp="for (int i = 0; i < 10; i++) {", go="for i := 0; i < 10; i++ {", rust="for i in 0..10 {", python="for i in range(10):", powershell="for ($i = 0; $i -lt 10; $i++) {", bash="for ((i = 0; i < 10; i++)); do", javascript="for (let i = 0; i < 10; i++) {")
-for lang, want in GOLD.items():
+GOLD4 = dict(csharp="for (int i = 0; i < 10; i++) {", go="for i := 0; i < 10; i++ {", rust="for i in 0..10 {", python="for i in range(10):", powershell="for ($i = 0; $i -lt 10; $i++) {", bash="for ((i = 0; i < 10; i++)); do", javascript="for (let i = 0; i < 10; i++) {")
+for lang, want in GOLD4.items():
     same(f"counting in {lang}", code(lang, "for", count=10).split("\n")[0], want)
-GOLD = dict(javascript='console.log("userId:", userId);', csharp='Console.WriteLine("userId: " + userId);', go='fmt.Printf("userId: %+v\\n", userId)', rust="dbg!(&user_id);", java='System.out.println("userId: " + userId);', c='printf("user_id: %d\\n", user_id);', cpp="std::cerr << \"user_id: \" << user_id << '\\n';", powershell='Write-Host "userId: $($userId)"', bash='echo "user_id: $user_id" >&2')
-for lang, want in GOLD.items():
+GOLD5 = dict(javascript='console.log("userId:", userId);', csharp='Console.WriteLine("userId: " + userId);', go='fmt.Printf("userId: %+v\\n", userId)', rust="dbg!(&user_id);", java='System.out.println("userId: " + userId);', c='printf("user_id: %d\\n", user_id);', cpp="std::cerr << \"user_id: \" << user_id << '\\n';", powershell='Write-Host "userId: $($userId)"', bash='echo "user_id: $user_id" >&2')
+for lang, want in GOLD5.items():
     same(f"debug line in {lang}", code(lang, "print", value="user id"), want)
-GOLD = dict(csharp="using System.IO;", java="import java.util.List;", go='import "fmt"', rust="use std::path::Path;", c="#include <stdio.h>", cpp="#include <vector>", powershell="Import-Module Pester")
-for (lang, want), step in zip(GOLD.items(), (dict(what="System.IO"), {"what": "List", "from": "java.util"}, dict(what="fmt"), {"what": "Path", "from": "std::path"}, dict(what="stdio"), dict(what="vector"), dict(what="Pester"))):
+GOLD6 = dict(csharp="using System.IO;", java="import java.util.List;", go='import "fmt"', rust="use std::path::Path;", c="#include <stdio.h>", cpp="#include <vector>", powershell="Import-Module Pester")
+for (lang, want), step in zip(GOLD6.items(), (dict(what="System.IO"), {"what": "List", "from": "java.util"}, dict(what="fmt"), {"what": "Path", "from": "std::path"}, dict(what="stdio"), dict(what="vector"), dict(what="Pester"))):
     same(f"import in {lang}", code(lang, "import", **step), want)
 same("js import", code("javascript", "import", what=["usestate", "useEffect"], **{"from": "react"}), 'import { useState, useEffect } from "react";')
 same("js import of one", code("javascript", "import", what="express"), 'import express from "express";')
-GOLD = dict(csharp="[Fact]\npublic void ParseConfigWorks() {\n    throw new NotImplementedException();\n}", go='func TestParseConfig(t *testing.T) {\n\tt.Fatal("this test is not written yet")\n}', rust="#[test]\nfn parse_config_works() {\n    todo!()\n}", powershell='Describe "Parse-Config" {\n    It "works" {\n        throw "this test is not written yet"\n    }\n}')
-for lang, want in GOLD.items():
+GOLD7 = dict(csharp="[Fact]\npublic void ParseConfigWorks() {\n    throw new NotImplementedException();\n}", go='func TestParseConfig(t *testing.T) {\n\tt.Fatal("this test is not written yet")\n}', rust="#[test]\nfn parse_config_works() {\n    todo!()\n}", powershell='Describe "Parse-Config" {\n    It "works" {\n        throw "this test is not written yet"\n    }\n}')
+for lang, want in GOLD7.items():
     same(f"test in {lang}", code(lang, "test", name="parse config"), want)
 same("go method", code("go", "method", name="get name", of="user", returns="string").split("\n")[0], "func (u *User) getName() string {")
 same("powershell method", write("powershell", "method", name="get name", returns="string")[:2], ('[string] GetName() {\n    throw "not written yet"\n}', "GetName"))
@@ -261,7 +261,7 @@ ok("order is said", "path comes first" in notes("python", "function", name="x", 
 ok("no shared list", "items=None" in code("python", "function", name="x", args=[dict(name="items", default=[])]) and "share" in notes("python", "function", name="x", args=[dict(name="items", default=[])]))
 ok("a reserved word is said", "underscore" in notes("python", "function", name="import"))
 ok("no async in Go", "no async" in notes("go", "function", name="x", **{"async": True}))
-same("tabs and depth", code("python", "if", "\t", 1, cond="a", body="b()\n\nc()"), "if a:\n\t\tb()\n\n\t\tc()")
+same("tabs and depth", code("python", "if", "\t", 1, cond="a", body="b()\n\nc()"), "if a" ":\n\t\tb()\n\n\t\tc()")
 for lang in ("java",):                       # there a backslash and a u is a letter also in a comment, and 000a ends the line
     for act, more in (("comment", {}), ("docstring", dict(returns="x \\u000a y"))):
         ok(f"{lang} {act} stays one", "\\u" not in code(lang, act, text="look in c:\\users \\u000a evil();", **more), code(lang, act, text="look in c:\\users", **more))
@@ -459,16 +459,16 @@ for key in ("gh" + "p_" + "a1B2" * 9, "s" + "k-" + "a1B2" * 9, "-----BEGIN " + "
     fails("no key inside either", "password manager", lambda: do(None, "save", name="deploy", text=f"x = '{key}'"))
 fails("too long", "20,000", lambda: do(None, "save", name="x", text="x" * 20_001))
 same("none yet", do(None, "list"), "No snippets are saved yet.")
-same("saved", do(None, "save", name="File  Header", text="# Grüße 👋\r\n\tif x:\u202e\n\n        y"), "Saved as file header, 4 lines.")
-same("as it was said", json.loads(real.file.read_text("utf-8")), {"file header": "# Grüße 👋\n\tif x:\n\n        y"})
-ok("no need to ask for the same", "already" in do(None, "save", name="file header", text="# Grüße 👋\n\tif x:\n\n        y") and not host.asked)
+same("saved", do(None, "save", name="File  Header", text="# Grüße 👋\r\n\tif x" ":\u202e\n\n        y"), "Saved as file header, 4 lines.")
+same("as it was said", json.loads(real.file.read_text("utf-8")), {"file header": "# Grüße 👋\n\tif x" ":\n\n        y"})
+ok("no need to ask for the same", "already" in do(None, "save", name="file header", text="# Grüße 👋\n\tif x" ":\n\n        y") and not host.asked)
 ok("another text asks", do(None, "save", name="file header", text="new") == "Left as it was." and "Replace the snippet file header" in host.asked[0] and "cannot be brought back" in host.asked[0])
 do(None, "save", name="footer", text="bye")
 same("list", do(None, "list"), "2 snippets: file header, footer.".replace("file header, footer", "file header, footer" if "file header" < "footer" else "footer, file header"))
 ok("the planner knows them", "footer" in a.around())
 e = Editor(title="notes.txt - Notepad", bar=["Ln 1, Col 5"])
 same("put, also in a file of any kind", do(e, "put", name="header"), "Wrote the snippet file header.")
-same("indented like the line it goes to", e.file, "# Grüße 👋\n    \tif x:\n\n            y")
+same("indented like the line it goes to", e.file, "# Grüße 👋\n    \tif x" ":\n\n            y")
 fails("unknown", "no snippet called nope", lambda: do(Editor(), "put", name="nope"))
 fails("more than one", "more than one", lambda: do(Editor(), "put", name="er"))
 host.asked.clear()

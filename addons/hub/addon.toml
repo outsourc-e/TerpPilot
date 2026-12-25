@@ -1,5 +1,5 @@
 name = "hub"
-about = "GitHub by voice, through GitHub's own program gh on this PC and the account you signed in there with: pull requests that wait for you, whether the checks are green and why they failed, review comments. Comments, new issues, new pull requests, approving, merging and running checks again only after your yes. It never asks for a token and deletes nothing."
+about = "GitHub by voice, over the internet, through GitHub's own program gh on this PC and the account you signed in there with: pull requests that wait for you, whether the checks are green and why they failed, review comments. Comments, new issues, new pull requests, approving, merging and running checks again only after your yes. It never asks for a token and deletes nothing."
 author = "TerpPilot"
 version = "0.1"
 
