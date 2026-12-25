@@ -197,7 +197,7 @@ RUNS = {"bash", "sh", "zsh", "dash", "ksh", "ash", "fish", "tcsh", "csh", "power
 SHELLY = {"bash": "bash", "sh": "bash", "zsh": "bash", "dash": "bash", "ksh": "bash", "ash": "bash", "fish": "bash", "tcsh": "bash", "csh": "bash", "powershell": "powershell", "pwsh": "powershell", "cmd": "cmd"}
 SQL = set("psql mysql mariadb sqlite sqlite3 sqlcmd clickhouse-client clickhouse cockroach duckdb bq pgcli mycli usql osql snowsql invoke-sqlcmd turso d1".split())
 OUTSIDE = re.compile(r"(?i)^(?:.*[-_:])?(?:deploy|publish|release|production|prod|destroy|drop|nuke|wipe|reset|purge|unpublish)(?:[-_:].*)?$")
-HARSH = re.compile(r"(?i)^-{0,2}(?:delete|destroy|drop|wipe|purge|prune|erase|nuke|reset|flush\w*|uninstall|remove|format|force|revoke|terminate|kill|unregister|deactivate|disable|deploy|publish|upload|shutdown|factory-?reset)(?:[-_:]\w+)*$|^(?:db|migrate):(?:drop|reset|fresh|refresh|wipe|rollback)\b")
+HARSH = re.compile(r"(?i)^[-/]{0,2}(?:delete|destroy|drop|wipe|purge|prune|erase|nuke|reset|flush\w*|uninstall|remove|format|force|revoke|terminate|kill|unregister|deactivate|disable|deploy|publish|upload|shutdown|factory-?reset)(?:[-_:]\w+)*$|^(?:db|migrate):(?:drop|reset|fresh|refresh|wipe|rollback)\b")
 # Written with brackets in the names, so that no virus scanner takes this file for what it warns of.
 NETS = [(re.compile(p, re.I), why) for p, why in (
     (r"([\w:]+)\s*\(\)\s*\{\s*\1\s*\|\s*\1\s*&", "starts itself again and again until the PC stands still"),
@@ -287,6 +287,7 @@ class Judge:
                 return
             first = words[0].text
             if shell == "bash" and re.match(r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=", first) and not words[0].quoted:
+                self.variable(words[0], len(words) > 1)
                 words = words[1:]
                 if not words:
                     self.add(CHANGES, "sets a variable")
@@ -334,7 +335,7 @@ class Judge:
         name = re.sub(r"\.(?:exe|com|cmd|bat|ps1)$", "", path.rsplit("/", 1)[-1].casefold()) or path
         if not name.isascii():
             raise Unclear("the name of the program has unusual letters in it")
-        if path.rsplit("/", 1)[-1].casefold() in self.got:
+        if self.fetched(path):
             return self.add(NEVER, "runs a program that it has only just fetched from the internet, and nobody has looked at it")
         args = words[1:]
         does = getattr(self, "do_" + {**SAME, **dict.fromkeys(DELETES, "delete"), **dict.fromkeys(SQL, "sql"), **dict.fromkeys(FETCH, "fetch")}.get(name, re.sub(r"[^a-z0-9]", "_", name)), None)
@@ -348,6 +349,23 @@ class Judge:
         if does:
             return does(name, args, shell, before, one)
         self.plain(name, args, shell)
+
+    def variable(self, w, now=False):
+        """A=b in front of a command, or for good. Some of them start a program, or put another one in the place of the one that is named."""
+        name, _, value = w.text.partition("=")
+        name = name.rstrip("+")
+        if name in ("LD_PRELOAD", "LD_LIBRARY_PATH", "LD_AUDIT", "DYLD_INSERT_LIBRARIES", "BASH_ENV", "ENV", "PYTHONSTARTUP", "PERL5OPT", "RUBYOPT", "GIT_EXEC_PATH", "GIT_CONFIG_GLOBAL") or name.startswith("GIT_CONFIG_") or name == "NODE_OPTIONS" and re.search(r"-r\b|require|import|loader", value) \
+                or name == "PATH" and now and not re.match(r"\$\{?PATH\b", value):
+            self.add(DANGEROUS, f"sets {name}, and that puts other code into the programs it starts")
+        elif value and (name in ("PAGER", "EDITOR", "VISUAL", "BROWSER", "LESSOPEN", "PROMPT_COMMAND", "RUSTC_WRAPPER") or re.fullmatch(r"GIT_\w*(?:PAGER|EDITOR|SSH|COMMAND|ASKPASS|DIFF)|MANPAGER", name)):
+            if w.moving:
+                raise Unclear("which program it starts is only decided while it runs")
+            self.line(value, "bash")
+
+    def fetched(self, text):
+        """Is that a file which this very line fetched? Windows also finds setup.exe under the name setup."""
+        last = re.split(r"[\\/]", text)[-1].casefold()
+        return last in self.got or bool(last) and any(re.sub(r"\.(?:exe|com|cmd|bat|ps1|msi)$", "", x) == last for x in self.got)
 
     def branches(self, text, shell):
         """What stands behind "if" and "for" in cmd: a command, or (one) else (another)."""
@@ -365,31 +383,45 @@ class Judge:
             known = [w for w in args if secret(w)]
             shows = known and (LOOKS[name] in (LOOKS["cat"], LOOKS["grep"], LOOKS["echo"]) or name in ("diff", "cmp", "fc", "sort", "jq", "yq", "comm", "paste", "cut"))
             self.add(FINE, LOOKS[name])
+            text = " ".join(w.text for w in args)
+            if name in ("less", "more") and re.search(r"(?:^|\s)\+\S*!", text) or name == "man" and re.search(r"(?:^|\s)(?:-\w*[PH]|--pager|--html)", text) or name == "rg" and re.search(r"(?:^|\s)--(?:pre|hostname-bin)\b(?!-glob)", text) or name == "sort" and "--compress-program" in text:
+                self.add(DANGEROUS, "starts another program from inside")
+            if name in ("sort", "tree") and shell != "powershell" and any(re.match(r"-[a-zA-Z]*o|--output|/o$", w.text) for w in args):
+                self.add(DANGEROUS, "replaces all that is in a file")
+            if name == "history" and re.search(r"(?:^|\s)-\w*[cdw]", text):
+                self.add(DANGEROUS, "deletes from the list of your earlier commands, for good")
             if shows:
                 self.add(DANGEROUS, f"shows {short(known[0].text)}, where keys or passwords are kept, on the screen")
             if any(place(w.text).startswith("env:") for w in args):
                 self.add(DANGEROUS, "shows every variable of this terminal, and keys can be among them")
             return
         if name in MAKES:
-            if any(re.match(r"--(?:to-command|checkpoint-action|use-compress-program|remove-files|rsh)|-TT", w.text) for w in args) or name in ("vim", "vi", "nvim", "ex") and any("!" in w.text for w in args):
+            if any(re.match(r"--(?:to-c|checkpoint-a|use-c|remove-f|rsh|info-s|new-volume)|-TT", w.text) for w in args) or name in ("vim", "vi", "nvim", "ex") and any("!" in w.text or re.search(r"system\s*\(", w.text) for w in args) \
+                    or name == "tar" and any(re.match(r"-[a-zA-Z]*[IF]", w.text) for w in args) or name == "zip" and any(re.match(r"-[a-zA-Z]*m", w.text) for w in args) or name == "7z" and (args and args[0].text == "d" or any(w.text.casefold() == "-sdel" for w in args)):
                 self.add(DANGEROUS, "starts another program from inside, or deletes files afterwards")
+            if any(re.match(r"--(?:allow-)?dangerously|--yolo$|--full-auto$", w.text) for w in args):
+                self.add(DANGEROUS, "lets a coding agent do anything on this PC without asking")
             if name in ("base64", "openssl", "sed", "convert") and any(secret(w) for w in args):
                 self.add(DANGEROUS, "reads a file where keys or passwords are kept")
             return self.add(CHANGES, MAKES[name])
         if m := re.fullmatch(r"([a-z]+)-([a-z][a-z0-9]+)", name) if shell == "powershell" else None:         # what a PowerShell command does is in its first word
-            if m[2] in ("history", "variable", "module", "host", "alias", "transcript", "job", "psdrive"):
+            if m[1] in ("install", "update", "save") and m[2] in ("module", "script", "package"):
+                return self.add(CHANGES, "gets a package for PowerShell, which may run code of its own")
+            if m[1] != "publish" and m[2] in ("history", "variable", "module", "host", "alias", "transcript", "job", "psdrive"):
                 return self.add(CHANGES, "tidies up in this terminal")
             if m[1] in ("get", "test", "measure", "show", "find", "compare", "search"):
                 return self.add(FINE, f"looks at something ({short(name)})")
             if m[1] in ("remove", "clear", "disable", "stop", "reset", "uninstall", "revoke", "dismount", "unregister", "suspend", "publish", "send", "block", "limit", "unprotect", "initialize", "repair", "restore", "undo"):
                 return self.add(DANGEROUS, f"is {short(name)}, which I do not know, and by its name it takes something away or sends something out")
         self.add(CHANGES, f"starts {short(name)}, which I do not know")
+        if any(secret(w) for w in args):
+            self.add(DANGEROUS, "gives it a file or a variable where keys or passwords are kept")
         self.unknown(name, args)
 
     def unknown(self, name, args):
         hard = next((w.text for w in args if HARSH.match(w.text)), None)
         if hard:
-            self.add(DANGEROUS, f"tells {short(name)} to {short(hard).lstrip('-')} something, and I cannot tell how far that goes")
+            self.add(DANGEROUS, f"tells {short(name)} to {short(hard).lstrip('-/')} something, and I cannot tell how far that goes")
 
     def expression(self, words, shell, before):
         """PowerShell also takes sums, texts, variables and .NET calls where a command could stand. True: that was one."""
@@ -525,6 +557,7 @@ class Judge:
         if any(w.text.startswith("-S") or w.text.startswith("--split") for w in args):
             raise Unclear("it takes a whole command out of one text")
         while rest and "=" in rest[0].text:
+            self.variable(rest[0], len(rest) > 1)
             rest = rest[1:]
         if rest:
             return self.command(rest, shell, before)
@@ -538,6 +571,8 @@ class Judge:
     def do_export(self, name, args, shell, before, one):
         if not args or args[0].text == "-p":
             return self.do_env(name, [], shell, before, one)
+        for w in args:
+            self.variable(w)
         self.add(CHANGES, "sets something for this terminal")
 
     def do_wrap(self, name, args, shell, before, one):
@@ -560,8 +595,51 @@ class Judge:
         rest = self.after(args, ("-n", "-I", "-P", "-d", "-L", "-s", "-E", "-a", "--max-args", "--max-procs", "--delimiter"))
         if rest and rest[0].text.rsplit("/", 1)[-1] in DELETES:
             return self.do_delete(rest[0].text, [w for w in rest[1:] if w.text != "{}"], shell, before, one, True)
+        if rest and rest[0].text.rsplit("/", 1)[-1] in RUNS and any(FETCHES.search(w.text) for x in before for w in x.words):
+            return self.add(NEVER, "runs code that comes straight from the internet, and nobody has seen it")
+        if any(w.text == "{}" and (not n or rest[n - 1].text in ("-c", "-e", "eval")) for n, w in enumerate(rest)):
+            raise Unclear("what it runs is only put together while it runs")
         if rest:
             self.command(rest + [word("$1", True)], shell, before)
+
+    def do_parallel(self, name, args, shell, before, one):
+        rest = self.after(args, ("-j", "--jobs", "-a", "--arg-file", "-n", "-N", "-I", "--colsep", "--delay", "--timeout", "--joblog"))
+        if not rest or rest[0].text.startswith(":::"):
+            raise Unclear("it runs every line that it is given")
+        if len(rest) == 1 and re.search(r"\s", rest[0].text):
+            return self.line(rest[0].text, "bash")
+        self.do_xargs(name, rest, shell, before, one)
+
+    def do_fd(self, name, args, shell, before, one):
+        self.add(FINE, "looks for files")
+        at = next((n for n, w in enumerate(args) if re.fullmatch(r"-[a-zA-Z]*[xX]|--exec(?:-batch)?", w.text)), None)
+        if at is not None:
+            self.do_xargs(name, args[at + 1:], shell, before, one)
+
+    def do_inside(self, name, args, shell, before, one):
+        """flock FILE command, chroot FOLDER command."""
+        rest = self.after(args, ("-w", "-E", "--timeout", "--wait"))[1:]
+        if len(rest) > 1 and rest[0].text in ("-c", "--command"):
+            return self.script(rest, "bash")
+        self.command(rest, shell, before) if rest else self.add(CHANGES, f"starts {name}")
+
+    def do_script(self, name, args, shell, before, one):
+        self.add(CHANGES, "writes down all that this terminal shows")
+        self.script(args, "bash")
+
+    def do_split(self, name, args, shell, before, one):
+        self.add(CHANGES, "cuts a file into smaller ones")
+        for w in args:
+            if w.text.startswith("--filter="):
+                self.line(w.text[9:], "bash")
+
+    def do_adb(self, name, args, shell, before, one):
+        rest = self.after(args, ("-s", "-t", "-H", "-P"))
+        self.add(CHANGES, "works with an Android device")
+        if rest and rest[0].text in ("uninstall", "reboot", "root", "disable-verity", "sideload"):
+            self.add(DANGEROUS, f"tells the Android device to {rest[0].text}")
+        elif len(rest) > 1 and rest[0].text in ("shell", "exec-out"):
+            self.line(" ".join(w.text for w in rest[1:]), "bash")
 
     def do_eval(self, name, args, shell, before, one):
         if any(FETCHES.search(x) or HIDES.search(x) for x in self.brackets):
@@ -624,7 +702,7 @@ class Judge:
 
     def file(self, file, name=""):
         last = re.split(r"[\\/]", file.text)[-1]
-        if last.casefold() in self.got or re.match(r"(?i)https?:|\\\\", file.text):
+        if self.fetched(last) or re.match(r"(?i)https?:|\\\\", file.text):
             return self.add(NEVER, "runs a program that comes straight from the internet, and nobody has looked at it")
         self.add(DANGEROUS if self.loaded else CHANGES, f"runs {short(last)}" + (", right after something was fetched from the internet" if self.loaded else ""))
 
@@ -700,7 +778,7 @@ class Judge:
             return self.add(CHANGES, "opens another window")
         if re.match(r"(?i)(?:https?|ms-settings|mailto):", rest[0].text):
             return self.add(CHANGES, f"opens {short(rest[0].text)}")
-        if re.split(r"[\\/]", rest[0].text)[-1].casefold() in self.got:
+        if self.fetched(rest[0].text):
             return self.file(rest[0])
         self.command(rest, shell)
 
@@ -759,6 +837,11 @@ class Judge:
         names = [args[n + 1].text for n, x in enumerate(low[:-1]) if x in ("-o", "--output", "--output-document", "-outfile", "-destination", "-out") or name == "wget" and x == "-o"] + [to.text for how, to in (one.into if one else ()) if how in (">", ">>")]
         names += [x.split("=", 1)[1] for x in low if x.startswith(("--output=", "--output-document="))] + [url.split("?")[0].rsplit("/", 1)[-1]]
         self.got |= {re.split(r"[\\/]", x)[-1].casefold() for x in names if x and x not in ("-",)} - {"", server.casefold()}
+        for x in names:
+            if DISK.match(x):
+                self.add(NEVER, "writes right over a whole drive")
+            elif STARTS.search(x) and "://" not in x:
+                self.add(DANGEROUS, f"changes {short(x)}, which decides what runs or who gets in")
         near = re.match(r"(?i)(?:localhost|127\.|\[?::1|0\.0\.0\.0)", server)
         self.loaded = self.loaded or not near
         sends = any(re.fullmatch(r"-d|--data\S*|-f|--form\S*|-t|--upload-file|-body|--post-\S+|--json", x) or re.match(r"-d.+|(?:-xpost|-xput)", x) or x in ("post", "put", "patch") for x in low)
@@ -771,6 +854,11 @@ class Judge:
     def do_copies(self, name, args, shell, before, one):
         low = [w.text.casefold() for w in args]
         self.add(CHANGES, MAKES[name])
+        for n, w in enumerate(args[:-1]):               # the program that makes the connection
+            if name == "rsync" and re.fullmatch(r"-[a-zA-Z]*e", w.text) or name in ("scp", "sftp") and w.text == "-S":
+                self.line(args[n + 1].text, "bash")
+        if any("proxycommand" in x or "localcommand" in x for x in low):
+            self.add(DANGEROUS, "starts another program on the way")
         if name == "robocopy" and {"/mir", "/purge", "/move", "/mov"} & set(low) or name == "rsync" and any(x.startswith("--del") or x == "--remove-source-files" for x in low) or name == "rclone" and low[:1] and low[0] in ("sync", "delete", "purge", "move", "deletefile", "cleanup"):
             self.add(DANGEROUS, "deletes files at the one end that are not at the other")
         if any(secret(w) for w in args) and any(re.match(r"[\w.@-]{2,}:(?!\\)", w.text) for w in args):
@@ -785,6 +873,10 @@ class Judge:
             for w in to[:-1]:
                 if what := big(w.text, self.here):
                     self.add(NEVER, f"moves {short(w.text)}, {what}, away")
+        if name in ("ren", "rename", "rename-item", "rni") and to and (what := big(to[0].text, self.here)):
+            self.add(NEVER, f"gives {short(to[0].text)}, {what}, another name")
+        if len(to) > 1 and NOWHERE.match(to[0].text):
+            self.add(DANGEROUS, f"empties {short(to[-1].text)}")
         if to and DISK.match(to[-1].text):
             self.add(NEVER, "writes right over a whole drive")
         elif len(to) > 1 and STARTS.search(to[-1].text):
@@ -805,6 +897,8 @@ class Judge:
     def do_trick(self, name, args, shell, before, one):
         """Parts of Windows that are there for something else, and that malware uses to get in."""
         text = " ".join(w.text for w in args)
+        if name == "wmic" and re.search(r"(?i)\bcall\s+(?!create)", text):
+            return self.add(DANGEROUS, "changes or removes a part of Windows or a program")
         if name in ("mshta", "wmic") or re.search(r"(?i)https?:|javascript:|/i:|-urlcache|-decode|scrobj", text):
             return self.add(NEVER if name != "wmic" or re.search(r"(?i)create|delete|http", text) else CHANGES, "uses a part of Windows the way malware does, to run something unseen" if name != "wmic" or re.search(r"(?i)create|delete|http", text) else "asks Windows about this PC")
         self.add(DANGEROUS if name != "certutil" else CHANGES, "runs a part of Windows, and I cannot tell what comes of it")
@@ -896,6 +990,14 @@ class Judge:
             self.loaded = True
             if any("ext::" in x or x.startswith("-") for x in more) or any(x.startswith(("--upload-pack", "-u", "-c", "--config")) for x in opts):
                 lost = "makes git start another program"
+        if sub in ("fetch", "pull", "push", "clone", "ls-remote", "archive", "fetch-pack", "send-pack") and (any(x.startswith(("--upl", "--rec", "--exec")) and not x.startswith("--recurse") for x in opts) or any("ext::" in x for x in more)) or sub in ("difftool", "mergetool") and (tiny("x") or long("--extcmd")):
+            lost = "makes git start another program"
+        elif not lost and (sub == "branch" and (tiny("f") or tiny("C") or long("--force")) or sub == "checkout" and tiny("B") or sub == "switch" and (tiny("C") or long("--force-create", 7))):
+            lost = "moves a branch that may be there already, and commits that only it had are hard to find again"
+        elif not lost and (sub == "reset" and (long("--merge") or long("--keep")) or sub == "read-tree" and long("--reset") or sub == "checkout-index" and tiny("f")):
+            lost = "puts files back to another commit, and changes in them can be lost for good"
+        elif sub == "daemon":
+            lost = "lets everybody in this network get the repository"
         self.add(DANGEROUS, lost) if lost else self.add(level, says)
 
     def do_gh(self, name, args, shell, before, one):
@@ -934,6 +1036,8 @@ class Judge:
             else:
                 return self.add(CHANGES, dict(up="starts the containers of this project", down="stops the containers of this project and takes them away", build="builds the containers", restart="starts the containers again", stop="stops the containers").get(sub, "works with the containers of this project"))
         second = low[1] if len(low) > 1 else ""
+        if low[:2] == ["system", "reset"]:
+            return self.add(DANGEROUS, "deletes all containers, images and their data, for good")
         if "prune" in low[:3]:
             return self.add(DANGEROUS, "deletes everything in Docker that is not in use right now" + (", also the data in volumes" if "volume" in low[:1] or "--volumes" in opts else "") + ", for good")
         if sub in ("rm", "rmi") or second in ("rm", "remove") and sub in ("volume", "image", "container", "network", "builder", "context", "secret", "config", "stack", "service"):
@@ -1046,6 +1150,8 @@ class Judge:
             self.add(CHANGES, "runs something with this project's Python")
             rest = self.after(args[low.index(sub) + 1:], ("-n", "--name", "--with", "--python", "--env-file", "--from"))
             return self.command(rest[1:] if sub == "tool" and rest and rest[0].text == "run" else rest, shell, before, one)
+        if sub == "env" and plain[1:2] and plain[1] in ("remove", "rm"):
+            return self.add(DANGEROUS, "deletes a whole set of packages")
         if sub in ("list", "show", "freeze", "check", "search", "help", "env", "info", "tree", "version", "index", ""):
             return self.add(FINE, "looks at the packages")
         self.add(CHANGES, "gets packages, which may run code of their own while they are installed" if sub in ("install", "add", "sync", "update", "upgrade", "create") else "takes packages out" if sub in ("uninstall", "remove") else "works with packages")
@@ -1181,6 +1287,25 @@ class Judge:
             return self.add(DANGEROUS, "deletes all your planned tasks, for good")
         self.add(CHANGES if low == ["-e"] else DANGEROUS, "changes what this PC runs by itself, also later")
 
+    def do_deep(self, name, args, shell, before, one):
+        if not args or args[0].text.casefold() in ("/?", "fsinfo", "/query", "/enum-drivers"):
+            return self.add(FINE, "looks at how Windows or a drive is set up")
+        self.add(DANGEROUS, "changes something deep in the system or on a drive, and that can be hard to put back")
+
+    def do_setx(self, name, args, shell, before, one):
+        plain = [w.text.casefold() for w in args if not re.match(r"/\w+$", w.text)]
+        self.add(CHANGES, "sets a variable for good, for all programs")
+        if plain[:1] and plain[0] in ("path", "pathext", "comspec", "psmodulepath"):
+            self.add(DANGEROUS, "replaces the list of places where Windows finds its programs, and what was in it is gone")
+
+    def do_new_item(self, name, args, shell, before, one):
+        text = " ".join(w.text for w in args)
+        if re.search(r"(?i)\bhk(?:lm|cu|cr|u|ey_\w+):?[\\/]|registry::", text):
+            return self.do_property(name, args, shell, before, one)
+        self.add(CHANGES, MAKES["ni"])
+        if any(re.match(r"-fo?r?c?e?$", w.text.casefold()) for w in args) and not re.search(r"(?i)(?:^|\s)-(?:item)?type[: ]\s*[\"']?dir", text):
+            self.add(DANGEROUS, "empties the file if it is there already")
+
     def do_people(self, name, args, shell, before, one):
         self.add(DANGEROUS, "changes who can get into this PC")
 
@@ -1206,7 +1331,7 @@ class Judge:
         text = " ".join(w.text for w in args)
         writes = name in ("sed", "patch") and any(re.match(r"-[a-z]*i|--in-place", w.text) for w in args)
         self.add(CHANGES, "changes files right where they are" if writes or name == "patch" else "goes through a text")
-        if name != "sed" and re.search(r"system\s*\(|\|\s*getline|print\s*>|\|\s*\"", text) or name == "sed" and re.search(r"(?:^|[;/\d])e(?:\s|$)|/[gI\d]*[ew](?:\s|$)", text):
+        if name != "sed" and re.search(r"system\s*\(|\|\s*getline|print\s*>|\|\s*\"", text) or name == "sed" and re.search(r"(?:^|[;/\d]|\s\$)[ewW](?:\s|$)|/[gI\d]*[ew](?:\s|$)", text):
             self.add(DANGEROUS, "can start other programs or write over files from inside the text")
         if any(secret(w) for w in args):
             self.add(DANGEROUS, "shows or changes a file that keeps keys or passwords")
@@ -1228,7 +1353,7 @@ class Judge:
     def do_msiexec(self, name, args, shell, before, one):
         self.add(DANGEROUS, "installs or removes a program")
         for w in args:
-            if re.match(r"(?i)https?:", w.text) or re.split(r"[\\/]", w.text)[-1].casefold() in self.got:
+            if re.match(r"(?i)https?:", w.text) or self.fetched(w.text):
                 self.file(w)
 
     def do_source(self, name, args, shell, before, one):
@@ -1237,6 +1362,8 @@ class Judge:
             if FETCHES.search(poured):
                 return self.add(NEVER, "runs code that comes straight from the internet, and nobody has seen it")
             raise Unclear("which file it runs is only decided while it runs")
+        if name == "." and shell == "powershell" and not re.search(r"[\\/.]", args[0].text):
+            return self.command(args, shell, before)              # a dot in front of a command only runs it
         self.file(args[0])
 
     # ---- databases ----------------------------------------------------------------------
@@ -1276,7 +1403,7 @@ class Judge:
         """open x, explorer x, Invoke-Item x: starts it when it is a program."""
         self.add(CHANGES, "opens it")
         for w in args:
-            if re.split(r"[\\/]", w.text)[-1].casefold() in self.got:
+            if self.fetched(w.text):
                 self.file(w)
 
     def do_package_manager(self, name, args, shell, before, one):
@@ -1308,7 +1435,9 @@ DANGER = table("""
     dropdb dropuser: deletes a whole database or a user of it, for good
     visudo: changes who has administrator rights
     remove-netfirewallrule: changes the protection of the network
-   : publishes
+    expect: runs a small program that is written into the line or a file, and I do not read those
+    add-type: puts a small program into this terminal, and I do not read those
+    tskill: ends a program at once, and what is not saved in it is lost
     clear-eventlog wevtutil: works on Windows' own records of what happened
     checkpoint-computer restore-computer systemreset: takes the whole PC back or forward
     remove-appxpackage uninstall-package uninstall-module: removes a program
@@ -1316,7 +1445,7 @@ DANGER = table("""
 """)
 SAME = {alias: name for name, all_ in dict(
     sudo="doas gsudo pkexec", run="bash sh zsh dash ksh ash fish tcsh csh powershell pwsh cmd python python2 python3 py node perl ruby php lua osascript", iex="invoke-expression", start="start-process saps start", eval="eval",
-    env="printenv", export="declare typeset", wrap="nohup nice ionice stdbuf setsid command builtin exec caffeinate time winpty unbuffer busybox toybox dotenv cross-env chronic", npx="npx pnpx bunx uvx", rights="chmod chown chgrp icacls cacls takeown setfacl",
+    env="printenv", export="declare typeset", wrap="nohup nice ionice stdbuf setsid unshare nsenter strace ltrace command builtin exec caffeinate time winpty unbuffer busybox toybox dotenv cross-env chronic", npx="npx pnpx bunx uvx", rights="chmod chown chgrp icacls cacls takeown setfacl",
     copies="scp rsync robocopy rclone sftp", moves="cp copy xcopy copy-item cpi install mv move ren rename move-item mi rename-item rni ln mklink", goes="cd chdir pushd popd set-location sl push-location pop-location z", netcat="nc ncat netcat socat",
     trick="mshta regsvr32 rundll32 certutil wmic cscript wscript installutil forfiles", docker="podman nerdctl docker-compose podman-compose", kubectl="k oc microk8s k3s", terraform="tofu terragrunt pulumi cdk", helm="helmfile",
     cloud="aws gcloud az doctl gsutil azd heroku vercel netlify fly flyctl firebase wrangler railway supabase serverless eb sam", npm="pnpm yarn bun", pip="pip3 uv poetry pipenv conda mamba pdm rye hatch pipx",
@@ -1325,7 +1454,7 @@ SAME = {alias: name for name, all_ in dict(
     service="sc net net1 systemctl service launchctl stop-service start-service restart-service set-service remove-service new-service spsv sasv", boot="bcdedit vssadmin wbadmin manage-bde reagentc bootrec disable-computerrestore disable-bitlocker suspend-bitlocker",
     firewall="netsh ufw iptables ip6tables nft firewall-cmd setenforce set-mppreference add-mppreference remove-mppreference set-netfirewallprofile new-netfirewallrule disable-netfirewallrule set-netfirewallrule", policy="set-executionpolicy", meaning="alias unalias set-alias sal new-alias nal doskey",
     tasks="schtasks crontab at register-scheduledtask unregister-scheduledtask", people="useradd userdel usermod adduser deluser passwd chpasswd new-localuser remove-localuser add-localgroupmember", writes="out-file set-content clear-content clc tee tee-object truncate add-content ac",
-    edits="sed awk gawk mawk patch", each="foreach-object foreach %", new_object="new-object", remote="invoke-command icm start-job sajb invoke-wmimethod invoke-cimmethod enter-pssession psexec winrs", source="source . import-module ipmo", drop="drop delete update alter",
+    edits="sed awk gawk mawk patch", each="foreach-object foreach %", new_object="new-object", remote="invoke-command icm start-job sajb invoke-wmimethod invoke-cimmethod enter-pssession psexec winrs", inside="flock chroot", fd="fdfind", new_item="ni", deep="fsutil mountvol fltmc verifier pnputil dism swapoff mount umount chattr assoc ftype", source="source . import-module ipmo", drop="drop delete update alter",
     redis_cli="redis-cli mongosh mongo", secrets="op pass security secret-tool vault bw lpass", opens="open explorer xdg-open ii invoke-item", package_manager="apt apt-get dnf yum pacman brew winget choco scoop snap flatpak apk zypper dpkg rpm", ipconfig="ip route", gpg="gpg gpg2").items()
     for alias in all_.split()}
 LOOKS[":"] = LOOKS["echo"]
