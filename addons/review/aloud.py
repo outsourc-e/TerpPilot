@@ -172,7 +172,7 @@ def say(body, ends, exact):
             word = {"*": "star", "**": "double star", "&": "reference to"}[x]
         elif x == "/" and not value:
             word = "slash"
-        elif x == "<" and last[0] == "name" and re.search(rf"\w<[\w\s,.<>\[\]?]*>", body) and " < " not in body:
+        elif x == "<" and last[0] == "name" and re.search(r"\w<[\w\s,.<>\[\]?]*>", body) and " < " not in body:
             word = "of"
             open_.append("type")
         elif x == ">" and "type" in open_:
