@@ -150,6 +150,11 @@ class Words:
         self.yes, self.no = re.compile(rf"(?=(?:.* )?(?:{yes})(?: |$))(?:(?:{row(d['yes'] + d['please'])})(?: |$))+"), re.compile(rf"\b(?:{either(d['no'])})\b")
         self.nay = re.compile(rf"(?:(?:{row(d['no'] + d['stop'] + d['please'] + d.get('sounds', []) + [*CALLS])})(?: |$))+")
         self.sounds = re.compile(rf"^(?:(?:{row(d.get('sounds', []))}) )+")
+        self.lead = re.compile(rf"^(?:(?:{row(d.get('sounds', []) + d.get('heads', []))}) )+")
+        self.behind = re.compile(rf"(?: (?:{row(d.get('tails', []))}))+$")
+        self.before = re.compile(rf"(?:(?:{row(d['yes'] + d['no'] + d['stop'] + d['please'] + d.get('sounds', []) + d.get('heads', []) + d.get('amiss', []) + [*CALLS])})(?: |$))+")
+        self.amiss = re.compile(rf"(?:{either(d.get('amiss', []))})$")
+        self.because = re.compile(rf"(?:{either(d.get('because', []))}) \S")
         self.agrees = re.compile(rf"(?:^| )(?:{either(d.get('agrees', []))})$")
         self.nope = re.compile(rf"(?:{re.escape(plain(d['no'][0]))} )+")
         self.instead = re.compile(rf"(?:{either(d.get('instead', []))})(?: |$)")
@@ -418,8 +423,24 @@ def stops(text):
     w = known(code)
     once = lambda x: re.sub(r"^(\S.*?)(?: \1)+$", r"\1", x)             # "para para para"
     ends = lambda x: not STOPS.isdisjoint(map(once, (w.peel(x)[0], w.peel(w.between.sub("", x))[0])))         # "hör bitte auf"
-    said, last = w.sounds.sub("", said), w.sounds.sub("", last)         # "äh stopp"
-    return ends(said) or ends(last) and all(map(w.nay.fullmatch, front))
+    if len(said) > 90:
+        return False
+    said, last = w.lead.sub("", said), w.lead.sub("", last)         # "äh stopp", and "nein stopp", "mais arrête" where that cannot be "don't stop"
+    kept = lambda x: ends(x) or bool(w.behind.search(x)) and ends(w.behind.sub("", x))        # "para tío"
+    return kept(said) or kept(last) and all(map(w.before.fullmatch, front))
+
+
+def reason(rest):
+    """Do these words behind a stop say why, "stopp du löschst alles"?"""
+    return code != "en" and bool(known(code).because.match(plain(rest)))
+
+
+def amiss(text, mark):
+    """Is this what he says in front of a stop, "das ist falsch", "¿qué haces?"?"""
+    if code == "en":
+        return False
+    w = known(code)
+    return bool(w.amiss.match(w.lead.sub("", plain(text)))) or "?" in mark and bool(w.asking.match(re.sub(r"^¿", "", plain(text)))) and len(plain(text).split()) < 7
 
 
 def spare(name):

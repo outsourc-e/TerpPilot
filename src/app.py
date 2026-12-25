@@ -248,6 +248,7 @@ class Session:
     lined = -99.0                       # when he last said something about it
     timers, rang, silenced = None, 0.0, (-99.0, 0)      # when something rang last; when he answered it, and with how much more time
     weighed = "", 0.0, False                    # what was heard last beside the video he follows, when, and was it the video
+    besides = ""
     off, over, put_off = (0.0, ""), 0.0, []     # when he last ended something, and what that was; which of the voice service's words are done with because of it; those it has not written down yet
     counted, warned, planned = 0.0, None, -1e9      # since when this call counts against his limit; for which of those the bar said that the end is near; when the plan was looked up
     data, away, worker = "", False, None      # his folder; is a request waiting for the internet; the thread that does what is asked for
@@ -1077,7 +1078,7 @@ class Session:
 
     def moded(self, text, source):
         """Words that change how it listens, or that belong to the mode it is in. True when they are dealt with."""
-        ask = words.mode(text)
+        ask, self.besides = words.mode(text), ""        # besides: what he wants done in the same breath as "be quiet"
         if self.mode == "count":
             return self.counts(text, time.perf_counter(), typed=True)
         if self.mode == "dictate":
@@ -1117,9 +1118,11 @@ class Session:
                 t.start()
             if ask == "dictate" and (rest := words.behind(text)):       # "type what I say: dear Anna ..."
                 self.dictation.add(rest)
+            self.besides = words.besides(text)
             return True
         if ask == "loud" and self.mode == "hush":
             self.set_mode("", "Talking again")
+            self.besides = words.besides(text)
             return True
         return False
 
@@ -1416,8 +1419,13 @@ class Session:
         if self.mode == "count":
             return self.rung(text, began) or self.counts(text, began)
         own = self.playing and " ".join(words.clean(text)) in " ".join(words.clean(self.saying))
-        if not own and self.rung(text, began) or not own and self.moded(text, "here"):
+        if not own and self.rung(text, began):
             return
+        if not own and self.moded(text, "here"):
+            if not (more := self.besides):
+                return
+            self.put_off = words.clean(text)[:-len(words.clean(more))]      # "be quiet and open YouTube": the voice service still writes the first half down
+            text, earlier = more, ""
         quoted = self.quoting(began) or self.playing and " ".join(words.clean(text)) in " ".join(words.clean(self.saying))
         rest = self.called_off(text, began) if words.is_stop(text) or not quoted else None
         if rest == "":
@@ -1685,7 +1693,9 @@ class Session:
             self.near = (self.near + self.ears.level) / 2 if self.near else self.ears.level
         talked = self.speaking or self.cut > began
         if not (talked and words.is_stop(text)) and self.moded(text, "here"):       # "hold on" while it talks: only be quiet
-            return
+            if not self.besides:
+                return
+            text, earlier = self.besides, ""
         self.voice.hush()
         self.raw, self.wrote, self.his = text, now, time.time()
         rest = self.called_off(text, began) if words.is_stop(text) or not self.quoting(began) else None
@@ -2716,7 +2726,9 @@ class Session:
         if self.in_line(text):
             return
         if live and self.mode != "dictate" and (self.mode != "hold" or words.mode(text) in ("back", "loud")) and self.moded(text, "typed"):
-            return
+            if not self.besides:
+                return
+            text = self.besides
         if self.beside(text):
             return
         r = self.errand(text, None)

@@ -35,13 +35,14 @@ def names(text):
 
 
 # What people say in front of a stop without thinking, and behind it. "Yeah, stop" is one, "yeah, cancel it" can be the answer to a question
-SIGHS = r"(?:ah|uh+|um+|uhm|er+|erm|ugh|oops|whoops|whoa|yo|well|right|alright|all right|man|bro|dude|(?:my )?(?:god|gosh)|jesus|shit|crap|damn|dammit|fuck|yeah no|hang on|hold up) "
+SIGHS = (r"(?:ah|uh+|um+|uhm|er+|erm|ugh|oops|whoops|whoa|yo|well|right|alright|all right|man|bro|dude|(?:my )?(?:god|gosh)|my goodness|my fucking god|omg|jesus(?: christ)?|(?:holy )?shit|crap|damn(?: it)?|dammit|goddamn(?: it)?|goddammit|fuck|fucking|"
+         r"what the (?:hell|fuck|heck)|for (?:god's|fuck's|christ's|heaven's) sake|bruh|ayo|argh|ugh+h|ew|hmm+|hm|eh|but|yeah no|hang on|hold up|wait a (?:second|sec|minute|moment)|(?:that's )?enough|(?:hey )?computer) ")
 STOP = re.compile(rf"^(?:(?:(?:no|wait|okay|ok|hey|oh|terp ?pilot|terp|please|just|whoa|yo|now|well|actually|alright|man) )*hold on(?: (?:please|terp ?pilot|terp|thanks|thank you|now|it|that|stop))*|"
-                  rf"(?:(?:no|nah|nope|wait|okay|ok|hey|oh|terp ?pilot|terp|please|just|now|sorry|actually|hold on) |{SIGHS})*(?:"
+                  rf"(?:(?:no|nah|nope|wait|okay|ok|hey|oh|terp ?pilot|terp|please|just|now|sorry|actually|hold on|you know what|i mean|so|like) |{SIGHS})*(?:"
                   r"(?:cancel|abort|(?:(?:yeah|yep|yes) )?(?:never ?mind|forget it)|cancel (?:it|that|everything)|forget (?:about )?(?:it|that)|"
-                  r"(?:(?:yeah|yep|yes|i said|i told you to|i (?:need|want) you to|you (?:need|have) to|you should|(?:(?:can|could|would|will) you|you can)(?! (?:(?:please|just|now) )*stop (?:it|that|this)\b)) (?:(?:please|just|now) )*)?"
-                  r"stop(?: (?:it|that|everything|everybody|everyone|all of (?:you|them|it)|right there|(?:for )?a (?:second|sec|minute|moment)|doing (?:it|that|this)|what (?:you're|you are) doing|working(?: on (?:it|that|this))?))?)"
-                  r"(?: (?:please|terp ?pilot|terp|thanks|thank you|now|it|that|stop|cancel|right now|right away|immediately|at once|already|for now|here|no|wait|man|bro|dude))*))(?:(?<! stop)(?<!^stop)(?<!cancel)(?<!abort) (?:and|then))?$")
+                  r"(?:(?:yeah|yep|yes|i said|i told you to|i (?:need|want) you to|you (?:need|have) to|you should|(?:(?:can|could|would|will) you|you can)(?! (?:(?:please|just|now) )*stop (?:it|that|this)\b)) (?:(?:please|just|now|fucking) )*)?"
+                  r"stop(?: (?:it|that|everything|everybody|everyone|all of (?:you|them|it)|right there|(?:for )?a (?:second|sec|minute|moment)|doing (?:it|that|this)|what(?:ever)? (?:you're|you are) doing|working(?: on (?:it|that|this))?))?)"
+                  r"(?: (?:please|terp ?pilot|terp|thanks|thank you|now|it|that|stop|cancel|right now|right away|immediately|at once|already|for now|here|no|wait|man|bro|dude|bruh|mate|dear|love|darling|honey|sweetie|buddy|okay|ok|damn it|dammit|for (?:god's|fuck's|christ's|heaven's) sake|very much|i said(?: stop)?))*))(?:(?<! stop)(?<!^stop)(?<!cancel)(?<!abort) (?:and|then))?$")
 
 
 # While a page is scrolling by itself, these end it as well.
@@ -50,7 +51,17 @@ ENOUGH = re.compile(r"^(?:(?:ok|okay|hey|um|uh|alright|all right|yeah|yep|terp ?
 
 
 def is_enough(text):
+    text = steady(text)
     return bool(ENOUGH.match(" ".join(clean(tongue.en(text))))) or is_stop(text)
+
+
+# "S-s-stop!", "sto- stop it", "c-cancel that": a first sound said more than once. Only in front of these words, so "T-shirt" and "e-mail" stay what they are
+STUTTER = re.compile(r"(?i)\b(?:(s|st|sto|c|canc|n|nev|ab|h|ho)(?:[-\u2013\u2014.\u2026]+\s*|\s+))+(?=(stop|cancel|never ?mind|abort|hold on)\b)")
+
+
+def steady(text):
+    """The words without a stutter in front of a stop."""
+    return STUTTER.sub(lambda m: "" if m[2].casefold().startswith(m[1].casefold()) else m[0], text) if len(text) < 500 else text
 
 
 SMALL = {"a", "an", "the", "to", "is", "are", "am", "my", "me", "i", "i'm", "for", "like", "of", "in", "on", "at", "it", "its", "it's", "that", "this", "can", "could", "would", "will", "what's", "what", "do", "does", "be", "or", "from", "with", "up",
@@ -253,7 +264,33 @@ def mode(text):
     said = re.sub(r"(?<=\w) (?:uh|um|uhm|erm)(?= \w)", "", " ".join(clean(tongue.en(text))))         # "hold on, uh, a second"
     if CALLS.search(said):
         return None
-    return next((name for name, rule in (("dictate", DICTATE), ("loud", LOUD), ("hush", HUSH), ("hold", HOLD), ("back", BACK)) if rule.match(said)), None)
+    name, m = next(((name, m) for name, rule in (("dictate", DICTATE), ("loud", LOUD), ("hush", HUSH), ("hold", HOLD), ("back", BACK)) if (m := rule.match(said))), (None, None))
+    if name == "hush" and (OTHERS.match(said[m.end():].strip()) or SOMEBODY.search(text)) or name == "hold" and (wants := MEANS.match(said)) and (wants["else"] or has_order(said[wants.end():])):
+        return None
+    return name
+
+
+# "Shut up Kyle", "be quiet guys I hear footsteps", "stop talking shit": that is for somebody else
+OTHERS = re.compile(r"(?:guys|boys|girls|kids|everybody|everyone|you (?:guys|two|all)|shit|crap|trash|nonsense|back|(?:to|with|over) (?:me|him|her|them|us) like|(?:he|she|they)(?:'s|'re| is| are| can| will)?|about)\b")
+SOMEBODY = re.compile(r"^\W*(?:[Oo]h |[Hh]ey |[Jj]ust |[Pp]lease )?(?:[Ss]hut up|[Bb]e quiet|[Ss]top talking),? (?!(?:Terp|Please|Now|Man|Bro|Dude|For|And|Then|Thanks|Okay)\b)[A-Z][a-z]+\W*$")
+# "Hold on just open Discord", "hold on, I want the other one": he goes on, and turns to nobody else
+MEANS = re.compile(START + r"(?:(?:(?:hold on|hang on|give me)(?: (?:a|one|for a|for one|just a))? |(?:just )?(?:a|one) )(?:sec|second|minute|min|moment)|hold on|hang on) (?:just |please )*(?:(?:i (?:just )?(?:need|want) you to|i forgot|let's) |"
+                   r"(?P<else>i (?:want|need|meant|mean) (?:the|that|this|to)\b|the (?:other|wrong|second|first|third|last|next)\b|(?:that's|this is|it's) (?:the wrong|not|wrong)\b|i have a question\b|i (?:just )?want(?:ed)? to ask\b))?")
+
+
+def besides(text):
+    """What he wants done in the same breath as "be quiet" or "you can talk again": "be quiet and open YouTube". Nothing if that is no order."""
+    said = tongue.en(text)
+    if mode(text) not in ("hush", "loud"):
+        return ""
+    for m in re.finditer(r"[.!?,;:\u2026\u2014]+\s+|\s+(?:and|then)\s+", said, re.I):
+        rest = re.sub(r"(?i)^(?:(?:and|then|so|just|please)\b[\s,]*)+", "", said[m.end():])
+        if (HUSH.match(front := " ".join(clean(said[:m.start()]))) or LOUD.match(front)) and has_order(rest) and mode(rest) is None:
+            return rest
+    first = " ".join(clean(said))
+    m = HUSH.match(first) or LOUD.match(first)
+    rest = tail(said, len(first[m.end():].split())) if m else ""
+    return rest if re.match(r"(?i)(?:just |please )*(?:open|close|play|pause|skip|mute|unmute|turn|clip)\b", rest) else ""
 
 
 SCRATCH = re.compile(r"^(?:(?:um|uh|no|wait|okay|oh|actually) )*(?:scratch|delete|erase|undo|remove|forget) (?:that|the last (?:one|bit|part|sentence|line)|that last (?:one|bit|part|sentence|line))$")
@@ -659,10 +696,56 @@ WRITES = r"(?:type|write|say|tell|send|message|text|email|reply|answer|post|twee
 RATHER = re.compile(rf"^((?:{HEDGE})*(?:no|nah|nope|wait|actually) (?:{HEDGE})*)(?!{WRITES}|(?:make|change|set|put|call|do) (?:it|that|them|this|those)\b).+ instead$")
 PIECE = re.compile(r"(?!(?:this|that|these|those) (?:is|was|are|were|isn't|wasn't|aren't|looks|does|doesn't|did|didn't|won't|can't)\b|the wrong\b|(?:the|that) other one\b)(?:the|an?|my|your|this|that|these|those|all|\w+ing)\b(?!')")
 # "Uh, hold on" stops a job. It is no stop for everybody else: while he counts aloud it is only a pause
-HOLDS = re.compile(rf"^{EVEN_SO}*hold on$")
+HOLDS = re.compile(rf"^{EVEN_SO}*(?:hold|hang) on$")
+# The same with how long, or why: "hold on a second", "give me a sec", "hang on, somebody's at the door". For a question of ours it is no answer. "One minute" alone can be the end of "set a timer for"
+MOMENT = re.compile(rf"^{EVEN_SO}*(?:(?:(?:hold|hang) on|give me|wait)(?: (?:for )?(?:a|one|just a))? (?:second|sec|minute|min|moment)|(?:one|just a) sec|just a (?:second|moment)|(?:hold|hang) on)(?: (?:please|wait|man|bro|dude|terp ?pilot|terp))*"
+                    r"(?: (?:(?:somebody|someone)(?:'s| is)\b.*|let me (?:check|think|see|look)\b.*|i (?:gotta|have to|need to|got to) (?:take|get) (?:this|that|the (?:door|phone))\b.*))?$")
+WAITS = re.compile(r"(?:hold|hang|wait|give|per[ao]|esper|calma|agu|attend|aspett|dammi|dame|warte)")          # "un momento" alone is no stop
+# Nothing else than a stop can be meant by these while it works
+PANIC = re.compile(rf"^(?:(?:(?:no|wait|whoa|oh) ){{2,}}(?:no|wait|whoa)|(?:(?:no|oh|wait|please) )*(?:don't|quit it)|(?:{EVEN_SO})*(?:that's enough|enough enough))(?: (?:please|now|thanks|thank you|terp ?pilot|terp))*$")
 # In front of a stop: "that's not it, stop", "wrong one, stop"
 AMISS = re.compile(rf"^{EVEN_SO}*(?:(?:that|this|it)(?:'s| is| was) (?:all |totally |so |completely |just )?(?:not|wrong|the wrong)\b.*|(?:that|this|it) (?:isn't|wasn't|doesn't|didn't)\b.*|(?:not|(?:the )?wrong) \w+(?: \w+)?)$")
+# The same: "what are you doing? Stop!", "okay, that's enough. Stop."
+FED_UP = re.compile(rf"^{EVEN_SO}*(?:(?:that's |that is |that was )?enough|i(?:'ve)? changed my mind|what (?:the (?:hell|fuck|heck) )?(?:are you|is it|is that|is this|did you)\b.*)$")
+# And without a mark in between: "that's the wrong folder stop". "That's the wrong bus stop" is about a bus
+WRONG_STOP = re.compile(rf"^{EVEN_SO}*(?:that|this|it)(?:'s| is| was) (?:wrong|not (?:it|right|that|this|the right (?!bus|train|tram|metro|next)\w+)|the wrong (?!bus|train|tram|metro|next|full|pit)\w+) (?:please |just )?(?:stop|cancel)(?: (?:it|that|please|now))*$")
+# Why he says stop, with no mark in front of it either: "stop you're deleting my essay", "never mind I found it", "stop don't send it". "Stop the music", "stop when it's done" and "stop at row ten" are something else
+BECAUSE = re.compile(r"(?:i|i'm|i'll|i've|i'd|i didn't|you|you're|you've|it's|it is|that's|that is|that was|that isn't|this is|this isn't|they're|we're|there's|don't|do not|because|wrong|not (?:that|this)|let me) \S")
+# Behind a stop, and nothing to do: what older people, children and angry people say, and what the ears write when nobody says anything
+ASIDE = re.compile(r"(?:(?:thank(?: you|s)(?: (?:so|very) much)?(?: for (?:watching|listening))?|yeah|yes|okay|ok|hello|sorry|my bad|dear|love|darling|honey|sweetie|mate|buddy|bruh|i said(?: stop)?|(?:you |damn |stupid )*(?:idiot|moron|machine|thing)|damn(?: it)?|dammit|god|jesus(?: christ)?|"
+                   r"for (?:god's|fuck's|christ's|heaven's) sake|oh my god|mom|mum|mommy|mama|dad|daddy|grandma|grandpa|man|bro|dude|please|now|terp ?pilot|terp)(?: |$))+$")
+STORY = re.compile(r"^(?:(?:and|then|but|so) )*(?:if|unless|once|after|before|when|whenever|while|until|wait (?:for|until|till))\b")
 ONWARD = re.compile(r"^(?:(?:and|just|please|then|no) )*(?:keep (?:going|at it)|go on|go ahead|continue|carry on|don't stop)\b")
+
+
+WORK = re.compile(rf"^(?:{EVEN_SO}|(?:can|could|would|will) you |you can )*(?:(?:stop|quit|cancel|abort) (?:the |all the |all this )?(\w{{2,}}ing)((?: \S+){{0,5}})|(?:stop|cancel|abort) (?:(?:the|this|that) )?(\w+)(?: (?:please|now))*)$")
+AROUND = set("it them that this those these the my a an to of up down from everything all file files thing things stuff photo photos please now already right for so much".split())
+HANDS = {"typing", "clicking", "deleting", "sending", "moving", "posting", "buying", "printing"}         # what is done with the mouse and the keys, whatever he called it
+
+
+def same_work(said, doing):
+    """"Stop printing", "stop deleting my files", "cancel the push": is that what is running? Then nothing but a stop is meant. "Stop the music" is not, and neither is "stop reading chat" while a form is filled in."""
+    m, does = doing and WORK.match(said), clean(doing) if doing else []
+    if not m:
+        return False
+    if m[1]:
+        root = m[1][:-3]
+        same = {root, root + "e"} | ({root[:-1]} if root[-1:] == root[-2:-1] else set())
+        return (m[1] in HANDS or m[1] in does or not same.isdisjoint(does)) and set(m[2].split()) <= AROUND | (set(does) if m[1] not in HANDS or not same.isdisjoint(does) else set())
+    first = {w for n, w in enumerate(does) if not n or does[n - 1] in ("and", "then", "please", "you", "to", "just")}
+    return m[3] in first and m[3] not in ("play", "set") or m[3] in {a + b for a, b in zip(does, does[1:]) if a in first}      # "cleanup" of "clean up my downloads"
+
+
+def breathless(text):
+    """A comma between a stop and the reason for it, if the ears wrote none."""
+    each = text.split()
+    for n in range(1, min(len(each), 8)):
+        front, rest = " ".join(each[:n]), " ".join(clean(" ".join(each[n:])))
+        if front[-1] in ".,;:!?\u2026\u2014":
+            break
+        if (BECAUSE.match(rest) or tongue.reason(rest)) and is_stop(front) and not re.search(r"(?i)\b(?:hold on|(?:forget|cancel) (?:about )?that|(?:and|then))$", front):       # "forget that I said tomorrow"
+            return front + ", " + " ".join(each[n:])
+    return text
 
 
 def called_off(text, doing="", asked=False, amiss=False):
@@ -670,7 +753,9 @@ def called_off(text, doing="", asked=False, amiss=False):
     doing: the request that is running. "Forget the form" is about it only if there is a form in it, and "forget the customer name" is only about a part of it. asked: a question of ours is open, and then only a stop counts. amiss: it looks behind a complaint already, "that's wrong, stop", and does not do so at every comma again."""
     if is_stop(text):
         return ""
-    if HOLDS.match(" ".join(clean(text))):
+    text = breathless(steady(text)) if len(text) < 500 else text
+    whole = " ".join(clean(tongue.en(text))) if len(text) < 200 else ""
+    if HOLDS.match(whole) or WRONG_STOP.match(whole) or not asked and (MOMENT.match(whole) and (tongue.code == "en" or WAITS.match(tongue.plain(text))) or PANIC.match(whole) or "?" not in text[:-1] and same_work(whole, doing)):
         return ""
     joint = r"and|then" if tongue.code == "en" else tongue.known(tongue.code).join.pattern
     for m in re.finditer(rf"[.!?,;:\u2026\u2014]+\s+|\s+(?:{joint})\s+|$", text, re.I):
@@ -679,19 +764,23 @@ def called_off(text, doing="", asked=False, amiss=False):
         if len(front) > 10:
             break
         thing, word = FORGETS.match(said), front[-1] if front else ""
-        if not joined and rest and not amiss and (is_complaint(said) or AMISS.match(said)) and (again := called_off(rest, doing, asked, True)) is not None:
+        if not joined and rest and not amiss and (is_complaint(said) or AMISS.match(said) or FED_UP.match(said) or tongue.amiss(text[:m.start()], m[0])) and (again := called_off(rest, doing, asked, True)) is not None:
             return again
         if joined and (word in ("cancel", "abort") or (word == "stop" or len(front) == 1) and not has_order(rest)) or word in ("stop", "cancel", "abort") and PIECE.match(" ".join(clean(rest))):
             continue                            # "cancel and refund it", "stop and think", and "Stop . the music", as the voice service writes it
         if is_stop(text[:m.start()]) and front[-2:] != ["hold", "on"] or not asked and (DROPS.match(said) or thing and set(thing[1].split()) <= set(clean(doing))):
             rest = re.sub(r"(?i)^(?:(?:and|then|so|just|instead)\b[\s,]*)+", "", rest)
-            rest = "" if set(clean(rest)) <= FILLER else rest          # "can you stop that, please"
+            rest = "" if set(clean(rest)) <= FILLER or ASIDE.match(" ".join(clean(rest))) else rest          # "can you stop that, please"
             if ONWARD.match(" ".join(clean(rest))):
                 return None
             again = called_off(rest, doing, asked, amiss) if len(rest) < 200 else None        # "stop, stop, stop"
             if again is not None:
                 return again
             return rest if re.search(rf"(?i)\b{WRITES}", rest) else re.sub(r"(?i)[\s,]+instead(?=\W*$)", "", rest)
+    *front, end = [x for x in re.split(r"(?<=[.!?\u2026])\s+", text.strip()) if clean(x)] if whole else [""]
+    before = " ".join(front)
+    if front and len(clean(before)) <= 10 and is_stop(end) and not has_order(before) and not re.search(rf"(?i)\b{WRITES}", before) and not STORY.match(" ".join(clean(front[-1]))) and not any(trails(x) for x in front):
+        return ""                               # "I don't like this at all. Stop!"
     m = not asked and len(text) < 500 and RATHER.match(" ".join(clean(text)))
     rest = re.sub(r"(?i)[\s,]+instead(?=\W*$)", "", tail(text, len(clean(text)) - len(m[1].split()))) if m else ""
     return rest if has_order(rest) else None
@@ -742,5 +831,13 @@ def corrects(text):
     return bool(no) and (not has_order(text) or bool(re.search(r"\b(?:it|that|them|those|these|ones?)\b", said)))
 
 
+AGAIN = re.compile(r"\b(\w[\w']*(?: [\w']+){0,2})(?: \1\b)+")
+
+
 def is_stop(text):
-    return bool(STOP.match(" ".join(clean(text)))) or tongue.stops(text)
+    text = steady(text)
+    said = " ".join(clean(text))
+    if STOP.match(said) or tongue.stops(text):
+        return True
+    once = AGAIN.sub(r"\1", said) if len(said) < 80 and any(x in said for x in ("stop", "cancel", "mind", "forget", "abort")) else said       # "never mind never mind", "can you can you stop"
+    return once != said and bool(STOP.match(once))
