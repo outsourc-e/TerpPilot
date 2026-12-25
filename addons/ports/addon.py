@@ -210,16 +210,19 @@ class Addon:
 
     def fits(self, name, all_):
         """The programs somebody means by "the api", "vite" or "my shop project"."""
-        said = re.sub(r"\bfront[ -]?end\b", "frontend", re.sub(r"\bback[ -]?end\b", "backend", re.sub(r"\bmy sequel\b", "mysql", re.sub(r"\bdata base\b", "database", str(name).casefold()))))
+        said = re.sub(r"\bfront[ -]?end\b", "frontend", re.sub(r"\bback[ -]?end\b", "backend", re.sub(r"\bmy (?:sequel|sql)\b", "mysql", re.sub(r"\bdata base\b", "database", str(name).casefold()))))
         want = [w for w in re.findall(r"\w+", said) if w not in FILLER]
         dev = [x for x in all_ if x.sort in DEV]
         if not want:
             return [x for x in dev if x.sort in ("site", "web", "code")]
 
         def hits(x):
-            has = re.findall(r"[^\W_]+", " ".join([x.kind, bare(x.file), *(pieces(x.cwd)[-3:] if x.folder else [])]).casefold())
+            has = [re.sub(r"\W", "", x.kind.casefold())] + re.findall(r"[^\W_]+", " ".join([x.kind, bare(x.file), *(pieces(x.cwd)[-3:] if x.folder else [])]).casefold())
             return all(any(h == w or len(w) > 2 and h.startswith(w) for h in has) for w in want)
         found = [x for x in all_ if hits(x)]
+        if not found and len(want) > 1:         # "mongo db", "fast api", "post gres"
+            want = ["".join(want)]
+            found = [x for x in all_ if hits(x)]
         if not found and len(want) == 1:
             sort = dict(frontend="site", api="web", backend="web", database="data", databases="data", db="data").get(want[0])
             found = [x for x in dev if x.sort == sort] or [x for x in dev if USUAL.get(want[0]) in x.at]
@@ -263,19 +266,19 @@ class Addon:
                        + ("Others on your network can reach it unless the firewall stops them." if n in x.open else "Only this PC can reach it.") + (f" It is on {ports(more, 3)} as well." if more and x.pid > 4 else ""))
         return "\n".join(out)
 
-    def up(self, step):
+    def up(self, step):                         # no yes or no in front: he may have asked whether it is down
         n, all_ = self.port(step, need=False), list(self.programs().values())
         name = clean(step.get("name") or "dev server")
         found = [x for x in all_ if n in x.at] if n else self.fits(name, all_)
         if not found:
             dev = [x for x in all_ if x.sort in ("site", "web", "code")]
-            return (f"No. Nothing is listening on port {n}." if n else f"No, I see nothing on this PC that looks like {name}.") + (f" Running: {listed([f'{x.called} on {ports(x.at, 2)}' for x in dev], 3)}." if dev else " No dev server is running.")
-        return f"Yes. {'. '.join(self.about(x, n and {n}) for x in found[:3])}." + f" And {len(found) - 3} more." * (len(found) > 3) + " I see that it is listening, not whether it answers."
+            return (f"Not running: nothing is listening on port {n}." if n else f"Not running: I see nothing on this PC that looks like {name}.") + (f" What runs: {listed([f'{x.called} on {ports(x.at, 2)}' for x in dev], 3)}." if dev else " No dev server is running.")
+        return f"Running: {'. '.join(self.about(x, n and {n}) for x in found[:3])}." + f" And {len(found) - 3} more." * (len(found) > 3) + " I see that it is listening, not whether it answers."
 
     def open(self, step):
         n, all_ = self.port(step, need=False), list(self.programs().values())
         if n:
-            found = {n: x for x in all_ if n in x.at}
+            found = {n: x for x in sorted(all_, key=lambda x: any(map(loopback, x.at.get(n, ())))) if n in x.at}       # of two, the one on localhost
             if not found:
                 raise RuntimeError(f"nothing is listening on port {n}, so there is no page to open")
         else:
@@ -334,12 +337,17 @@ class Addon:
         return ""
 
     def tree(self, x):
-        """The programs it started, and theirs. Windows' own helper for text windows ends by itself."""
+        """The programs it started, and theirs. Windows' own helper for text windows ends by itself.
+        One with a window of its own, such as the browser that a server opened, is his and stays, with all that belongs to it."""
         kids = ask(lambda: x.p.children(recursive=True))
         if kids is None:
             raise RuntimeError(f"Windows does not tell me what {x.name} started, so I left it alone")
-        out = []
-        for p in kids:
+        out, below = [], {x.pid}
+        for p in kids:                          # the nearest first
+            boss = above(p)                     # looked at once more: psutil also counts an old program whose starter's number was given to a later one
+            if not boss or boss.pid not in below or windows_of(p.pid):
+                continue
+            below.add(p.pid)
             name = ask(p.name)
             if name is None and not p.is_running() or name and bare(name) == "conhost":
                 continue
@@ -385,24 +393,34 @@ class Addon:
         ids = {x.pid for x in found}
         found = [x for x in found if not ids & {p.pid for p in line(x.p)}]         # one that another one of them started goes with it
         ended = []
-        for x in found:
-            seen, kids, family = self.state(n, x, all_)
-            if self.host.approve(*self.question(n, x, kids, family, bool(windows_of(x.pid)))) is not True:
-                return f"Left it. {x.called} is still on port {n}." + f" I had stopped {listed(ended)} before." * bool(ended)
-            if self.halt.is_set():
-                raise RuntimeError("stopped, and nothing was ended")
-            all_ = self.programs()
-            now = all_.get(x.pid)
-            if now is None or n not in now.at or now.id != x.id:
-                if not self.on(n, all_):
-                    return f"Port {n} is free. {x.name} had ended by itself."
-                raise RuntimeError(f"port {n} belongs to another program now, so I ended nothing. Ask me again")
-            again, kids, _ = self.state(n, now, all_)
-            if self.never(now) or again != seen:
-                raise RuntimeError(f"{x.name} changed while I asked, so I ended nothing. Ask me again")
-            self.end(now, kids)
-            ended.append(x.called)
+        try:
+            for x in found:
+                if ended and n not in getattr((all_ := self.programs()).get(x.pid), "at", ()):
+                    continue                    # it ended along with the one before
+                if told := self.one(n, x, all_):
+                    return told + f" I had stopped {listed(ended)} before." * bool(ended)
+                ended.append(x.called)
+        except RuntimeError as e:
+            raise RuntimeError(f"{e}. I had stopped {listed(ended)} before") if ended else e
         return self.freed(n, ended, {x.pid for x in found})
+
+    def one(self, n, x, all_):
+        """Ask about one program and end it. Says why when it was not ended."""
+        seen, kids, family = self.state(n, x, all_)
+        if self.host.approve(*self.question(n, x, kids, family, bool(windows_of(x.pid)))) is not True:
+            return f"Left it. {x.called} is still on port {n}."
+        if self.halt.is_set():
+            raise RuntimeError(f"stopped, and {x.name} was not ended")
+        all_ = self.programs()
+        now = all_.get(x.pid)
+        if now is None or n not in now.at or now.id != x.id:
+            if not self.on(n, all_):
+                return f"Port {n} is free. {x.name} had ended by itself."
+            raise RuntimeError(f"port {n} belongs to another program now, so I did not end that. Ask me again")
+        again, kids, _ = self.state(n, now, all_)
+        if self.never(now) or again != seen:
+            raise RuntimeError(f"{x.name} changed while I asked, so I did not end it. Ask me again")
+        self.end(now, kids)
 
     def end(self, x, kids):
         shown = windows_of(x.pid) if x.p.is_running() else []
@@ -412,17 +430,17 @@ class Addon:
         while shown and x.p.is_running() and time.monotonic() < until:
             if self.halt.wait(.05):
                 raise RuntimeError(f"stopped. I had asked {x.name} to close, but forced nothing")
-        refused = []
         for p in [x.p, *kids]:                  # itself first, so that it does not start the others again
             try:
                 p.kill()                        # psutil looks once more whether the number still belongs to the same program
             except psutil.NoSuchProcess:
                 pass
             except (psutil.Error, OSError):
-                if p is x.p:
-                    raise RuntimeError(f"Windows did not let me end {x.name}, so everything is still running")
-                refused.append(p)
-        psutil.wait_procs([p for p in [x.p, *kids] if p not in refused], timeout=3)
+                if p is x.p:                    # Windows also refuses for one that is just ending
+                    ask(lambda: psutil.wait_procs([p], timeout=1))
+                    if ask(p.is_running, True):
+                        raise RuntimeError(f"Windows did not let me end {x.name}, so everything is still running")
+        ask(lambda: psutil.wait_procs([x.p, *kids], timeout=3))
         still = [clean(ask(p.name, "one program")) for p in [x.p, *kids] if ask(p.is_running, True)]
         if still:
             raise RuntimeError(f"{listed(dict.fromkeys(still), 3)} did not end, Windows did not let me")

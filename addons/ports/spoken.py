@@ -56,14 +56,16 @@ def port(said):
     if isinstance(said, bool) or said is None:
         return None
     if isinstance(said, (int, float)):
-        return int(said) if said == int(said) and 0 < said < 65536 else None
+        return int(said) if 0 < said < 65536 and said == int(said) else None
+    if isinstance(said, (list, tuple)) and len(said) != 1:
+        return None                             # two ports are not one long number
     text = str(said)[:80].casefold().strip(" .,!?")
     if "." in text or text.startswith("-"):
         return None                             # neither 30.5 nor -5
     tokens = re.findall(r"[a-z]+|[0-9]+", text)
     while tokens[:1] and tokens[0] in ("port", "number", "localhost"):
         tokens = tokens[1:]
-    if not tokens or len(tokens) > 9:
+    if not tokens or len(tokens) > 9 or len(tokens) > 1 and any(re.fullmatch("[0-9]{4,}", t) for t in tokens):       # "3000 1" may be 3001 or two numbers, but not 30001
         return None
     if sum(t in ALIKE for t in tokens) == 1 and tokens[0] not in ALIKE and len(tokens) in (4, 5) and all(t in UNITS or t in ALIKE or re.fullmatch("[0-9]", t) for t in tokens):
         tokens = [ALIKE.get(t, t) for t in tokens]          # "five one for three"
