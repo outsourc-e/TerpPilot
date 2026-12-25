@@ -10,6 +10,36 @@ Everything here is set up by saying it once. To see, run or remove what you have
 
 From then on, "stream mode" does all of it, one step after the other. Each step asks as it would if you had said it yourself.
 
+### When one stops midway
+
+A routine remembers how far it got, also when you close TerpPilot. For the first ten minutes short words are enough. After that, say its name, for up to twelve hours.
+
+- "Where did you stop?" "Try again." "Skip it." "Start over."
+- "Go on from step three." "Go on with stream mode." "Pause the routine."
+
+The panel shows the last run under **Routines**, step by step, with buttons for the same. If a step may have been done halfway, have a look before you say "try again".
+
+### Change it by voice
+
+- "What are the steps of stream mode?"
+- "In stream mode, move step 4 to the start." "Rename stream mode to show time."
+
+### Teach it step by step
+
+"Let me teach you a routine called podcast setup." Then say one request after the other. Each is done and noted. "Ignore that" takes the last one off, "just note it, don't do it: open Twitch" adds one without doing it, and "done" saves the routine.
+
+### Steps that wait, ask or decide
+
+A step can also be one of these: "wait 10 seconds", "wait until it says Ready", "if it says Offline, press Connect, otherwise open Twitch", "ask me before you go on", "repeat 3 times: next slide", or the name of another routine. It looks at the window in front. The text there only decides which of your own steps is next.
+
+A routine can have several blanks: with the steps "open the chat with {who}" and "write {topic} is ready", say "send update to Sam about the launch".
+
+### A long request, without saving anything
+
+"First open OBS, then start the recording, after that open Twitch and finally mute Discord." With at least three parts it is done step by step, and it stops where one fails, so you can say "try again". Afterwards "remember what I just did as stream mode" keeps it.
+
+All of this is understood in English only so far.
+
 ## Show it once
 
 "Watch me do this: send the weekly report to Sam." Do it yourself, then say "done". Later, "send the weekly report to Priya" does the same with the other name, and still asks before it sends.

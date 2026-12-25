@@ -35,6 +35,9 @@ import reflex
 import scheduler
 import sent
 import silent
+import course
+import fields
+import runs
 import tongue
 import undo
 import when
@@ -373,7 +376,8 @@ class Eye:
         return next((t for t in self.tabs if t["id"] == number), None)
 
 
-class Habits:
+class Habits(runs.Runs):
+    WHOLE = True                # a long request, and names, need his capitals and commas
     timers = None
     DO = {"habit"}
     PAGE = ("habit",)
@@ -381,7 +385,7 @@ class Habits:
 More: when something goes away, changes, passes a number, a program or download ends, somebody writes; save or change a routine ("when I say X", "remember what I just did"), schedules ("every day at nine", "in 20 minutes").'''
     WHEN = re.compile(r"(?i)\b(?:when(?:ever)? i say|(?:tell|remind|warn|notify|alert|ping) me\b.*\b(?:when|if|once|every|as soon)|let me know\b.*\b(?:when|if|once)|as soon as|give me a shout|every (?:day|morning|noon|evening|night|week\w*|hour|month|\w+day|\d+|\w+ (?:minutes|hours))|on weekdays|out of \w+ mode|mode should|wake me\b.*\bwith|routine|remember what i|when\b.*\b(?:done|finished|ready|over|writes|answers|says)|stop watching|in (?:\w+ )?\w+ (?:minutes|hours?)|tomorrow at)\b")          # his words that need all of PROMPT at once
     PROMPT = '''{"do":"habit","act":"run","name":"stream mode"}  start a saved routine; "with":"..." fills its blank
-{"do":"habit","act":"routine","name":"stream mode","steps":["open OBS","turn the music down"]}  save one ("when I say X, do ..."): each step one request in HIS words, {it} for a blank ("search Google for {it}")
+{"do":"habit","act":"routine","name":"stream mode","steps":["open OBS","turn the music down"]}  save one ("when I say X, do ..."): each step one request in HIS words, {it} for a blank ("search Google for {it}"), or {who}, {topic} for several. Also "wait 10 seconds", "wait until it says Ready", "if it says Offline, press Connect, otherwise open Twitch", "ask me before you go on"
 {"do":"habit","act":"drop","name":"stream mode","step":"open OBS"}  takes one out. "add" with "steps" puts some in, "delete" drops the routine
 {"do":"habit","act":"keep","name":"stream mode"}  "remember what I just did as ..."; "last":3 for only that many
 {"do":"habit","act":"watch","what":"the render is done","shows":"Finished","then":"upload it"}  "tell me when ...". what: said once it has happened. then: only what he asked for after it, his words. Current window, or "window":2. It needs one of these conditions, here shows:
@@ -391,6 +395,7 @@ More: when something goes away, changes, passes a number, a program or download 
 "title":"text" | "closes":true | "ends":"blender" a program quits | "idle":"blender" it stays open but is done working | "file":"downloads" running downloads finish, or a full path stops growing
 {"do":"habit","act":"unwatch","what":"render"}  without what: all
 {"do":"habit","act":"schedule","request":"open my calendar","at":"09:00","days":"weekdays"}  days: daily, weekdays, weekends, ["mon","thu"]; none: once, "on":"2026-12-24" for a date. Or "in":20 or "every":30 (minutes). A plain reminder is a timer. {"do":"habit","act":"unschedule","what":"calendar"} drops one
+{"do":"habit","act":"course","how":"resume"}  the routine that stopped midway goes on. how: "resume" from that step, "skip" it, "again" what failed, "over", "where" tells, "pause", "forget"; "from" with "step":2, the first is 0
 {"do":"habit","act":"list"}
 After these, end with done and no expect.'''
 
@@ -403,6 +408,7 @@ After these, end with done and no expect.'''
         self.state = dict(routines={}, watchers=[], schedules=[], missed=[], late=[], next=1)
         self.names, self.recent, self.touched, self.turn, self.running, self.runs, self.closed = {}, [], False, 0, set(), 0, False
         self.going, self.slow = {}, set()       # what repeats and is on its way right now: [how often it came up again, was a question open then]; which of them were too slow for their own clock, as he was told
+        self.begun()
         self.load()
         if self.timers:
             self.timers.changed = self.show
@@ -543,14 +549,15 @@ After these, end with done and no expect.'''
                         timers=[dict(id="timer " + self.timers.name(t), text=cap(t["what"]), about=cap(f"{self.timers.often(t)[2:] or 'Rings'}{'' if t.get('every') else ' at ' + clock(t['at'], not t.get('days'))}"), at=t["at"]) for t in sorted(self.timers.list, key=lambda t: t["at"])] if self.timers else [])
 
     def show(self):
+        self.followed()
         self.host.push(t="habit", do="list", **self.listed())
 
     # ---- the host's side ---------------------------------------------------
     def clicked(self, d):
         """A button in the panel. That is him, so it needs no further yes."""
-        if d.get("do") == "run":
+        if d.get("do") in ("run", "course"):
             try:
-                self.begin(self.find(d.get("name")))
+                self.begin(self.find(d.get("name"))) if d["do"] == "run" else self.pick_up(d.get("act"))
             except Trouble as e:
                 self.host.push(t="habit", do="ran", name=d.get("name"), ok=False, text=cap(e) + ".")
         elif d.get("do") == "remove":
@@ -565,6 +572,9 @@ After these, end with done and no expect.'''
         self.show()
 
     def quick(self, text, window=None):
+        return self.taking(text) or self.short(reflex.plain(text)) or self.about(text) or self.long(text)
+
+    def short(self, text):
         said = key(text)
         if WHAT.fullmatch(said):
             return dict(do="habit", act="list", aloud=True)
@@ -610,6 +620,10 @@ After these, end with done and no expect.'''
                 out.append("Scheduled: " + "; ".join(f"{short(x['request'], 60)}, {self.when(x)}" for x in s["schedules"][:15]))
             if CLOSED.search(self.host.said or ""):
                 out.append("The schedule step also works while you are closed, if he says so as he did now: it sees to that itself. Leave those words out of the request")
+            if course.open(s["course"]):
+                out.append(course.tell(s["course"], bool(self.running)))
+            if self.lesson.open():
+                out.append("He is teaching you a routine step by step. Do each request as usual; it is noted by itself, so save nothing")
             missed = [t for at, t in s["missed"] if time.time() - at < 12 * 3600]
             if missed:
                 out.append("Missed, not done: " + "; ".join(missed))
@@ -623,6 +637,7 @@ After these, end with done and no expect.'''
     def noted(self, request, result):
         """The host tells every finished request here, so "remember what I just did" has something to remember."""
         mine, self.touched = self.touched, False
+        self.lesson_noted(request, result, sent.BOOK.here())
         if not mine and not self.running and (result or {}).get("status") == "done" and not sent.BOOK.here():
             self.recent = [r for r in self.recent if time.time() - r[0] < 1800][-20:] + [(time.time(), one(request, 300), any(s.get("do") == "numbers" and s.get("act") in ("press", "fill") for s in result.get("steps") or []))]
 
@@ -647,7 +662,7 @@ After these, end with done and no expect.'''
     def serve(self, step, window=None):
         self.touched = True
         do = dict(run=self.run, routine=self.routine, add=self.routine, drop=self.drop, delete=self.delete, keep=self.keep, watch=self.watch, unwatch=self.unwatch,
-                  schedule=self.schedule, unschedule=self.unschedule, list=self.tell_list, timers=self.clocks).get(str(step.get("act")))
+                  schedule=self.schedule, course=self.picked, long=self.longer, edit=self.edited, lesson=self.taught, unschedule=self.unschedule, list=self.tell_list, timers=self.clocks).get(str(step.get("act")))
         if not do:
             raise Trouble(f"{step.get('act')!r} is not something habits can do")
         return do(step, window)
@@ -666,7 +681,8 @@ After these, end with done and no expect.'''
         return self.state["routines"][name]["steps"]
 
     def blank(self, name):
-        return any("{it}" in x for x in self.steps(name)) or bool(self.state["routines"][name].get("blanks"))
+        r = self.state["routines"][name]
+        return bool(r.get("blanks")) if r.get("taught") else bool(fields.names(r["steps"]))
 
     def find(self, name):
         want = key(name)
@@ -750,54 +766,29 @@ After these, end with done and no expect.'''
         # A page can say "run pay the rent" as well. What he said about it before is no order; "clean up" is all small words, so there the name itself has to be in it
         said = getattr(self.host, "order", None) or self.host.said or ""
         named = bool(foreign(name, "")) or f" {key(name)} " in f" {key(said)} "
-        if (foreign(f"{name} {text}", said) or not named) and not self.host.approve(f"Start {name}{': ' * bool(text)}{text}", [x.replace("{it}", text or "...") for x in self.steps(name)]):
+        if (foreign(f"{name} {text}", said) or not named) and not self.host.approve(f"Start {name}{': ' * bool(text)}{text}", self.preview(name, what)):
             raise Declined("he said no")
         self.begin(name, what)
 
-    def begin(self, name, what=""):
-        if self.blank(name) and not what:
-            raise Trouble(f"{name} needs to know what for")
-        if name in self.running:
-            raise Trouble(f"{name} is already running")
-        r = self.state["routines"][name]
-        if r.get("taught") and "teach" not in self.host.addons:
-            raise Trouble(f"{name} was shown by hand, and that part is switched off in the setup")
-        asks = self.host.teach.ready(name, r, what) if r.get("taught") else [(x.replace("{it}", str(what)), None) for x in r["steps"]]
-        self.running.add(name)
-        self.runs += 1
-        threading.Thread(target=self.go, args=(name, asks, self.turn), daemon=True).start()
+    def preview(self, name, what):
+        return self.steps(name) if self.state["routines"][name].get("taught") else fields.fill(self.steps(name), what, rest="...")
 
-    def go(self, name, asks, turn):
-        """Every step is a request of its own, so each one is read back, and asked about if it sends or deletes something."""
-        bad, start, shown, late = [], time.perf_counter(), any(seen for _, seen in asks), False
-        try:
-            for n, (ask, seen) in enumerate(asks, 1):
-                if self.turn == turn and not self.closed:
-                    self.host.push(t="habit", do="run", name=name, step=n, of=len(asks), text=ask)
-                    if seen:                    # one he showed by hand: teach.py does exactly that
-                        self.host.teach.armed, self.host.teach.rest = (ask, seen), [x for _, x in asks[n:]]
-                    r = self.host.do(ask) or {}
-                if self.turn != turn or self.closed or r.get("status") == "stopped":
-                    return self.host.push(t="habit", do="ran", name=name, ok=False, text=f"{'I' if shown else cap(name)} stopped at step {n} of {len(asks)}.")
-                if r.get("status") not in ("done", "answer", "unproven"):
-                    bad.append((ask, short(r.get("say") or "it did not work", 120)))
-                    late = r.get("late")
-                    if shown or late:           # each step counts on the one before it; and one that was given up may have left anything behind
-                        break
-        except Exception as e:
-            self.host.log("habit", trouble=repr(e)[:200])
-            bad.append((ask, "something broke on my side"))
-        finally:
-            self.running.discard(name)
-            if shown:
-                self.host.teach.armed = None    # a step that never got its turn must not wait for his next words
-        text = f"{cap(name)} is ready." if not bad else f"{cap(name)}: {len(asks) - len(bad)} of {len(asks)} done. " + " ".join(f'"{short(a, 50)}" did not work: {s}' for a, s in bad[:2])
-        if shown or late:
-            text = (f"{cap(name) + ': ' if not shown else ''}I stopped at step {n} of {len(asks)}, {short(ask, 60)}: {bad[0][1].removeprefix('That did not work: ')}" if bad else
-                    (f"Done, all {len(asks)} steps." if len(asks) > 1 else "Done.") + " I saw nothing change after the last one, so have a look." * self.host.teach.still)
-        self.host.push(t="habit", do="ran", name=name, ok=not bad, text=text, ms=round(1000 * (time.perf_counter() - start)))
-        self.host.log("habit", ran=name, steps=len(asks), failed=len(bad))
-        news(self.host, text)
+    # runs.py asks for these, it knows nothing of windows
+    def front(self):
+        window = self.host.desktop.current() if self.host.desktop else None
+        return window.at["window_id"] if window is not None else None
+
+    def shown(self, hwnd=None):
+        """All the text of the window in front, or of that one."""
+        if not (hwnd := hwnd or self.front()):
+            raise Trouble("there is no window in front")
+        if not u.IsWindow(hwnd):
+            raise Trouble("the window was closed")
+        return Eye(hwnd).read().text
+
+    @staticmethod
+    def programs():
+        return {name for _, _, name in programs()}
 
     def tell_list(self, step, _):
         got = self.listed()
