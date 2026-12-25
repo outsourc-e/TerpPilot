@@ -1,0 +1,54 @@
+name = "LinkedIn"
+says = ["linkedin", "linked in"]
+site = ["www.linkedin.com"]
+tried = false
+sources = ["https://github.com/stickerdaniel/linkedin-mcp-server/blob/main/linkedin_mcp_server/linkedin/search_urls.py", "https://github.com/stickerdaniel/linkedin-mcp-server/blob/main/linkedin_mcp_server/linkedin/job_policy.py", "https://github.com/stickerdaniel/linkedin-mcp-server/blob/main/linkedin_mcp_server/linkedin/conversations.py", "https://github.com/stickerdaniel/linkedin-mcp-server/blob/main/linkedin_mcp_server/linkedin/connection_actions.py", "https://github.com/stickerdaniel/linkedin-mcp-server/blob/main/linkedin_mcp_server/linkedin/message_sender.py", "https://github.com/stickerdaniel/linkedin-mcp-server/blob/main/linkedin_mcp_server/core/auth.py", "https://authoredup.com/blog/how-to-find-saved-posts-on-linkedin"]
+note = "Enter in a message box may send at once: that is a setting. Job search is /jobs/search/?keywords=WORDS; add &f_TPR=r86400 for the past 24 hours, &f_AL=true for Easy Apply. The new job search drops other filters: put place and remote in the words, as in remote python developer in France. A pending invitation can be hidden under More on a profile."
+
+[[place]]
+say = ["messages", "inbox", "messaging"]
+url = "https://www.linkedin.com/messaging/"
+
+[[place]]
+say = ["notifications"]
+url = "https://www.linkedin.com/notifications/"
+
+[[place]]
+say = ["network", "network page"]
+url = "https://www.linkedin.com/mynetwork/"
+
+[[place]]
+say = ["sent invitations", "sent connection requests", "pending invitations i sent"]
+url = "https://www.linkedin.com/mynetwork/invitation-manager/sent/"
+
+[[place]]
+say = ["saved jobs", "job tracker"]
+url = "https://www.linkedin.com/jobs-tracker/?stage=saved"
+
+[[place]]
+say = ["applied jobs", "job applications", "jobs i applied for", "jobs i applied to"]
+url = "https://www.linkedin.com/jobs-tracker/?stage=applied"
+
+[[place]]
+say = ["saved posts", "saved items", "saved articles"]
+url = "https://www.linkedin.com/my-items/saved-posts/"
+
+[[find]]
+say = ["jobs", "job listings"]
+url = "https://www.linkedin.com/jobs/search/?keywords={}"
+
+[[find]]
+say = ["people", "profiles"]
+url = "https://www.linkedin.com/search/results/people/?keywords={}"
+
+[[find]]
+say = ["companies"]
+url = "https://www.linkedin.com/search/results/companies/?keywords={}"
+
+[[find]]
+say = ["posts"]
+url = "https://www.linkedin.com/search/results/content/?keywords={}"
+
+[[find]]
+say = ["messages", "conversations"]
+url = "https://www.linkedin.com/messaging/?searchTerm={}"

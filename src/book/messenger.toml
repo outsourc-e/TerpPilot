@@ -1,0 +1,18 @@
+name = "Messenger"
+says = ["messenger", "facebook messenger"]
+site = ["facebook.com/messages"]
+tried = false
+sources = ["https://www.techcrunch.com/2026/02/19/meta-is-shutting-down-messengers-standalone-website/", "https://www.ibtimes.com.au/facebook-messenger-desktop-update-2026-5-key-things-users-must-know-after-messengercom-shutdown-1866704", "https://raw.githubusercontent.com/ahnafnafee/impulse-social/HEAD/src/browser.rs"]
+note = "On a PC Messenger is now only facebook.com/messages. Meta ended the Windows app in December 2025 and messenger.com in April 2026, so do not look for or install the app. It needs a Facebook account; people without one can only use the phone app. Older chats may ask for the user's own PIN: leave that to them."
+
+[[place]]
+say = ["chats", "messages", "inbox"]
+url = "https://www.facebook.com/messages/"
+
+[[place]]
+say = ["message requests", "requests"]
+url = "https://www.facebook.com/messages/requests/"
+
+[[place]]
+say = ["archived chats", "archived messages"]
+url = "https://www.facebook.com/messages/archived/"

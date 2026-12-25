@@ -1,0 +1,9 @@
+name = "Etsy"
+says = ["etsy"]
+site = ["etsy.com"]
+tried = false
+sources = ["https://help.etsy.com/hc/en-us/articles/115015521948-What-s-the-Status-of-My-Order"]
+
+[[place]]
+say = ["purchases", "orders", "purchase history", "purchases and reviews"]
+url = "https://www.etsy.com/your/purchases"

@@ -1,0 +1,6 @@
+name = "WhatsApp"
+exe = ["whatsapp.root.exe"]
+site = ["web.whatsapp.com"]
+tried = false
+sources = ["https://learn.microsoft.com/en-us/answers/a/12543286", "https://groups.google.com/a/nvaccess.org/g/nvda-users/c/Pq9qw56miSQ", "https://wabetainfo.com/all-shortcuts-available-on-whatsapp-web/"]
+note = "The Windows app is a web page in a window of its own. Do not guess shortcuts, use the buttons: on WhatsApp Web ctrl+alt+e has archived the chat in front, and ctrl+alt+backspace has deleted it."

@@ -89,6 +89,7 @@ PARTS["mailweb"] = "Web mail and calendar", "Finds, answers and clears mail in G
 PARTS["meter"] = "Usage", "Answers how much you used, and sets limits when you say so"      # not in the list above: every lane writes there
 PARTS["pointat"] = "What you point at", "\"Copy this\", \"delete these three\", \"put this there\": it knows where your mouse was at each word. Kept for half a minute, only during a call"
 PARTS["react"] = "The right moment", "Presses something the moment it appears, one target after another if you like, and plays 2048"
+PARTS["appbook"] = "Knowing your apps", "Pages, searches and shortcuts of certain apps and sites, done at once when you name them"
 
 
 PARTS["digits"] = ("Numbers on buttons", "Say show numbers, then click 14. Grid does it where there are no buttons")

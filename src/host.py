@@ -67,6 +67,7 @@ ADDONS = dict(backup="Backup") | ADDONS         # before the routines: "what's s
 
 
 ADDONS["onair"] = "Onair"
+ADDONS["appbook"] = "Appbook"         # late: what an add-on does better than a shortcut comes first
 
 
 def screens():

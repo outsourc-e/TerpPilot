@@ -1,0 +1,42 @@
+name = "Instagram"
+says = ["instagram", "insta"]
+site = ["instagram.com"]
+tried = false
+sources = ["https://raw.githubusercontent.com/ahnafnafee/impulse-social/HEAD/src/browser.rs", "https://raw.githubusercontent.com/julisman/social-lead-agent/HEAD/runbook/PLATFORM_NOTES.md", "https://raw.githubusercontent.com/yushui2022/Moltskin-Browser/HEAD/moltskin/site_adapters/urls.py", "https://raw.githubusercontent.com/raphaelsalaja/pond/HEAD/apps/desktop/src/main/core/refresh/harvest/instagram/likes.ts", "https://raw.githubusercontent.com/Ujwal223/FocusGram/HEAD/app/src/main/kotlin/com/ujwal/focusgram/app/FocusGramApp.kt"]
+note = "A profile is /NAME/, its reels /NAME/reels/, a hashtag /explore/tags/WORD/. Notifications are a panel over the home feed, not a page; from the inbox go to the home feed first. The inbox loads more chats while scrolling. Messages from strangers are under requests, some only under hidden requests. Reading a request does not tell the sender; answering needs Accept, which also lets them call and see activity: that is the user's choice."
+
+[[place]]
+say = ["messages", "inbox", "dms", "direct messages"]
+url = "https://www.instagram.com/direct/inbox/"
+
+[[place]]
+say = ["message requests"]
+url = "https://www.instagram.com/direct/requests/"
+
+[[place]]
+say = ["hidden requests", "hidden message requests"]
+url = "https://www.instagram.com/direct/requests/hidden/"
+
+[[place]]
+say = ["explore", "explore page"]
+url = "https://www.instagram.com/explore/"
+
+[[place]]
+say = ["reels"]
+url = "https://www.instagram.com/reels/"
+
+[[place]]
+say = ["following feed"]
+url = "https://www.instagram.com/?variant=following"
+
+[[place]]
+say = ["favorites feed", "favorites"]
+url = "https://www.instagram.com/?variant=favorites"
+
+[[place]]
+say = ["liked posts", "likes"]
+url = "https://www.instagram.com/your_activity/interactions/likes/"
+
+[[find]]
+say = ["posts"]
+url = "https://www.instagram.com/explore/search/keyword/?q={}"

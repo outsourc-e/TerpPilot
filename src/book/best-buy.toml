@@ -1,0 +1,33 @@
+name = "Best Buy"
+says = ["best buy", "bestbuy"]
+site = ["bestbuy.com"]
+tried = false
+sources = ["https://www.bestbuy.com/site/help-topics/view-order-history/pcmcat204400050029.c?id=pcmcat204400050029", "https://www.bestbuy.com/site/customer/lists/manage/saveditems"]
+
+[[place]]
+say = ["orders", "order status", "order history"]
+url = "https://www.bestbuy.com/profile/ss/orderlookup"
+
+[[place]]
+say = ["saved items", "saved list"]
+url = "https://www.bestbuy.com/site/customer/lists/manage/saveditems"
+
+[[place]]
+say = ["points", "points and certificates", "rewards"]
+url = "https://www.bestbuy.com/profile/c/rwz/overview"
+
+[[place]]
+say = ["member offers"]
+url = "https://www.bestbuy.com/loyalty/catalog"
+
+[[place]]
+say = ["deal of the day"]
+url = "https://www.bestbuy.com/site/misc/deal-of-the-day/pcmcat248000050016.c?id=pcmcat248000050016"
+
+[[place]]
+say = ["top deals", "deals"]
+url = "https://www.bestbuy.com/top-deals"
+
+[[place]]
+say = ["cart", "basket"]
+url = "https://www.bestbuy.com/cart"

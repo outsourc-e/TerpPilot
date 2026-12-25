@@ -1,0 +1,18 @@
+name = "YouTube Studio"
+says = ["youtube studio", "you tube studio"]
+site = ["studio.youtube.com", "www.youtube.com/my_videos", "www.youtube.com/audiolibrary"]
+tried = false
+sources = ["https://support.google.com/youtube/answer/57407", "https://support.google.com/youtube/answer/3376882", "https://support.google.com/youtube/answer/9057455"]
+note = "An upload that is left halfway stays on the Content page as private. In an upload, Save on the Visibility page can make the video public at once: look at which choice is set. In the video editor, Save changes the video that people already see, at the same address. Undo and Discard changes work only before that."
+
+[[place]]
+say = ["dashboard", "home page"]
+url = "https://studio.youtube.com/"
+
+[[place]]
+say = ["content", "videos", "uploads", "drafts"]
+url = "https://www.youtube.com/my_videos"
+
+[[place]]
+say = ["audio library", "music library"]
+url = "https://www.youtube.com/audiolibrary"

@@ -1,0 +1,66 @@
+name = "Zoom"
+exe = ["zoom.exe"]
+tried = false
+sources = ["https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0067050"]
+note = "The meeting and the main Zoom window are separate windows with keys of their own. If the meeting toolbar is out of sight, ctrl+alt+shift moves the focus to it. Do not press alt alone: it switches whether the toolbar always shows. A click on a reaction shows it to everyone at once. The user can change every shortcut in Zoom's settings, so look whether a key did what it should."
+
+[[do]]
+say = ["switch to speaker view", "go to speaker view", "show the speaker view"]
+keys = "alt+f1"
+told = "Switched to speaker view"
+
+[[do]]
+say = ["switch to gallery view", "go to gallery view", "show the gallery view"]
+keys = "alt+f2"
+told = "Switched to gallery view"
+
+[[do]]
+say = ["next gallery page", "next page of participants", "show the next page of people"]
+keys = "pagedown"
+told = "Went to the next gallery page"
+
+[[do]]
+say = ["previous gallery page", "previous page of participants", "show the previous page of people"]
+keys = "pageup"
+told = "Went to the previous gallery page"
+
+[[do]]
+say = ["open the reactions", "open the reactions panel", "show the reactions panel"]
+keys = "ctrl+shift+y"
+told = "Opened the reactions panel"
+
+[[do]]
+say = ["toggle the floating meeting controls", "toggle the floating controls"]
+keys = "ctrl+alt+shift+h"
+told = "Switched the floating meeting controls"
+toggle = true
+
+[[do]]
+say = ["open the ai chat panel", "open the ai chat", "show the ai chat panel"]
+keys = "ctrl+shift+o"
+told = "Opened the AI chat panel"
+
+[[do]]
+say = ["open the calendar panel", "show the calendar panel"]
+keys = "ctrl+shift+j"
+told = "Opened the calendar panel"
+
+[[do]]
+say = ["search in zoom", "open the zoom search", "open the search"]
+keys = "ctrl+f"
+told = "Opened the search"
+
+[[do]]
+say = ["go to the next chat", "open the next chat", "next chat"]
+keys = "ctrl+down"
+told = "Went to the next chat"
+
+[[do]]
+say = ["go to the previous chat", "open the previous chat", "previous chat"]
+keys = "ctrl+up"
+told = "Went to the previous chat"
+
+[[do]]
+say = ["go back in chat history", "back to the last chat"]
+keys = "alt+left"
+told = "Went back in the chat history"
