@@ -4,6 +4,7 @@ import contextlib
 import ctypes as c
 import functools
 import io
+import itertools
 import os
 import sys
 import threading
@@ -296,9 +297,15 @@ def shape(window_id):
 def free(window_id, box, tall=.6):
     """A spot in this part of a window over which no other window lies, because a page gives the turn of a wheel to what can be seen there: a video that floats
     over it, a note, the pill. If it is covered all over, or nothing is known, the usual one."""
-    u.WindowFromPoint.restype, u.GetAncestor.restype = w.HWND, w.HWND
     spots = [(round(box[0] + x * (box[2] - box[0])), round(box[1] + y * (box[3] - box[1]))) for x, y in ((.5, tall), (.5, .3), (.5, .85), (.3, .6), (.7, .6), (.15, .5), (.85, .5))]
-    return next((p for p in spots if u.GetAncestor(w.HWND(u.WindowFromPoint(w.POINT(*p)) or 0), 2) == window_id), spots[0])
+    more = ((round(box[0] + (i + .5) / 20 * (box[2] - box[0])), round(box[1] + (j + .5) / 20 * (box[3] - box[1]))) for i in range(20) for j in range(20))        # of most of it only a strip can show
+    return next((p for p in itertools.chain(spots, more) if at(*p) == window_id), spots[0])
+
+
+def at(x, y):
+    """The window that can be seen at this spot of the screen."""
+    u.WindowFromPoint.restype, u.GetAncestor.restype = w.HWND, w.HWND
+    return u.GetAncestor(w.HWND(u.WindowFromPoint(w.POINT(x, y)) or 0), 2)
 
 
 def under_mouse(window_id):

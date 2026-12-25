@@ -17,7 +17,7 @@ import reflex
 import sent
 import undo
 import words
-from pilot import Halt, No, Stop
+from pilot import Halt, No, Stop, staying, visits
 from page import comtypes                   # through there, because it first says how this program uses threads
 from pc import Trouble
 
@@ -183,7 +183,7 @@ class Tunes:
             for t in pages.tabs(x["window_id"]):
                 mine = bool(last and last.on == name and last.tab == (x["window_id"], t["id"]))
                 if mine or rule.search(t["label"]):
-                    found.append((not mine, not pages.makes_sound(t["el"].CachedName or ""), len(found), x, t))
+                    found.append((not mine, not pages.makes_sound(t["el"]), len(found), x, t))
         return min(found, key=lambda f: f[:3])[3:] if found else None
 
     def browsers(self):
@@ -214,7 +214,7 @@ class Tunes:
         place = PLACES[name]
         try:
             page = get(place.search + quote(what, safe="") + (place.lists if some else ""))
-        except Halt:
+        except (Halt, pages.Moved):
             raise
         except Stop as e:                       # a window he keeps private, or one that is just closing
             raise Miss(str(e))
@@ -328,7 +328,7 @@ class Tunes:
     def plays(self, page, row, title, before, loud, stops):
         """Does it really play? The tab says so, the button now stops it, or Windows names it. A tab that was loud (or a page that could be paused) before
         says nothing: a browser shows that for a moment longer."""
-        link, tabs = row.get("value") if row["role"] == "Hyperlink" else "", bool(page.tabs)
+        link, tabs, still = row.get("value") if row["role"] == "Hyperlink" else "", bool(page.tabs), staying(page)
         key = next((m[1] for _, rule in reflex.ITEMS for m in [rule.search(link or "")] if m), "")
 
         def now():
@@ -346,12 +346,12 @@ class Tunes:
             on = pc.playing()
             return bool(on.get("playing")) and (like(on.get("title"), title) or not key and on.get("title") != before.get("title"))
         if key and not self.until(lambda: key in page.steady().url, 1.5):
-            page.visit(link)                    # the press went astray, but the link says where it leads
+            visits(page, link, still)           # the press went astray, but the link says where it leads
         if self.until(now, 3):
             named = lambda: like(pages.native.title(page.at["window_id"]), title)       # YouTube names the tab last, so then it is there to stay
             if not key or not self.until(lambda: key not in page.steady().url or named(), 2) or key in page.url:
                 return True
-            page.visit(link)                    # a "back" from a moment ago was still under way and took the page away again
+            visits(page, link, still)           # a "back" from a moment ago was still under way and took the page away again
             return self.until(now, 4)
         play = key and next((r for r in page.steady().body if r["role"] == "Button" and re.match(r"(?i)play\b", r["label"])), None)
         if not play:                            # only a video that stands still is pressed again: on a player that would stop it
@@ -460,13 +460,16 @@ class Spot:
         return self.at(x)[0]
 
     def visit(self, page, address):
+        still = staying(page)
         for n in range(3):                      # once more behind the others, and only then in front
             t = time.perf_counter()
             try:
-                page.visit(address)
+                visits(page, address, still)
                 return page
+            except pages.Moved:                 # he is in another tab, and the address would be opened in that one
+                raise
             except Stop:                        # without the internet, or on a site that hangs, once more does not help
-                if n == 2 or self.quit() or time.perf_counter() - t > 5 or page.url.startswith(pages.ERRORS) or n and not self.raised(page):
+                if n == 2 or self.quit() or time.perf_counter() - t > 5 or getattr(page, "failed", False) or n and not self.raised(page):
                     raise
 
     def raised(self, page):

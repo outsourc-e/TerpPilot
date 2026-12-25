@@ -1519,7 +1519,7 @@ More: screenshots, one app's sound, lock or restart the PC, tidy a folder, move,
         for el in spots:
             try:
                 parts = el.GetCurrentPattern(10014).QueryInterface(page.U.IUIAutomationTextPattern).GetSelection()
-                text = "\n".join(parts.GetElement(i).GetText(200_000) for i in range(parts.Length))
+                text = "\n".join(page.paragraphs(parts.GetElement(i), 200_000) for i in range(parts.Length))
             except (page.comtypes.COMError, ValueError, AttributeError):
                 continue
             if text.strip():
@@ -1636,17 +1636,25 @@ More: screenshots, one app's sound, lock or restart the PC, tidy a folder, move,
                 raise Trouble("the window or the clipboard changed while he was asked, so nothing was pasted")
         unseen = "I typed it, but the terminal does not show it. It may have run, so look before you do it again"
         if web:
+            mine = None
             if step.get("id") is not None:
-                window.tap(*window.point(row))
-                time.sleep(.06)
+                if getattr(window, "fox", False):
+                    if not (mine := window.aim(row, window.point(row))):
+                        raise Trouble("that box did not take the cursor, so nothing was pasted")
+                else:
+                    window.tap(*window.point(row))
+                    time.sleep(.06)
             had, flat, fox = window.value_of(row), lambda x: "".join(str(x).split()), getattr(window, "fox", False)
-            typed = kind == "text" and (shell or len(text) <= 1000 and not (fox and "\n" in text.strip()))      # it needs no clipboard then and stays in the background. Firefox does not say which box has lines, but for what is pasted it goes by that itself
-            fox and not typed and window.aimed()
+            typed = kind == "text" and (shell or len(text) <= 1000 and not (fox and "\n" in text.strip() and not window.lines(row)))      # it needs no clipboard then and stays in the background. Firefox does not always say which box has lines, but for what is pasted it goes by that itself
+            fox and window.aimed()
             if kind == "text":
                 undo.wrote(L, window, row, row["id"], undo.full(window, row), text, "type")
+            many, there = typed and window.lines(row), lambda: not fox or window.cursor_in(row, mine)
             with borrow.Clip() if n > 1 and not typed else contextlib.nullcontext() as clip:       # what he copied last is on it again afterwards
                 clip and clip.put(text)
-                window.write(text, window.lines(row)) if typed else window.chord("ctrl+v")
+                if not there():
+                    raise Trouble("the cursor went on to another box, so nothing was pasted")
+                window.write(text, many, **dict(still=there) if fox else {}) if typed else window.chord("ctrl+v")
                 sees = lambda: (flat(text)[:4000] in flat(window.value_of(row))) if kind == "text" else window.value_of(row) != had
                 # Given back before a slow page has read it, his own copy would go in there, a password maybe. That the same words stood there before proves nothing
                 there = until(lambda: sees() and (not clip or window.value_of(row) != had), 1.5 + 3 * bool(clip) + len(text) / 1000, .03) or bool(clip) and sees()

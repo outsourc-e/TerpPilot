@@ -406,7 +406,11 @@ class Filler(bulk.Bulk):
                         return
                     time.sleep(.004)
                 if not self.held(row):
-                    w.chars(value)
+                    try:
+                        w.write(value, False, still=lambda: w.cursor_in(row, None)) if getattr(w, "fox", False) else w.chars(value)          # there he can have gone to another box
+                    except pilot.Stop:
+                        self.swift = False
+                        return
 
     def put(self, row, value, item=None):
         self.look = 0, []
@@ -445,6 +449,9 @@ class Filler(bulk.Bulk):
         super().tap(box)
         time.sleep(.05)
         self.terppilot.check()
+        w = self.window
+        if getattr(w, "fox", False) and not w.took_cursor(box, None, {r["id"] for r in w.body}):         # enter would send what he is writing somewhere else
+            raise pilot.Stop("the box to press Enter in did not take the cursor")
         self.window.key("enter")
 
     def fill(self, step):

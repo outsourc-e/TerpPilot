@@ -113,7 +113,7 @@ def watch(runs=10):
         check(name, now[1] == had[1] and now[0] in (0, had[0]) and len([m for m in soak.seen if m["t"] == "result"]) == 1 and word in told[0], (had, now, told)); back()
     hand[0] = True; held("he is typing in the other tab: that one is not taken away from him", b.show, "busy in another tab"); hand[0] = False
     was, habits.STILL_SO = getattr(habits, "STILL_SO", 0), 0
-    held("it waited for long, and it is not so any more", lambda: a.says("Working again", True), "not so any more"); r = set_(a); n = a.n; a.says("Finished"); done(); check("it waited for long, and it still is", a.n == n + 1, (n, a.n, said())); habits.STILL_SO = was
+    held("it waited for long, and it is not so any more", lambda: (a.says("Working again", True), time.sleep(.1)), "not so any more"); r = set_(a); n = a.n; a.says("Finished"); done(); check("it waited for long, and it still is", a.n == n + 1, (n, a.n, said())); habits.STILL_SO = was
     # the internet goes away in the middle of a request, and he goes on to another tab
     lost = lambda: until(lambda: any("cannot be reached" in x for x in soak.texts("step")), 25)
     a.show(); soak.seen.clear(); script(claude="offline"); soak.net.off(); out = []; t = threading.Thread(target=lambda: out.append(ask(s, "do what the page says", 60))); t.start(); lost()

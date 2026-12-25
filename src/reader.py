@@ -18,6 +18,7 @@ import time
 
 import page                                 # first: it decides how COM runs in this program
 import comtypes
+import gaming
 import native
 import sent
 import words
@@ -77,6 +78,9 @@ def tidy(text):
 def viewer(hwnd):
     """The document inside a browser's PDF window: (element, how many pages it has), or nothing when this is no PDF."""
     a = page.client()
+    if page.fox(hwnd):
+        doc = page.showing(a.ElementFromHandle(hwnd), hwnd)
+        return (doc, len(sheets(doc))) if doc and page.part(doc, "viewerContainer") else None
     docs = a.ElementFromHandle(hwnd).FindAll(4, a.document)
     docs = [docs.GetElement(i) for i in range(docs.Length)]
     if not any(str(d.GetCurrentPropertyValue(page.VALUE) or "").startswith(VIEWER) for d in docs):
@@ -87,8 +91,21 @@ def viewer(hwnd):
 def sheets(doc):
     """The pages of a PDF that the browser has handed over so far, as (name, element)."""
     a = page.client()
-    kids = doc.FindAll(2, a.CreatePropertyCondition(page.KIND, 50026))
+    box = page.part(doc, "viewerContainer") if doc.CurrentFrameworkId == "Gecko" else doc
+    kids = box.FindAll(2, a.CreatePropertyCondition(page.KIND, 50026))
     return [(e.CurrentName, e) for e in (kids.GetElement(i) for i in range(kids.Length)) if re.search(r"\d", e.CurrentName or "")]
+
+
+def printed(sheet):
+    """The words on one page of a PDF in Firefox. Each run of them is a part of its own, and only where they stand says which ones make a line."""
+    a, out, last = page.client(), "", None
+    found = sheet.FindAllBuildCache(4, a.CreatePropertyCondition(page.KIND, 50020), a.raw)
+    for e in (found.GetElement(i) for i in range(found.Length)):
+        at = e.CachedBoundingRectangle
+        if out:
+            out += " " if last.top < (at.top + at.bottom) / 2 < last.bottom else "\n"
+        out, last = out + (e.CachedName or ""), at
+    return out
 
 
 def pieces(text):
@@ -198,7 +215,7 @@ class Reader:
         rows = [r for r in (window.body if web else window.rows.values()) if not r.get("is_password")]
         if web and window.doc:
             got.near = tidy("\n".join(r["label"] for r in window.body if r["role"] in ("Text", "Edit")))
-            held = viewer(window.at["window_id"]) if "pdf" in window.url.casefold() or any(r["hint"] == "RootWebArea" for r in window.body) else None
+            held = viewer(window.at["window_id"]) if "pdf" in window.url.casefold() or any(r["hint"] in ("RootWebArea", "pageNumber") for r in window.body) else None
             google = getattr(self.host, "gdocs", None)
             if held:
                 self.paper(window, got, *held, wait)
@@ -230,6 +247,8 @@ class Reader:
             for e in (found.GetElement(i) for i in range(min(found.Length, 60))):
                 if e.CurrentIsPassword or e.CurrentControlType == 50020 and "Term" not in (e.CurrentClassName or ""):       # a label. Windows Terminal calls all of its text one
                     continue
+                if page.fox(hwnd) and page.behind(e):       # that keeps the pages of all its tabs in the window
+                    continue
                 near = ""
                 try:
                     shows = e.GetCurrentPattern(10014).QueryInterface(U.IUIAutomationTextPattern).GetVisibleRanges()
@@ -244,22 +263,36 @@ class Reader:
     def paper(self, window, got, doc, count, wait):
         """A PDF, page by page. The browser hands its pages over one after the other, from the moment somebody asks for them."""
         end, last, since, turn = time.perf_counter() + wait, -1, time.perf_counter(), self.turn
-        while time.perf_counter() < end:
+        while time.perf_counter() < end and not window.fox:
             n = len(sheets(doc))
             if n != last:
                 last, since = n, time.perf_counter()
             if count and n >= count or n and time.perf_counter() - since > 1.5 or self.shut.is_set() or self.turn != turn:
                 break
             time.sleep(.08)
-        parts = [(name, tidy(whole(e, doc))) for name, e in sheets(doc)]
-        got.pages, at = len(parts), next((str(r["value"]) for r in window.body if r["role"] == "Edit" and re.fullmatch(r"\d{1,5}", str(r["value"]))), "")
+        parts = self.drawn(window, doc, end) if window.fox else [(name, tidy(whole(e, doc))) for name, e in sheets(doc)]
+        got.pages, at = len(parts), next((str(r["value"]) for r in window.body if (r["role"] == "Edit" or r["hint"] == "pageNumber") and re.fullmatch(r"\d{1,5}", str(r["value"]))), "")
         got.text = "\n".join(f"[{name}]\n{text}" for name, text in parts)
         got.near = f"Page {at} is showing." + "".join("\n" + t[:2000] for n, t in parts if re.search(rf"\b{at}\b", n))[:2500] if at else ""
         if sum(len(t) for _, t in parts) < 25 * max(1, len(parts)):         # a scan: pictures of pages
             got.gaps.append("only the page that is showing, because this PDF is made of pictures")
             got.text = ""
         elif count > len(parts):
-            got.gaps.append(f"only the first {len(parts)} of {count} pages, because the rest is still loading")
+            got.gaps.append(f"only {len(parts)} of {count} pages, because Firefox has only those around the one that shows" if window.fox else f"only the first {len(parts)} of {count} pages, because the rest is still loading")
+
+    def drawn(self, window, doc, end):
+        """The pages of a PDF in Firefox. That has the words of a page only while it shows or is close to that, so a file on this PC is read from the disk."""
+        import papers, pdfform
+        if file := pdfform.Pdfform.shows(window):
+            try:
+                return [(place.capitalize(), tidy(text)) for place, text, _ in papers.read(file)]
+            except (papers.Unread, OSError):
+                pass                            # a scan, or one with a password. Then what shows has to do
+        was, parts, turn = None, [], self.turn
+        while time.perf_counter() < end and not (parts and parts == was) and not self.shut.is_set() and self.turn == turn:
+            was, parts = parts, [x for x in ((name, tidy(printed(e))) for name, e in sheets(doc)) if x[1]]
+            time.sleep(.15)
+        return parts
 
     def picture(self, window):
         if not (picture := native.photo(self.host.hands, window.at)):
@@ -283,7 +316,7 @@ class Reader:
             try:
                 held = viewer(window.at["window_id"])
                 picked = held and held[0].GetCurrentPattern(10014).QueryInterface(U.IUIAutomationTextPattern).GetSelection()
-                text = "\n".join(picked.GetElement(i).GetText(-1) for i in range(picked.Length)) if picked else ""
+                text = "\n".join(page.paragraphs(picked.GetElement(i)) for i in range(picked.Length)) if picked else ""
             except (comtypes.COMError, ValueError, AttributeError):
                 pass
         return tidy(text)
@@ -293,7 +326,7 @@ class Reader:
     def key(window):
         """What counts as the same place: the address in a browser, else the window, with the channel or file its title names."""
         url = getattr(window, "url", "").split("#")[0]
-        return url if url.startswith(("http", "file")) else (window.at["window_id"], AGO.sub("", re.sub(r"^\W*\(?\d*\)?\W*", "", window.title)))
+        return url if url.startswith(("http", "file")) else (window.at["window_id"], AGO.sub("", re.sub(r"^\W*\(?\d*\)?\W*", "", window.title)).strip())
 
     def watch(self):
         """Keeps the text of the place in front while a call is open. Reading takes 10 to 60 ms, every 20 seconds at most, and never while something is being done."""
@@ -325,11 +358,11 @@ class Reader:
         a = page.client()
         root = a.ElementFromHandle(hwnd)
         doc = (page.Page(None, 0, hwnd).steady().doc if page.Known.of(hwnd).layers else page.showing(root, hwnd)) if page.modern(hwnd) else None
-        name = root.CurrentName or ""
-        if PRIVATE.search(name):
-            return
+        name, url = root.CurrentName or "", doc and doc.GetCurrentPropertyValue(page.VALUE) or ""
+        if PRIVATE.search(name) or gaming.closed(hwnd, url) or page.fox(hwnd) and not url:         # a site that he wants left alone, or the page with his passwords. Without an address nobody
+            return                                              # knows, and in Firefox the pages of the tabs behind are in the window as well
         at = page.Page(None, 0, hwnd) if doc else type("Shell", (), {})()
-        at.at, at.title, at.url = dict(window_id=hwnd), page.tab_name(name), doc and doc.GetCurrentPropertyValue(page.VALUE) or ""
+        at.at, at.title, at.url = dict(window_id=hwnd), page.tab_name(name), url
         if (google := getattr(self.host, "gdocs", None)) and google.fits(at):
             return                          # its text is not in the page, and to get it a tab has to be opened
         text = tidy(whole(doc) if doc else "\n".join(b[0] for b in self.boxes(hwnd)))

@@ -176,7 +176,7 @@ def windows_too(only):
         g = site.show("numbers.html"); go("Show numbers", g); d.stop(); check("stop takes them away", wait(lambda: not on_glass()) and not d.shown); r = go("hide numbers", g); check("nothing to hide is said", "no numbers" in r["say"], see(r))
         slow = digits.Digits.sight; digits.Digits.sight = lambda me, *a: (slow(me, *a), setattr(L, "halted", True), me.stop())[0]
         r = go("Show numbers", g); digits.Digits.sight = slow; time.sleep(.2); check("stop while the window is read: none come up", r["status"] == "stopped" and not d.shown and not on_glass(), see(r))
-        r = go("Show numbers", g); chrome = [m for m in d.shown.marks.values() if not m["web"]]; check("the browser's own buttons have some too, after the page's", {"TabItem", "Edit"} <= {m["role"] for m in chrome} and min(k for k, m in d.shown.marks.items() if not m["web"]) > max(k for k, m in d.shown.marks.items() if m["web"]), [m["label"][:20] for m in chrome]); go("hide numbers", g)
+        r = go("Show numbers", g); chrome = [m for m in d.shown.marks.values() if not m["web"]]; check("the browser's own buttons have some too, after the page's", {"TabItem"} < {m["role"] for m in chrome} & {"TabItem", "Edit", "ComboBox"} and min(k for k, m in d.shown.marks.items() if not m["web"]) > max(k for k, m in d.shown.marks.items() if m["web"]), [m["label"][:20] for m in chrome]); go("hide numbers", g)
     def grid():
         from eyes import Eyes, Reader
         g = other("canvas.html"); g.eyes = Eyes(Reader()); g.look(); print("      painted", [(r["role"], r["label"]) for r in g.painted.values()][:20])

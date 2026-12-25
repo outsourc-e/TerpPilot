@@ -254,8 +254,11 @@ def chrome():
                 time.sleep(.1)
         def photo(name): time.sleep(2); (OUT / name).write_bytes(base64.b64decode(native.photo(h, w.at))); return Image.open(OUT / name).convert("RGB")
         check("the file in front is known from the browser itself", until(lambda: r.p.shows(w) == str(p)), w.url); plain = photo("chrome0.png"); say = r.says("Fill in this form, my social is 123-45-6789", w); check("filled in, and the copy is in front", until(lambda: r.p.shows(w) == str(copy)) and "13 of 13" in say, (say, w.url)); a = photo("chrome1.png")
-        check("Chrome draws what was filled in", ImageChops.difference(a, plain).crop((a.width // 4, a.height // 5, a.width, a.height)).convert("L").point(lambda v: 255 * (v > 90)).histogram()[255] > 1500)
-        r.brain.say = {"City or town": ("Berkeley", "the city is Berkeley")}; say = r.says("no, the city is Berkeley", w); b = photo("chrome2.png"); spot = ImageChops.difference(a, b).crop((a.width // 4, 0, a.width, a.height)).getbbox(); check("a correction shows by itself, in one place", spot and spot[3] - spot[1] < 60 and "City or town" in say, (say, spot))
+        check("the browser draws what was filled in", ImageChops.difference(a, plain).crop((a.width // 4, a.height // 5, a.width, a.height)).convert("L").point(lambda v: 255 * (v > 90)).histogram()[255] > 1500)
+        r.brain.say = {"City or town": ("Berkeley", "the city is Berkeley")}; say = r.says("no, the city is Berkeley", w); b = photo("chrome2.png"); spot = ImageChops.difference(a, b).crop((a.width // 4, 0, a.width, a.height)).getbbox()
+        if "leaving?" in say:                 # Firefox takes some filled forms for changed as soon as it shows them, and asks before it shows them anew
+            check("a correction is in the file, and he hears why it does not show", "City or town" in say and "I could not show it" in say and r.reads(copy, p.read_bytes())["City or town"] == "Berkeley", say)
+        else: check("a correction shows by itself, in one place", spot and spot[3] - spot[1] < 60 and "City or town" in say, (say, spot))
     finally: q.kill(); q.wait(30)          # a busy PC takes its time
 
 

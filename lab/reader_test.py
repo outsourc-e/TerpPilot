@@ -5,7 +5,7 @@
     python lab/aside.py lab/reader_test.py claude               the same with the real planner and models: is the answer right, when is its first sentence there
 """
 from here import LAB, ROOT, SCRATCH
-import os, re, sys, threading, time, types
+import os, re, sys, threading, time, types, urllib.request
 sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
 from reader_pages import BOOK, LOG, OUT, P, serve, show, shut
 import reader, pc, reflex
@@ -185,12 +185,18 @@ def read(t):
     H = Host(Mind("Fine. That is all."), t.h, dict(system=1)); H.desktop = t.d; H.system = system.System.__new__(system.System); S = reader.Reader(H); H.live = False
     got = []; prompt = lambda: H.mind.asked[-1][0]
     def ask(win, **step): H.mind.asked.clear(); H.spoken.clear(); S.serve(dict(do="page", **step), win); return True
-    w = t.visit("/lease.pdf", .5); check("a PDF of 30 pages, right after it opened", lambda: got.append(S.read(w)) is None and got[0].pages == 30 and not got[0].gaps and "[Page 23]\n23. Deposit" in got[0].text and "3,150" in got[0].text, 7000)
+    fox = __import__("gecko").ours(t.hwnd)
+    if fox:                                     # it only has the words of the pages around the one that shows, so one that lies on this PC is read from there
+        w = t.visit("/lease.pdf", .5); check("a PDF on a website: what there is of it, line by line, and it says how much that is", lambda: (lambda x: "1. Parties\nThis part sets out" in x.text and 0 < x.pages < 30 and x.gaps == [f"only {x.pages} of 30 pages, because Firefox has only those around the one that shows"])(S.read(w)), 3000)
+        with urllib.request.urlopen(t.base + "/lease.pdf") as f: (OUT / "a lease.pdf").write_bytes(f.read())
+        old = t.lc.pages()[0]["id"]; t.lc.tab((OUT / "a lease.pdf").as_uri(), False); t.lc.api("/json/close/" + old); time.sleep(1.5); w = t.d.current()
+    else: w = t.visit("/lease.pdf", .5)
+    check("a PDF of 30 pages, right after it opened", lambda: got.append(S.read(w)) is None and got[0].pages == 30 and not got[0].gaps and "[Page 23]\n23. Deposit" in got[0].text and "3,150" in got[0].text, 7000)
     check("and once it is loaded", lambda: S.read(w).pages == 30, 900)
     check("it knows which page shows", lambda: S.read(w).near.startswith("Page 1 is showing.\n1. Parties"))
-    check("a part of it only: it knows how much", lambda: (lambda x: x.gaps and re.fullmatch(r"only the first \d+ of 30 pages, because the rest is still loading", x.gaps[0]))((w.travel("reload"), time.sleep(.7), S.read(w, .3))[2]))
+    fox or check("a part of it only: it knows how much", lambda: (lambda x: x.gaps and re.fullmatch(r"only the first \d+ of 30 pages, because the rest is still loading", x.gaps[0]))((w.travel("reload"), time.sleep(.7), S.read(w, .3))[2]))
     S.read(w); w.chord("ctrl+a"); time.sleep(.5); check("marked text in a PDF", lambda: "Parties" in S.marked(w))
-    w = t.visit("/book"); check("a page with a thousand parts", lambda: "9th of every month" in S.read(w).text, 900)
+    w = t.visit("/book"); check("a page with a thousand parts", lambda: "9th of every month" in S.read(w).text, 2500 if fox else 900)
     check("none marked: it says so", lambda: ask(w, about="marked", ask="explain the part i marked") and "Nothing is marked" in H.words() and not H.mind.asked)
     t.js(t.MARK); time.sleep(.3); check("the marked part, with what stands around it", lambda: ask(w, about="marked", ask="explain the part i marked") and "He marked this:\nIn part 501 we" in prompt() and "Part 502" in prompt() and len(prompt()) < 8000)
     check('"sum this up" with something marked is about that', lambda: ask(w, about="sum", ask="sum this up") and "He marked this:" in prompt() and ask(w, about="sum", ask="sum this page up") and "He marked this:" not in prompt())

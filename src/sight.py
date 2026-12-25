@@ -396,6 +396,7 @@ class Sight:
         send = send or (lambda window, tool, **args: window.hands.call(tool, **args))
         start, r = time.perf_counter(), dict(ok=True, text="")
         x, y = middle(self.outer(row["box"]))
+        still = text is not None and getattr(window, "fox", False) and window.near((x, y, x, y))
         if hasattr(window, "tap"):
             window.tap(round(x), round(y))
         else:
@@ -403,8 +404,10 @@ class Sight:
             r = send(window, "click", target=dict(kind="window", **window.at), x=round(x - corner[0]), y=round(y - corner[1]))
         if r["ok"] and text is not None:
             time.sleep(.08)
-            if hasattr(window, "tap"):
-                window.write(str(text), False)
+            if still and not still():               # the press can be lost, and it would go into what he is writing
+                r = dict(ok=False, text="that did not take the cursor, so nothing was typed")
+            elif hasattr(window, "tap"):
+                window.write(str(text), False, **dict(still=still) if still else {})
             else:
                 r = send(window, "type_text", **window.at, text=str(text))
         return dict(ok=r["ok"], text=r["text"], ms=round(1000 * (time.perf_counter() - start), 1))

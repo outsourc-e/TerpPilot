@@ -485,7 +485,7 @@ class Watch:
             return self.pressed(row, hwnd)
         if keys == "shift+enter" or plain == "space" or plain == "delete" and row and row["role"] in BOXES or keys == "enter" and not b:
             return                              # a part of the text, or nothing this can repeat
-        if keys == "enter" and "Omnibox" in (b["row"]["el"].CurrentClassName or ""):
+        if keys == "enter" and page.BARS.search(b["row"]["el"].CurrentClassName or ""):
             self.box = None
             return self.lead(hwnd)
         if keys == "enter" and not b["secret"] and self.lines(b):       # a new line, or does this chat send with enter? The box tells in a moment
@@ -570,7 +570,7 @@ class Watch:
             if not any(d["do"] == "yours" and d["name"] == about["name"] for d in self.steps):
                 self.add("yours", about)
             return
-        if now == was or not now or "Omnibox" in about["auto"] or not about["app"]:
+        if now == was or not now or page.BARS.search(about["auto"]) or not about["app"]:
             return
         more = len(was) > 60 and now.startswith(was)
         same = lambda d: d["do"] == "set" and all(d[k] == about[k] for k in ("name", "nth", "hwnd"))

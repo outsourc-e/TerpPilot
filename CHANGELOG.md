@@ -14,7 +14,7 @@ The biggest step so far. It understands what you point at, speaks five more lang
 - **Everyday requests in five more languages, at once.** German, Spanish, French, Portuguese and Italian need no model for them any more, and what it asks you a yes for is in your language. Choose it in Settings, Language. Try this: "Weck mich morgen um halb acht."
 - **Captions on anything that plays.** Small white lines at the bottom of the screen, made on your PC, also translated into English. They stay until you stop them or it goes quiet. "Hear what the PC plays" has to be on in Settings. Try this: "Put captions on this video."
 - **It presses what moves.** One target after another as they appear, without a model. Try this: "Press the green ones, not the red ones."
-- **Firefox, and browsers made from it.** From about version 143 on. Tabs, pages and scrolling work much as they do in Chrome. What is missing there is under Known gaps. Try this: "Go to the tab with my mail."
+- **Firefox, and browsers made from it.** From about version 143 on. Tabs, pages, forms, web mail, dragging, videos and reading along work much as they do in Chrome, also while Firefox lies behind another window. What is missing there is under Known gaps. Try this: "Go to the tab with my mail."
 - **Your terminals.** It types into Git Bash and into the Windows Terminal tab you see while you work in another window, and shows you the text first. Never into vim, less or a question for a password. Try this: "Paste that into the terminal."
 - **Drag and drop that arrives.** It holds on until the page shows the thing over its target, also when that is far down the list, and tells you where it really ended up. Try this: "Put the film card under Doing."
 - **Count into a Google sheet.** Every number is said back. A name you said without its number is asked for at the end. Try this: "Let me count into this sheet."
@@ -45,6 +45,7 @@ The biggest step so far. It understands what you point at, speaks five more lang
 - **With a model on your own PC the first answer after a start comes in about half the time.**
 - **One broken part no longer takes anything else down.** It costs its own answer only. You are told once which part it is, and `doctor.py` names it with what is wrong.
 - **It can stay open for days.** After your PC slept it comes back by itself, and a question that was open is asked again.
+- Words added to a long mail or note leave its links, its pictures and its end alone, also when you click somewhere else while they are being typed.
 - Undo brings back deleted files also when you have deleted a lot since, and while another program is using the Recycle Bin.
 - The e-mail address of your Claude account is only typed or passed on after your yes.
 - Jobs that need several looks at a web page go on sooner. It notices when a page has stopped changing instead of waiting a fixed time, and when the page changes while it is thinking, it looks again instead of pressing on the old one.
@@ -60,7 +61,8 @@ The biggest step so far. It understands what you point at, speaks five more lang
 - It asks a little more often than before, above all while something else is speaking on the PC. A voice much like yours, as loud as you, can still pass for you.
 - No native speaker has checked the five languages yet, and most words on the bar and in Settings stay English.
 - Firefox, Brave, Vivaldi and Opera were tried in their newest versions, each with a new profile on a fresh Windows. Not tried: tabs in groups, pinned tabs, a split view, Zen and Arc. Please [tell us](https://github.com/OnlyTerp/TerpPilot/issues) how it does in yours.
-- In Firefox it cannot keep a page scrolling by itself, find words that a page only loads further down, or tell which tab makes sound. To a box with links or pictures in it, it adds words only while Firefox is in front. Your stream title and whole Google sheets need Firefox in front too: it comes up for a moment, but not over a game or while others see your screen. In a low, empty box "new line" becomes a space.
+- While you work in one window of Firefox, it does not type into another one: Firefox would give you those letters. Whole texts for a box, presses and scrolling still work there, and it tells you what has to wait. For your stream title and a whole Google sheet, the window it needs comes to the front for a moment, but not while others see your screen.
+- In Firefox, a PDF on a website is read only as far as Firefox has drawn it, and YouTube's live chat cannot be read. What you had marked there before TerpPilot looked at the window for the first time is not known to it: mark it once more.
 - Windows Terminal was tried with a stand-in. Git Bash is read from its picture, so a letter can be wrong.
 - Screen sharing was tried for real in Chrome only. Zoom, Teams, Discord and Firefox are recognised by their windows, and it takes about two seconds.
 - Counting cannot tell voices apart: what somebody else in the room says clearly is counted too.

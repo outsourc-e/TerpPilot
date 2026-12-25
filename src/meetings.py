@@ -121,7 +121,7 @@ class Call:
         a, self.parts = page.client(), {}
         try:
             top = a.ElementFromHandle(self.hwnd)
-            for part in [page.showing(top, self.hwnd)] if self.web else [top] + [a.ElementFromHandle(h) for h in beside(self.pid, self.hwnd)]:          # the page he sees: in Firefox those of the tabs behind are in there as well
+            for part in [page.awake(top, self.hwnd)] if self.web else [top] + [a.ElementFromHandle(h) for h in beside(self.pid, self.hwnd)]:          # the page he sees: in Firefox those of the tabs behind are in there as well
                 found = part and part.FindAllBuildCache(4, buttons(a), a.wanted)
                 for i in range(found.Length if found else 0):
                     e = found.GetElement(i)

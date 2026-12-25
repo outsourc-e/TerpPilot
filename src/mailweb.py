@@ -352,9 +352,10 @@ class Mailweb:
         return text
 
     # ---- finding
-    def search(self, window, query):
-        """The mails that the mail app finds for this, those that show. It takes a moment, and until then the old list stands there."""
-        had, google = [m["label"] for m in mails(window)], site(window.url)[0] == "google"
+    def search(self, window, query, still=None):
+        """The mails that the mail app finds for this, those that show. It takes a moment, and until then the old list stands there. still: from staying(), if more than one search belongs to it."""
+        had, home = [m["label"] for m in mails(window)], site(window.url)
+        google, still = home[0] == "google", still or pilot.staying(window)
         there = (lambda: unquote_plus(window.url).endswith("#search/" + query)) if google else lambda: "/id/" not in window.url
         try:
             if not google:
@@ -362,9 +363,14 @@ class Mailweb:
             if there():
                 had = None
             else:
-                window.visit(window.url.partition("#")[0] + "#search/" + quote(query, safe=":()"))       # only the part behind the # changes, so the page is not loaded anew
+                pilot.visits(window, window.url.partition("#")[0] + "#search/" + quote(query, safe=":()"), still)       # only the part behind the # changes, so the page is not loaded anew
+        except page.Moved:                  # what he looks for would be typed into the tab he went to
+            raise
         except Stop:                        # then by the search box, the first one on the page. A window without an address bar has only that
-            box = next((r for r in window.steady().body if r["web"] and r["role"] in ("Edit", "ComboBox")), None)
+            still()
+            now = window.steady()               # one look for both: between two he can go to another tab
+            still()                             # and during that one: both can be his mail, of two accounts
+            box = next((r for r in now.body if r["web"] and r["role"] in ("Edit", "ComboBox")), None) if home[0] and site(now.url) == home else None
             if box is None or not window.seek(box, query):
                 raise Trouble("I cannot find the search box of this mail page" if box is None else "the search box did not take the words")
         began, last, since = time.perf_counter(), None, 0
@@ -376,6 +382,7 @@ class Mailweb:
                 last, since = now, t
             return there() and not w.loading() and t - since > .25 and t - began > (2.5 if now == had else 1.5 if not now else 0)      # the same list as before, or none: that can still change
         self.wait(window, ready)
+        still()                             # or what it finds there are not his mails, and the next search would go into that page
         return mails(window)
 
     @staticmethod
@@ -388,7 +395,8 @@ class Mailweb:
         who, about = self.of(step)
         if not who and not about:
             raise Trouble("say who it is from, or words that stand in it")
-        return self.search(window, f"from:({who}) {about}".strip() if who else about) or who and self.search(window, f"{who} {about}".strip()) or []
+        still = pilot.staying(window)
+        return self.search(window, f"from:({who}) {about}".strip() if who else about, still) or who and self.search(window, f"{who} {about}".strip(), still) or []
 
     def one(self, got, step):
         """The one he means: the only one, the newest if he said so, or the only one whose sender and subject say all of his words."""
@@ -444,9 +452,7 @@ class Mailweb:
     def editor(window):
         """The box for a mail: the one with more than one line."""
         boxes = [r for r in window.body if r["role"] in ("Edit", "ComboBox", "Document") and r["web"]]
-        high = window.fox and 60 * (page.u.GetDpiForWindow(page.w.HWND(window.at["window_id"])) or 96) / 96
-        many = (lambda r: r is not boxes[0] and r["at"][3] - r["at"][1] > high) if high else window.lines       # Firefox does not say it: there it is a high one, and never the first on the page, which is the one to search in
-        return next((r for r in reversed(boxes) if r["role"] != "ComboBox" and not r.get("is_password") and many(r)), None)
+        return next((r for r in reversed(boxes) if r["role"] != "ComboBox" and not r.get("is_password") and window.lines(r)), None)
 
     def of_another(self, window, box):
         """Does this empty box belong to a mail to somebody else? A new mail has a line for its subject over it. In an answer there is none, or it says "Re:" and the subject of the open mail."""
@@ -498,10 +504,11 @@ class Mailweb:
         if not window.value_of(box).strip():
             window.set(box, text)
         else:
-            window.tap(*window.reach(box))
-            time.sleep(.06)
+            if not (mine := window.aim(box)):
+                raise Trouble("the box for the reply did not take the cursor, so nothing was typed")
             window.chord("ctrl+home")
-            window.write(text + "\n\n", True)
+            if window.letters(box, mine, text + "\n\n", True) < len(text) + 2:
+                raise Trouble("the cursor went on to another box, so not all of the reply is there")
         if not self.wait(window, lambda w: (b := self.editor(w)) and flat(text) in flat(w.value_of(b)), 2):
             raise Trouble("the box does not show the whole text")
 
@@ -706,10 +713,12 @@ class Mailweb:
         return self.says(f'"{e["title"]}" is a calendar file in your downloads now, and I opened it: {at}.')
 
     @staticmethod
-    def visited(side, url):
+    def visited(side, url, still):
         """On a busy PC the address bar may miss a letter. Then nothing was opened, and it is typed again."""
         try:
-            side.visit(url)
+            pilot.visits(side, url, still)
+        except page.Moved:
+            raise
         except Stop:
             return site(side.url)[0] == site(url)[0]
         return True
@@ -757,7 +766,10 @@ class Mailweb:
             side.chord("ctrl+t")
             if not undo.until(lambda: showing(hwnd).get("id") not in had | {None}, 3):
                 raise Trouble("the browser did not open another tab")
-            if not undo.until(lambda: self.visited(side, url), 2):
+            still = pilot.staying(side)
+            if showing(hwnd).get("id") in had:
+                raise Trouble("another tab came to the front, so the calendar was not opened")
+            if not undo.until(lambda: self.visited(side, url, still), 2):
                 raise Trouble("the browser did not take the address of the calendar")
         else:
             side, was = desk.go(url), None

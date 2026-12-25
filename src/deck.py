@@ -16,7 +16,7 @@ import pc
 
 SKIP = {"next": "ytp-next-button", "previous": "ytp-prev-button"}
 VIDEO = re.compile(r"youtube\.com/(?:watch|shorts/|live/)")
-TITLE = re.compile(r".\s-\sYouTube(?:\s-\s|$)")            # while a page is drawn anew its address can be missing
+TITLE = re.compile(r".\s-\sYouTube(?:\s[-—]\s|$)")            # while a page is drawn anew its address can be missing
 PLAIN = re.compile(r"(?i)(play|pause)(?: video| \(k\)| \(space\))?")       # a site's own button, when it has just the one
 WINDOWS = "windows"
 TEST = os.path.basename(os.path.dirname(os.path.abspath(sys.argv[0]))) == "lab"      # a test never presses anything in a browser window that is not its own
@@ -149,7 +149,7 @@ def others(window):
         if page.privacy.names.shut(hwnd, url) if url else page.privacy.names.all():
             continue
         try:
-            doc = page.showing(page.client().ElementFromHandle(hwnd), hwnd)
+            doc = page.awake(page.client().ElementFromHandle(hwnd), hwnd)
         except comtypes.COMError:
             continue
         if doc and (d := Deck(type("Seen", (), dict(at=dict(window_id=hwnd), doc=doc))()).look()):

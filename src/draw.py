@@ -138,6 +138,8 @@ def boxes(words):
 def exact(hit, text):
     """Chrome finds the words and then gives a place some letters further on, one for each paragraph before it. Look back for where they really are."""
     want = re.compile(r"\s+".join(map(re.escape, text.split())), re.I)
+    if want.fullmatch(hit.GetText(-1)):         # as in Firefox, where counting letters goes wrong instead: from one element to the next it can be one too few
+        return hit
     for back in (0, 60, 600, 6000):
         some = hit.Clone()
         some.MoveEndpointByUnit(0, 0, -back)

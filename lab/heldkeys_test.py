@@ -125,7 +125,7 @@ try:
     other.read(); spot = other.point(next(r for r in other.rows.values() if r.get("web") and r["role"] in ("Edit", "ComboBox") and r["at"][3] - r["at"][1] < 60)); pen = strokes.Pen(hwnd, lambda *a: None); lost = []
     for who, do in (("click", lambda: other.tap(*spot, pause=0)), ("pen", lambda: pen.send([(0x201, 1, pen.spot(*spot)), (0x202, 0, pen.spot(*spot))]))):
         for n in range(12):
-            tab.js("a.value = b.value = ''; a.focus(); 1"); g.chars("A", True); do(); g.chars("B", True); time.sleep(.12); got = js("[a.value, b.value]"); got == ["A", "B"] or lost.append((who, got))
+            tab.js("a.value = b.value = ''; a.focus(); 1"); g.chars("A"); do(); g.chars("B"); time.sleep(.12); got = js("[a.value, b.value]"); got == ["A", "B"] or lost.append((who, got))
     check("a click by another part of the app is not overtaken by the next letter", not lost, lost)
     # A ctrl that the browser never saw him let go of
     me, them, now = page.c.windll.kernel32.GetCurrentThreadId(), u.GetWindowThreadProcessId(hwnd, None), (page.c.c_ubyte * 256)()

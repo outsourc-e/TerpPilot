@@ -31,7 +31,7 @@ import sent
 import system
 import undo
 import words
-from pilot import No, Stop
+from pilot import No, Stop, staying, visits
 from pc import Trouble
 
 # home: where the site sends him to his own dashboard. form: the page with title and category, for a site that has one by itself. mine, chat: which pages are his dashboard, and which can show a chat.
@@ -272,12 +272,12 @@ class Onair:
         return site
 
     def window(self, site):
-        """A window of his browser to work in: the one with his dashboard, or else the last one. A Firefox behind other windows comes last, see gecko.raised."""
-        behind = lambda x: getattr(x, "fox", False) and x.at["window_id"] != page.u.GetForegroundWindow()
+        """A window of his browser to work in: the one with his dashboard, or else the last one. While he is in one window of Firefox, its others come last, see gecko.raised."""
+        behind = lambda x: getattr(x, "fox", False) and gecko.elsewhere(x.at["window_id"])
         some = lambda: sorted((x for x in self.browsers() if page.tabs(x.at["window_id"])), key=lambda x: ((key(page.address(x.at["window_id"])) or [""])[0] != site, behind(x)))
         if not (found := some()):
             if gaming.games.at(page.u.GetForegroundWindow()):
-                raise Trouble("I need your browser for that. Open it behind the game, or go to it if it is Firefox, then ask me again")
+                raise Trouble("I need your browser for that. Open it behind the game, then ask me again")
             self.host.desktop.go(SITES[site].home)
             found = some()
         if not found:
@@ -357,6 +357,8 @@ class Onair:
         whose = whose or self.state.get("site") == site and self.state.get("name") or ""
         with gecko.raised(self.host, window, threading.current_thread() is not self.looks), self.aside(window, x.form.format(whose) if x.form and whose else x.home) as side:
             if x.form and not whose:
+                still = staying(side)
+
                 def came():
                     self.check()
                     self.signed_in(side.steady(), x)
@@ -364,7 +366,7 @@ class Onair:
                 whose = undo.until(came, 12)
                 if not whose:
                     raise Trouble(f"{x.called} did not open your dashboard")
-                side.visit(x.form.format(whose))
+                visits(side, x.form.format(whose), still)
             try:
                 form = self.form(side, x)
             except Trouble:
@@ -514,7 +516,7 @@ class Onair:
     def seen(hwnd, site):
         """The lines that chat shows now."""
         a, x = page.client(), SITES[site]
-        doc = page.showing(a.ElementFromHandle(hwnd), hwnd)
+        doc = page.awake(a.ElementFromHandle(hwnd), hwnd)
         if not doc or (talks(doc.GetCurrentPropertyValue(page.VALUE) or "") or [""])[0] != site:
             raise Trouble("the chat is not showing any more")
         if x.list:
@@ -536,6 +538,8 @@ class Onair:
                 got = self.seen(c[3].at["window_id"], c[1])
             except (Trouble, comtypes.COMError):
                 continue
+            if not got and c[1] == "youtube" and page.fox(c[3].at["window_id"]):
+                raise Trouble("Firefox does not say who wrote what in YouTube's chat, so I cannot work with it there. Open the chat in Chrome or Edge")
             if got or c[0]:
                 return c, got
         raise Trouble("your chat is not showing in any window. Open it in a window of its own, it may lie behind the game")

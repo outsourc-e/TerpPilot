@@ -18,6 +18,7 @@ from ctypes import wintypes as w
 import page as pages                                                     # noqa: F401  before comtypes: it sets how that starts
 import comtypes
 from comtypes import COMMETHOD, COMObject, GUID, HRESULT, IUnknown
+from gecko import Input
 from native import k, kind
 from pc import Trouble
 
@@ -40,14 +41,11 @@ class Class(c.Structure):
     _fields_ = [("style", w.UINT), ("proc", PROC), ("a", c.c_int), ("b", c.c_int), ("inst", w.HINSTANCE), ("icon", w.HICON), ("cursor", w.HANDLE), ("brush", w.HBRUSH), ("menu", w.LPCWSTR), ("name", w.LPCWSTR)]
 
 
-class Input(c.Structure):
-    _fields_ = [("size", w.DWORD), ("flags", w.DWORD), ("active", w.HWND), ("focus", w.HWND), ("capture", w.HWND), ("menu", w.HWND), ("moving", w.HWND), ("caret", w.HWND), ("box", w.RECT)]
-
-
 for f, args, back in ((u.CreateWindowExW, [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD, c.c_int, c.c_int, c.c_int, c.c_int, w.HWND, w.HMENU, w.HINSTANCE, c.c_void_p], w.HWND), (u.DefWindowProcW, [w.HWND, w.UINT, w.WPARAM, w.LPARAM], c.c_ssize_t),
                       (u.PeekMessageW, [c.POINTER(Msg), w.HWND, w.UINT, w.UINT, w.UINT], w.BOOL), (u.DispatchMessageW, [c.POINTER(Msg)], c.c_ssize_t), (u.SetLayeredWindowAttributes, [w.HWND, w.DWORD, w.BYTE, w.DWORD], w.BOOL),
                       (u.SetWindowPos, [w.HWND, w.HWND, c.c_int, c.c_int, c.c_int, c.c_int, w.UINT], w.BOOL), (u.DestroyWindow, [w.HWND], w.BOOL), (u.WindowFromPoint, [w.POINT], w.HWND), (u.GetCursorPos, [c.POINTER(w.POINT)], w.BOOL),
                       (u.PostMessageW, [w.HWND, w.UINT, w.WPARAM, w.LPARAM], w.BOOL), (u.GetGUIThreadInfo, [w.DWORD, c.POINTER(Input)], w.BOOL), (u.GetWindowThreadProcessId, [w.HWND, c.POINTER(w.DWORD)], w.DWORD),
+                      (u.SendMessageTimeoutW, [w.HWND, w.UINT, w.WPARAM, w.LPARAM, w.UINT, w.UINT, c.POINTER(c.c_size_t)], c.c_ssize_t), (k.GetCurrentThread, [], w.HANDLE), (k.SetThreadPriority, [w.HANDLE, c.c_int], w.BOOL),
                       (u.RealChildWindowFromPoint, [w.HWND, w.POINT], w.HWND), (u.ScreenToClient, [w.HWND, c.POINTER(w.POINT)], w.BOOL), (k.GetModuleHandleW, [w.LPCWSTR], c.c_void_p), (reg.RegOpenKeyExW, [c.c_void_p, w.LPCWSTR, w.DWORD, w.DWORD, c.c_void_p], c.c_long), (k.CreateEventExW, [c.c_void_p, w.LPCWSTR, w.DWORD, w.DWORD], w.HANDLE),
                       (k.VirtualProtect, [c.c_void_p, c.c_size_t, w.DWORD, c.POINTER(w.DWORD)], w.BOOL)):
     f.argtypes, f.restype = args, back
@@ -72,11 +70,11 @@ def carried(hwnd):
 
 
 class Held:
-    """For as long as this lasts the app believes that the left button is held, and of shift, ctrl and alt only `keys`. Browsers ask for that before they let anything be carried,
+    """For as long as this lasts the app believes that the left button is held, or the one with this number, or with 0 none, and of shift, ctrl and alt only `keys`. Browsers ask for that before they let anything be carried,
     and Windows puts it into every movement it makes up by itself. It takes a thread that does nothing else: the moment it lets go of the app, all is as before."""
 
-    def __init__(self, hwnd, keys=()):
-        self.hwnd, self.down, self.ready, self.end = hwnd, {1, *keys}, threading.Event(), threading.Event()
+    def __init__(self, hwnd, keys=(), button=1):
+        self.hwnd, self.button, self.down, self.ready, self.end, self.rounds, self.puts = hwnd, button, {button, *keys} - {0}, threading.Event(), threading.Event(), 0, 0
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
         self.ready.wait(1)
@@ -85,18 +83,21 @@ class Held:
         me, them, keys = k.GetCurrentThreadId(), u.GetWindowThreadProcessId(self.hwnd, None), (c.c_ubyte * 256)()
         k.SetThreadPriority(k.GetCurrentThread(), 15)       # so that it is not late on a full PC: an app that finds the button up lets go at once
         joined = u.AttachThreadInput(me, them, True)
+        k.SetThreadPriority(k.GetCurrentThread(), 15)                       # it sleeps nearly all the time, but on a busy PC it has to come round in time
 
         def put(down):
             u.GetKeyboardState(keys)
-            if any((keys[x] & 0x80 > 0) != down(x) for x in KEYS):
-                for x in KEYS:
+            if any((keys[x] & 0x80 > 0) != down(x) for x in {*KEYS, self.button}):
+                for x in {*KEYS, self.button}:
                     keys[x] = 0x80 if down(x) else 0
                 u.SetKeyboardState(keys)
+                self.puts += 1
         try:
             end = time.perf_counter() + 15
             while time.perf_counter() < end:
                 if joined:
                     put(lambda x: x in self.down)           # again and again: it is lost when another thread lets go of the app
+                self.rounds += 1
                 self.ready.set()
                 if self.end.wait(.004):
                     break
@@ -104,6 +105,31 @@ class Held:
             if joined:
                 put(lambda x: u.GetAsyncKeyState(x) & 0x8000 > 0)           # as his own hands have it
                 u.AttachThreadInput(me, them, False)
+
+    def let_go(self):
+        """The button is no longer held. Firefox goes by this and not by the message: told of the release too early, it takes it for one more movement, and the page goes on dragging."""
+        self.down = self.down - {self.button}
+        time.sleep(.012)
+        self.told()
+
+    def told(self):
+        """Wait until the app has been told what is held now, however busy the PC is."""
+        was, end = self.rounds, time.perf_counter() + .3
+        while self.rounds < was + 2 and time.perf_counter() < end:          # the first round may have begun before
+            time.sleep(.004)
+
+    def settle(self):
+        """Before the first press: some milliseconds after joining an app, with one of the next messages it fetches, Windows puts its keys right once more. That must be over, or it falls on the press."""
+        end = time.perf_counter() + .2
+        while self.down and self.puts < 2 and time.perf_counter() < end:
+            u.PostMessageW(self.hwnd, 0, 0, 0)
+            time.sleep(.004)
+
+    def read(self, times=3):
+        """Wait until the app has been through what was posted to it, however busy the PC is: what is asked overtakes what is posted, so not just once."""
+        for _ in range(times):
+            time.sleep(.01)
+            u.SendMessageTimeoutW(self.hwnd, 0, 0, 0, 2, 800, c.byref(c.c_size_t()))
 
     def stop(self):
         self.end.set()
@@ -200,7 +226,7 @@ def top(hwnd, p):
         q = w.POINT(p.x, p.y)
         u.ScreenToClient(hwnd, c.byref(q))
         x = u.RealChildWindowFromPoint(hwnd, q)
-        if not x or x == hwnd:
+        if not x or x == hwnd or kind(x) == "MozillaCompositorWindowClass":     # what Firefox paints on. The mouse goes through it
             return hwnd
         hwnd = x
 
@@ -260,6 +286,7 @@ class Trip:
         self.hwnd, self.going, self.show, self.files, self.held = hwnd, going, show, files, held
         self.data, self.may, self.came, self.takes, self.trouble, self.under, self.mid, self.told, self.saw = None, 0, 0, 0, None, None, None, 0, 0
         self.began = self.caught = self.dropped = self.free = self.left = self.given = False
+        self.held_down = None                   # what makes the app believe that the button is held
         self.path, self.keys, self.ready, self.go, self.over = [], 1, threading.Event(), threading.Event(), threading.Event()
         threading.Thread(target=self.run, daemon=True).start()
 
@@ -312,7 +339,7 @@ class Trip:
 
     # ---- on the thread
     def run(self):
-        held = ear = None
+        ear = None
 
         def heard(hook, event, hwnd, *rest):    # another window of its thread takes the mouse: that of OLE, or one that is gone already
             if hwnd and hwnd != self.hwnd and (kind(hwnd) == "CLIPBRDWNDCLASS" or not u.IsWindow(hwnd)):
@@ -324,7 +351,7 @@ class Trip:
                 if self.files is None:
                     ear = u.SetWinEventHook(8, 8, None, call, 0, u.GetWindowThreadProcessId(self.hwnd, None), 0)
                     self.lay()
-                    held = Held(self.hwnd, self.held)
+                    self.held_down = Held(self.hwnd, self.held)
                 self.ready.set()
                 self.pump(self.waits, 10)
                 if self.path:
@@ -334,8 +361,8 @@ class Trip:
             finally:
                 if ear:
                     u.UnhookWinEvent(ear)
-                if held:
-                    held.stop()
+                if self.held_down:
+                    self.held_down.stop()
                 if self.under:
                     ole.RevokeDragDrop(self.under)
                     u.DestroyWindow(self.under)

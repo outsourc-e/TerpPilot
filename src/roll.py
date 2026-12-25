@@ -23,25 +23,29 @@ class Roll:
         if self.on and way == self.way:
             return
         self.stop()
-        if page.fox:                            # there the wheel turns what lies under his own pointer, and the page never says that it is at its end
-            raise RuntimeError("in Firefox I cannot keep a page scrolling by itself yet. Say scroll down, as often as you like")
+        shown = lambda: next((t["id"] for t in pages.tabs(page.at["window_id"]) if t["selected"]), None)
+        gone, tab = page.leaving(), shown()          # for the tab he said it in, before anything is read again
         if not page.doc:
             page.steady()
         box = page.doc.CurrentBoundingRectangle if page.doc else None
         if not box or box.right <= box.left:
             raise RuntimeError("there is no page here to scroll")
+        if not pages.turns_at(page.at["window_id"], *native.free(page.at["window_id"], (box.left, box.top, box.right, box.bottom))):
+            raise RuntimeError(pages.COVERED)
         mark = lambda: [(r["id"], r["at"][1]) for r in page.steady().body[:80]]
         before, stood = mark(), pages.depth(page.doc)
+        if gone():
+            raise RuntimeError(pages.ELSEWHERE)
         self.on, self.way, self.starts = True, way, self.starts + 1
-        threading.Thread(target=self.run, args=(page, -1 if way == "down" else 1, self.starts), daemon=True).start()
+        threading.Thread(target=self.run, args=(page, -1 if way == "down" else 1, self.starts, lambda: shown() != tab, gone), daemon=True).start()
         begun = time.perf_counter()
-        while self.on and (gone := time.perf_counter() - begun) < 4:
+        while self.on and (took := time.perf_counter() - begun) < 4:
             time.sleep(.05)
             pages.nudge(page.doc)
             at = pages.depth(page.doc)
             if mark() != before or None not in (at, stood) and abs(at - stood) > .01:
                 return
-            if gone > 1.5 and (at is None or (at > 99.5 if way == "down" else at < .5)):        # it is not at its end: then a slow PC only says it later
+            if took > 1.5 and (at is None or (at > 99.5 if way == "down" else at < .5)):        # it is not at its end: then a slow PC only says it later
                 break
         self.stop()
         raise RuntimeError("it does not scroll any further that way")
@@ -53,17 +57,15 @@ class Roll:
         was, self.on = self.on, False
         return was
 
-    def run(self, page, sign, mine):
+    def run(self, page, sign, mine, other, gone):
         import page as pages
         hwnd = page.at["window_id"]
-        shown = lambda: next((t["id"] for t in pages.tabs(hwnd) if t["selected"]), None)
-        tab, begun = shown(), time.perf_counter()
+        begun = time.perf_counter()
         last, owed, looked, ended = begun, 0.0, begun, None
 
         def place():
             b = page.doc.CurrentBoundingRectangle
-            x, y = native.free(hwnd, (b.left, b.top, b.right, b.bottom))
-            return (y & 0xFFFF) << 16 | x & 0xFFFF
+            return native.free(hwnd, (b.left, b.top, b.right, b.bottom))
         try:
             spot = place()
         except (pages.comtypes.COMError, AttributeError):       # the page is gone already
@@ -72,7 +74,7 @@ class Roll:
 
         def why_not(now):                       # he went to another tab, or the page is over: then this is done
             nonlocal ended
-            if not u.IsWindow(w.HWND(hwnd)) or u.IsIconic(w.HWND(hwnd)) or shown() != tab:
+            if not u.IsWindow(w.HWND(hwnd)) or u.IsIconic(w.HWND(hwnd)) or other() or gone():
                 return "the page is no longer showing"
             if now - begun > LONGEST:
                 return "it has been going for twenty minutes"
@@ -83,7 +85,7 @@ class Roll:
             time.sleep(.012)
             now = time.perf_counter()
             passed, last = min(now - last, .05), now
-            if now - looked > .5:
+            if now - looked > .5 or gone():
                 looked, why = now, why_not(now)
                 if why and self.starts == mine:
                     self.on = False
@@ -94,5 +96,6 @@ class Roll:
                 continue                        # with ctrl the wheel zooms, with shift it goes sideways; he is pressing one of them
             owed += self.pace * 1.2 * passed            # 120 on the wheel are 100 points on the page
             if owed >= 2 and self.on and self.starts == mine:
-                u.PostMessageW(w.HWND(hwnd), 0x20A, (int(sign * int(owed)) & 0xFFFF) << 16, spot)
+                if not gone() and pages.turns_at(hwnd, *spot):          # or it is covered, and goes on when it shows again
+                    u.PostMessageW(w.HWND(hwnd), 0x20A, (int(sign * int(owed)) & 0xFFFF) << 16, (spot[1] & 0xFFFF) << 16 | spot[0] & 0xFFFF)
                 owed -= int(owed)
