@@ -123,7 +123,7 @@ part(f"{len(kinds.ALL)} meanings")
 # ---- secrets never come out, also when the terminal broke them in two
 key, pat, web, jwt = "sk-" + "ab12CD34" * 4, "ghp" + "_" + "a1B2" * 9, "postgres://app:" + "hunter2@db.example:5432/x", "eyJ" + "hbGciOiJ9" * 2 + "." + "eyJz" * 5 + "." + "Zm9v" * 5
 for text in (f"openai.AuthenticationError: Incorrect API key provided: {key}", f"fatal: Authentication failed for 'https://{pat}@example.com/a/b.git/'", f"ConfigError: cannot connect to {web}", f"ConfigError: bad header Bearer {jwt}", "ConfigError: DB_PASSWORD=hunter2 is refused",
-             "ConfigError: password: hunter2 is wrong", "ConfigError: api_key='hunter2'", "ConfigError: {'password': '" + "hunter" * 2 + "2x'}", "ConfigError: {\"db_password\": \"hunter2 and more\"}", "ConfigError: token hG7fK2mN9pQ4rS8tV1wX3yZ6aB5cD0eF is dead", f"KeyError: '{key}'", "ConfigError: {\"secret\": \"hunter2x\"}"):
+             "ConfigError: password: hunter2 is wrong", "ConfigError: api_key='hunter2'", "ConfigError: {'password': '" + "hunter" * 2 + "2x'}", "ConfigError: --password hunter2", "ConfigError: Command '['mysql', '--password', '" + "hunter2']' failed", "ConfigError: DB_PASSWORD: hunter2", "ConfigError: {\"db_password\": \"hunter2 and more\"}", "ConfigError: token hG7fK2mN9pQ4rS8tV1wX3yZ6aB5cD0eF is dead", f"KeyError: '{key}'", "ConfigError: {\"secret\": \"hunter2x\"}"):
     for lines in ([text], [text[:60], text[60:]] if len(text) > 60 else [text]):
         full = ["Traceback (most recent call last):", '  File "a.py", line 1, in b', *lines]
         got = read.newest(full)

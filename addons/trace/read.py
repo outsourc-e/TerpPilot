@@ -9,11 +9,12 @@ KEYS = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----.*?(?:-----END [\w ]*-----|
 SETS = re.compile(r"(?i)((?:secret|token|passw(?:or)?d|passwd|\bpwd|api[_-]?key|access[_-]?key|private[_-]?key|credential)[\w-]{0,60}[\"']?\s?=>?\s?)(\"[^\"\n]+\"|'[^'\n]+'|[^\s,;&\"')]+)")
 TOLD = re.compile(r"(?i)((?:secret|token|passw(?:or)?d|api[_ -]?key)[\w-]{0,60}[\"']?(?::| is| was) ?[\"']?)(?=[^\s\"']*\d)[^\s\"',]{6,}")
 QUOTED = re.compile(r"(?i)((?:secret|token|passw(?:or)?d|api[_-]?key|access[_-]?key|private[_-]?key|credential)[\w-]{0,60}[\"']\s?:\s?)(?:\"[^\"\n]+\"|'[^'\n]+')")
+GIVEN = re.compile(r"(?i)((?<=--)(?:[\w-]{0,30}-)?(?:secret|token|password|passwd|api-?key)[\"']?,?\s+|(?:(?<=_)(?:secret|token|password|passwd)|(?:secret|api|access|private)_key):\s?)(?:\"[^\"\n]+\"|'[^'\n]+'|[^\s,;&\"')]+)")          # --password x, DB_PASSWORD: x
 LONG = re.compile(r"(?<![\w/\\.+=-])(?=[\w+=-]{0,80}\d)(?=[\w+=-]{0,80}[a-z])(?=[\w+=-]{0,80}[A-Z])[\w+=-]{28,}")          # letters and digits in one heap: whatever it opens, nobody wants to hear it
 
 
 def mask(text):
-    return LONG.sub(HIDDEN, TOLD.sub(r"\1" + HIDDEN, SETS.sub(r"\1" + HIDDEN, QUOTED.sub(r"\1" + HIDDEN, KEYS.sub(HIDDEN, text)))))
+    return LONG.sub(HIDDEN, TOLD.sub(r"\1" + HIDDEN, SETS.sub(r"\1" + HIDDEN, QUOTED.sub(r"\1" + HIDDEN, GIVEN.sub(r"\1" + HIDDEN, KEYS.sub(HIDDEN, text))))))
 
 
 # ---- the lines as the program wrote them ------------------------------------------
