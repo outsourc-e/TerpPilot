@@ -103,11 +103,11 @@ class Addon:
         if window is None or len(text) > 90:
             return None
         act = next((name for name, rule in (("explain", EXPLAIN), ("where", WHERE), ("read", READ), ("open", OPEN)) if rule.fullmatch(text)), None)
-        if act is None:
-            return dict(do="trace", act="open") if self.found and time.monotonic() - self.at < FRESH / 4 and THERE.fullmatch(text) else None
         term = getattr(window, "term", None)
         if not term and not PROGRAMS.search(str(getattr(window, "app", "") or "")):
-            return None                         # on a page the same words belong to somebody else
+            return None                         # on a page or among his files the same words belong to somebody else
+        if act is None:
+            return dict(do="trace", act="open") if self.found and time.monotonic() - self.at < FRESH / 4 and THERE.fullmatch(text) else None
         shown = "\n".join(term.lines[-120:]) if term else str(getattr(window, "text", "") or "")[-12000:]
         return dict(do="trace", act=act) if SIGNS.search(shown) else None
 

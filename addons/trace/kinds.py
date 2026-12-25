@@ -7,17 +7,19 @@ import re
 
 Q = r"[`'\"\u2018\u2019\u201c\u201d]"          # any quotation mark
 IN = r"[^`'\"\u2018\u2019\u201c\u201d]+"       # what stands between two of them
+http = lambda n: r"(?:HTTP(?:/[\d.]+|\w*Error)?|\b[Ee]rror(?: code)?):? \(?%s\b|(?i:status|\bcode|\bresponse|\breturned)[^\d\n]{0,40}\b%s\b|\b%s\b[ :-]{1,3}(?:Client Error|Server Error|Not Found|Unauthorized|Forbidden|Too Many|Bad Gateway|Service Unav|Gateway)".replace("%s", n)          # "expected 500 rows" is no answer of a server
 
 ALL = [
     # ---- the network and the system, in every language
     (r"(?:EADDRINUSE|address already in use|WinError 10048|only one usage of each socket address).*?:(?P<n>\d{2,5})\b", "port {n} is already taken by another program", "Likely an earlier run of the same program is still going."),
     (r"port is already allocated|Bind for \S+:(?P<n>\d+) failed", "that port is already taken, by another container or program", "Likely an older container still runs."),
     (r"port (?P<n>\d{2,5}) (?:is|was) already (?:in use|used|taken|allocated)", "port {n} is already taken by another program", "Likely an earlier run is still going."),
-    (r"EADDRINUSE|address already in use|WinError 10048|Errno 98|only one usage of each socket address", "the port it wants is already taken by another program", "Likely an earlier run of the same program is still going."),
+    (r"EADDRINUSE|[Aa]ddress already in use|WinError 10048|Errno 98|only one usage of each socket address", "the port it wants is already taken by another program", "Likely an earlier run of the same program is still going."),
     (r"(?:ECONNREFUSED|[Cc]onnection refused|connectex).*?:(?P<n>\d{2,5})\b", "nothing answers on port {n}", "Likely the server it wants to reach is not running, or listens on another port."),
     (r"ECONNREFUSED|[Cc]onnection ?refused|WinError 10061|actively refused|[Cc]ouldn't connect to server", "the server it wants to reach turned the connection away", "Likely that server is not running, or listens on another port."),
     (r"ECONNRESET|ECONNABORTED|[Cc]onnection ?(?:was )?(?:reset|aborted|forcibly closed)|WinError 1005[34]|socket hang up|EPIPE|[Bb]roken ?[Pp]ipe", "the other side cut the connection in the middle", "Likely the server went away or gave up on it."),
     (r"(?:ENOTFOUND|EAI_AGAIN|Could not resolve host:?|getaddrinfo failed|UnknownHostException:?|no such host|Name or service not known|Temporary failure in name resolution)(?: (?P<a>[\w.-]+\.[a-z]{2,}))?", "the address of the server was not found", "Likely the name is misspelled, or the internet or VPN is off."),
+    (r"(?i)certificate (?:has|is) expired|CERT_HAS_EXPIRED", "the security certificate of the server has run out", "Likely the server needs a new one, or the clock of this PC is wrong."),
     (r"(?i)CERTIFICATE_VERIFY_FAILED|certificate verify failed|self[- ]signed certificate|unable to (?:get local issuer|verify the first) certificate|PKIX path|SSLHandshake", "the security certificate of the server is not trusted", "Likely a proxy or a self-made certificate stands in between."),
     (r"ENOSPC|[Nn]o space left on device|not enough space on the disk|disk (?:is )?full", "the disk is full", "Likely old builds, caches or containers take the room."),
     (r"EMFILE|[Tt]oo many open files", "too many files are open at the same time", "Likely files are opened in a loop and never closed."),
@@ -75,7 +77,8 @@ ALL = [
     (r"(?i)duplicate key|unique constraint failed|Duplicate entry|UniqueViolation", "that entry is there already, and it may exist only once", "Likely the same thing was put in twice."),
     (r"(?i)foreign key constraint", "that entry belongs to another one that is not there, or that still needs it", "Likely things are put in or deleted in the wrong order."),
     (r"(?i)null value in column " + Q + f"(?P<a>{IN})" + Q + "|NOT NULL constraint failed: (?P<b>[\\w.]+)|Column " + Q + f"(?P<c>{IN})" + Q + " cannot be null", "{a} may not be empty, and nothing was given for it", "Likely the code forgot to fill it in."),
-    (r"(?i)password authentication failed|Access denied for user|Login failed for user|(?:28000|28P01)", "the database did not accept the user or the password", "Likely the settings file has old or missing ones."),
+    (r"(?i)permission denied (?:for|to) (?:table|relation|schema|sequence|database|view|function|create)", "the database does not allow that user to do this", "Likely the user lacks a right, or it is the wrong user."),
+    (r"(?i)password authentication failed|Access denied for user|Login failed for user|SQLSTATE\W{0,3}28000|\b28P01\b", "the database did not accept the user or the password", "Likely the settings file has old or missing ones."),
     (r"(?i)database " + Q + f"(?P<a>{IN})" + Q + " does not exist|Unknown database " + Q + f"(?P<b>{IN})", "there is no database called {a}", "Likely it was never made, or has another name."),
     (r"(?i)database (?:table )?is locked", "another program is writing to the same database", "Likely a second copy is running, or a transaction was left open."),
     (r"(?i)deadlock (?:detected|found)|was deadlocked", "two database jobs wait for each other", "Likely they lock the same rows in a different order."),
@@ -153,7 +156,7 @@ ALL = [
     (r"SyntaxError: Unexpected end of input|unexpected end of file|EOF while parsing|[Uu]nclosed delimiter|reached end of file while parsing", "the file ends in the middle of something", "Likely a closing bracket is missing."),
     (r"SyntaxError: (?:.*?: )?Unexpected (?:token|identifier)(?: " + Q + f"(?P<a>{IN}))?", "it stumbles over {a}, which does not belong there", "Likely a bracket or a comma is missing just before it."),
     (r"Invalid hook call", "a React hook is called in a place where it may not be", "Likely it is outside a component, or React is there twice."),
-    (r"(?i)hydration", "the page from the server and the page in the browser are not the same", "Often a date or a random number is the reason."),
+    (r"(?i)\bhydrat(?:ion|ing)\b", "the page from the server and the page in the browser are not the same", "Often a date or a random number is the reason."),
     (r"Too many re-renders|Maximum update depth", "a component keeps drawing itself again", "Likely a state is set while drawing."),
     (r"(?i)blocked by CORS|Access-Control-Allow-Origin", "the server does not let this page read its answer", "Likely the server has to allow that address."),
     (r"Failed to fetch|NetworkError when|fetch failed|ERR_NETWORK|Network Error", "a request got no answer", "Likely the server is not running, or the address is wrong."),
@@ -227,7 +230,7 @@ ALL = [
     # ---- C and C++
     (r"(?:cannot open (?:source|include) file|C1083.*?):? ?" + Q + f"(?P<f>{IN})|(?P<g>[\\w./-]+\\.h(?:pp)?): No such file", "the header {f} is not found", "Likely its library is not installed, or its folder is not in the search path."),
     (r"undefined reference to " + Q + f"(?P<a>{IN})|LNK20(?:19|01).*?\\b(?P<b>\\w+)\\(|LNK20(?:19|01).*?symbol (?P<c>\\w+)|Undefined symbols", "{a} is used, and nobody says what it does", "Likely a file or a library is missing when it is put together."),
-    (r"LNK1104|cannot open file " + Q + f"(?P<f>{IN})", "the linker cannot open {f}", "Likely the program still runs, or a library is missing."),
+    (r"(?:LNK1104.*?|cannot open file )" + Q + f"(?P<f>{IN})", "the linker cannot open {f}", "Likely the program still runs, or a library is missing."),
     (r"multiple definition of " + Q + f"(?P<a>{IN})|LNK2005", "{a} exists twice", "Likely it is written in a header instead of a source file."),
     (r"(?:undeclared|C2065|[Uu]se of undeclared identifier|was not declared).*?" + Q + f"(?P<a>{IN})|" + Q + f"(?P<b>{IN})" + Q + " (?:undeclared|was not declared)|" + Q + f"(?P<c>{IN})" + Q + ": undeclared", "the name {a} is not known there", "Likely it is misspelled, or an include is missing."),
     (r"implicit declaration of function " + Q + f"(?P<a>{IN})", "the function {a} is used before anybody described it", "Likely an include is missing."),
@@ -240,6 +243,7 @@ ALL = [
     (r"static assertion failed|assertion .*failed|AssertionError|panicked.*assertion|\bassert\b|expect\(received\)", "a check in the code did not hold", "Likely the two values it compares are not the same."),
 
     # ---- the shell
+    (r"\^M: bad interpreter|\^M: (?:command )?not found|\\r'?: (?:command )?not found|\\r': No such file", "the script has the line endings of Windows, and this shell stumbles over them", "Likely an editor or Git changed them."),
     (r"running scripts is disabled|cannot be loaded because|PSSecurityException", "Windows does not let PowerShell run this script", "Likely the rule for scripts is still the strict one."),
     (r"(?:The term )?" + Q + f"(?P<a>{IN})" + Q + " is not recognized|(?P<b>[\\w.-]+): (?:command )?not found|(?i:command not found): (?P<c>\\S+)", "there is no program or command called {a}", "Likely it is not installed, or this terminal was open before it was."),
     (r"[Cc]annot find path " + Q + f"(?P<f>{IN})", "there is no {f} at that place", "Likely the terminal is in another folder."),
@@ -252,11 +256,12 @@ ALL = [
     (r"ENOENT|FileNotFound|NoSuchFile|DirectoryNotFound|No such file or directory|cannot find the (?:file|path|drive)|os error [23]\b", "a file or a folder is not where it looks", "Likely the path is wrong, or it was started from another folder."),
     (r"(?i)EACCES|EPERM|permission ?denied|PermissionError|access (?:to the path .*)?is denied|UnauthorizedAccess|AccessDenied|operation not permitted|os error 5\b", "it is not allowed to do that with a file or a folder", "Likely it is open somewhere else, or belongs to an administrator."),
     (r"(?i)\btimed? ?out\b|ETIMEDOUT|TimeoutE|deadline exceeded|WinError 10060", "it waited for an answer and none came in time", "Likely the other side is slow, or cannot be reached."),
-    (r"\b429\b|[Tt]oo [Mm]any [Rr]equests|rate limit", "the server got too many requests from here", "Likely it works again after a pause."),
-    (r"\b401\b|Unauthorized", "the server wants a sign-in", "Likely a key or a token is missing or too old."),
-    (r"\b403\b|Forbidden", "the server does not allow that", "Likely the account lacks the right to it."),
-    (r"\b404\b", "the server does not know that address", "Likely the path is misspelled."),
-    (r"\b50[0-4]\b|Internal Server Error|Bad Gateway", "the server itself had a problem", "Likely its own log says more."),
+    (r"insufficient_quota|exceeded your current quota|credit balance is too low", "the account has no credit left for that", "Likely the plan or the billing is the reason, and waiting does not help."),
+    (http("429") + "|[Tt]oo [Mm]any [Rr]equests|rate limit", "the server got too many requests from here", "Likely it works again after a pause."),
+    (http("401") + "|Unauthorized", "the server wants a sign-in", "Likely a key or a token is missing or too old."),
+    (http("403") + "|Forbidden", "the server does not allow that", "Likely the account lacks the right to it."),
+    (http("404"), "the server does not know that address", "Likely the path is misspelled."),
+    (http("50[0-4]") + "|Internal Server Error|Bad Gateway", "the server itself had a problem", "Likely its own log says more."),
     (r"^Killed|exit(?:ed with)? code:? 137", "the system ended the program", "Often too little memory is the reason."),
     (r"IllegalArgumentException|ArgumentException|ArgumentNull", "a function got a value that it does not accept", "Likely it is empty or outside of what is allowed."),
     (r"IllegalStateException|InvalidOperationException", "that is not possible at this moment", "Likely something has to be opened or set up first."),

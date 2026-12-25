@@ -100,7 +100,7 @@ part(f"{right} of {all_} are told the same when the terminal breaks their lines"
 
 # ---- no error at all
 for text in ("", "PS C:\\dev> ", "$ ls\nREADME.md  error.py  errors\n$ ", "12 passed in 0.10s", "Build succeeded.\n    0 Warning(s)\n    0 Error(s)", "Found 0 errors. Watching for file changes.", "$ git log --oneline\n1a2b3c4 fix error in cart\n5d6e7f8 handle KeyError\n$ ",
-             "no errors found", "src/cart.py:12: total = 3", "def error():\n    pass", "It is going well at home (see page 3)", "PS C:\\dev> python fix_error.py # Error: old", "Compiled successfully!", "errors: 0, warnings: 2", "0 failed, 3 passed", "PASS src/sum.test.js\n  ✓ throws TypeError: when empty (3 ms)"):
+             "no errors found", "Warning: Each child in a list should have a unique \"key\" prop.", "a.py:3: DeprecationWarning: x is old", "src/cart.py:12: total = 3", "def error():\n    pass", "It is going well at home (see page 3)", "PS C:\\dev> python fix_error.py # Error: old", "Compiled successfully!", "errors: 0, warnings: 2", "0 failed, 3 passed", "PASS src/sum.test.js\n  ✓ throws TypeError: when empty (3 ms)"):
     got = read.newest(text.split("\n"))
     ok("nothing wrong here", got is None, (text, got and voice.explain(got)))
     ok("and it says so", do("explain", term(text)) == "I see no error in this window.")
@@ -123,7 +123,7 @@ part(f"{len(kinds.ALL)} meanings")
 # ---- secrets never come out, also when the terminal broke them in two
 key, pat, web, jwt = "sk-" + "ab12CD34" * 4, "ghp" + "_" + "a1B2" * 9, "postgres://app:" + "hunter2@db.example:5432/x", "eyJ" + "hbGciOiJ9" * 2 + "." + "eyJz" * 5 + "." + "Zm9v" * 5
 for text in (f"openai.AuthenticationError: Incorrect API key provided: {key}", f"fatal: Authentication failed for 'https://{pat}@example.com/a/b.git/'", f"ConfigError: cannot connect to {web}", f"ConfigError: bad header Bearer {jwt}", "ConfigError: DB_PASSWORD=hunter2 is refused",
-             "ConfigError: password: hunter2 is wrong", "ConfigError: api_key='hunter2'", "ConfigError: token hG7fK2mN9pQ4rS8tV1wX3yZ6aB5cD0eF is dead", f"KeyError: '{key}'", "ConfigError: {\"secret\": \"hunter2x\"}"):
+             "ConfigError: password: hunter2 is wrong", "ConfigError: api_key='hunter2'", "ConfigError: {'password': '" + "hunter" * 2 + "2x'}", "ConfigError: {\"db_password\": \"hunter2 and more\"}", "ConfigError: token hG7fK2mN9pQ4rS8tV1wX3yZ6aB5cD0eF is dead", f"KeyError: '{key}'", "ConfigError: {\"secret\": \"hunter2x\"}"):
     for lines in ([text], [text[:60], text[60:]] if len(text) > 60 else [text]):
         full = ["Traceback (most recent call last):", '  File "a.py", line 1, in b', *lines]
         got = read.newest(full)
@@ -172,6 +172,7 @@ do("where", bug)
 for said in ("take me to it", "take me there", "open that file", "go to that line", "show me that line", "open it in my editor"):
     ok(f"quick, after an error was told: {said}", a.quick(said, fine) == dict(do="trace", act="open"), a.quick(said, fine))
 ok("but not everything", not any(a.quick(x, fine) for x in ORDINARY + LEFT if x not in ("open the file",)), [x for x in ORDINARY + LEFT if a.quick(x, fine)])
+ok("nor in front of anything else", not any(a.quick(said, page("a.txt", app)) for said in ("open that file", "take me there", "go to the line") for app in ("explorer.exe", "chrome.exe")))
 real.at -= 500
 ok("and not much later", a.quick("take me to it", fine) is None)
 real.at += 500
@@ -185,7 +186,7 @@ for said in [x for _, x in taken] + LEFT + ["what went wrong " * 5, "explain the
     slow = max(slow, best)
 ok("quick is quick", slow < .002, f"{1000 * slow:.2f} ms")
 t = time.perf_counter()
-for x in ("at " * 3000, "a.b" * 3000 + "(", "'" * 5000, "Error: " * 900, "x: " * 2000, "\\a" * 3000 + ".py:3: ", "/a b" * 1500, "error " + "(" * 4000, "$" * 4000, "PS C:\\" + "a " * 3000, "Can't resolve " * 400, "Table 'a' " * 500, "column a " * 500):
+for x in ("at " * 3000, "a.b" * 3000 + "(", "'" * 5000, "Error: " * 900, "x: " * 2000, "\\a" * 3000 + ".py:3: ", "/a b" * 1500, "error " + "(" * 4000, "$" * 4000, "token" * 300, "password" * 180 + "!", "at " + "/" * 1400, "at " + "a/" * 700 + "'x", "PS C:\\" + "a " * 3000, "Can't resolve " * 400, "Table 'a' " * 500, "column a " * 500):
     for got in (read.newest([x]), read.newest([x[:300]] * 600), read.newest(["Traceback (most recent call last):", '  File "a.py", line 1, in b', "ValueError: " + x])):
         got and (voice.explain(got), voice.read(got), voice.where(got))
 ok("strange text does not hold it up", time.perf_counter() - t < 40, f"{time.perf_counter() - t:.1f} s")

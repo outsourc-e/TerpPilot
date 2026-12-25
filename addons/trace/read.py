@@ -6,13 +6,14 @@ from .kinds import meaning
 HIDDEN = "(hidden)"
 KEYS = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----.*?(?:-----END [\w ]*-----|\Z)|\b(?:sk|pk|rk)[-_][\w-]{12,}|\bgh[pousr]_\w{16,}|\bgithub_pat_\w{16,}|\bglpat-[\w-]{12,}|\bA(?:KIA|SIA)[A-Z0-9]{12,}|\bxox[a-z]-[\w-]{8,}|"
                   r"\bAIza[\w-]{20,}|\beyJ[\w-]{8,}(?:\.[\w-]+){0,2}|\b(?:hf|npm|pypi)[_-]\w{16,}|(?i:(?<=bearer )|(?<=basic ))[\w.~+/=-]{8,}|(?<=://)[^/\s@'\"]+(?=@)", re.S)
-SETS = re.compile(r"(?i)([\w-]*(?:secret|token|passw(?:or)?d|passwd|\bpwd|api[_-]?key|access[_-]?key|private[_-]?key|credential)[\w-]*[\"']?\s?=>?\s?)(\"[^\"\n]+\"|'[^'\n]+'|[^\s,;&\"')]+)")
-TOLD = re.compile(r"(?i)((?:secret|token|passw(?:or)?d|api[_ -]?key)[\w-]*[\"']?(?::| is| was) ?[\"']?)(?=[^\s\"']*\d)[^\s\"',]{6,}")
+SETS = re.compile(r"(?i)((?:secret|token|passw(?:or)?d|passwd|\bpwd|api[_-]?key|access[_-]?key|private[_-]?key|credential)[\w-]{0,60}[\"']?\s?=>?\s?)(\"[^\"\n]+\"|'[^'\n]+'|[^\s,;&\"')]+)")
+TOLD = re.compile(r"(?i)((?:secret|token|passw(?:or)?d|api[_ -]?key)[\w-]{0,60}[\"']?(?::| is| was) ?[\"']?)(?=[^\s\"']*\d)[^\s\"',]{6,}")
+QUOTED = re.compile(r"(?i)((?:secret|token|passw(?:or)?d|api[_-]?key|access[_-]?key|private[_-]?key|credential)[\w-]{0,60}[\"']\s?:\s?)(?:\"[^\"\n]+\"|'[^'\n]+')")
 LONG = re.compile(r"(?<![\w/\\.+=-])(?=[\w+=-]{0,80}\d)(?=[\w+=-]{0,80}[a-z])(?=[\w+=-]{0,80}[A-Z])[\w+=-]{28,}")          # letters and digits in one heap: whatever it opens, nobody wants to hear it
 
 
 def mask(text):
-    return LONG.sub(HIDDEN, TOLD.sub(r"\1" + HIDDEN, SETS.sub(r"\1" + HIDDEN, KEYS.sub(HIDDEN, text))))
+    return LONG.sub(HIDDEN, TOLD.sub(r"\1" + HIDDEN, SETS.sub(r"\1" + HIDDEN, QUOTED.sub(r"\1" + HIDDEN, KEYS.sub(HIDDEN, text)))))
 
 
 # ---- the lines as the program wrote them ------------------------------------------
@@ -63,7 +64,7 @@ class Spot:
 
 
 LIBRARY = re.compile(r"(?i)site-packages|dist-packages|[\\/]lib(?:64)?[\\/]python|python[\w.-]*[\\/]lib[\\/]|\.pyenv[\\/]versions|^<frozen|node_modules|^node:|^(?:internal|events|net|fs|module)(?:[\\/].*)?\.js$|[\\/]?webpack[\\/](?:runtime|bootstrap)|/rustc/|[\\/]rustlib[\\/]|\.cargo[\\/]registry|[\\/]go[\\/](?:src|pkg)[\\/]|"
-                     r"pkg[\\/]mod[\\/]|^(?:chrome|moz)-extension:|^<anonymous>|^native$|[\\/]usr[\\/](?:include|lib)[\\/]|Program Files|Windows Kits|\.nuget[\\/]|[\\/]gems[\\/]|[\\/]vendor[\\/]|^/_/src/")
+                     r"pkg[\\/]mod[\\/]|^(?:chrome|moz)-extension:|^<anonymous>|^native$|\.p(?:yx|xd|xi)$|[\\/]usr[\\/](?:include|lib)[\\/]|Program Files|Windows Kits|\.nuget[\\/]|[\\/]gems[\\/]|[\\/]vendor[\\/]|^/_/src/")
 PACKAGES = re.compile(r"^(?:[\w.]+(?:@[\w.]+)?/+)*(?:java|javax|jdk|sun|kotlin|kotlinx|scala|android|androidx|dalvik|groovy|jakarta|reactor|io\.(?:netty|micrometer|undertow|quarkus)|"
                       r"com\.(?:sun|google|fasterxml|zaxxer|android|mysql|intellij|microsoft)|org\.(?:spring\w*|hibernate|apache|junit|gradle|eclipse|postgresql|mockito|slf4j|jetbrains|codehaus)|System|Microsoft|Xunit|NUnit|MySql|Npgsql|Newtonsoft)\.")
 
@@ -160,8 +161,8 @@ def python(lines, taken):
 
 AT = [re.compile(x) for x in (
     r"^\s*at (?P<name>.+?) in (?P<file>.+?):(?:line|Zeile|ligne|línea) (?P<line>\d+)",                               # C#
-    r"^\s*at (?P<name>(?:[\w.@$/-]+/+)?[\w$.<>/]+)\((?P<file>[\w$-]+\.(?:java|kt|scala|groovy)):(?P<line>\d+)\)",      # Java, Kotlin
-    r"^\s*at (?P<name>(?:[\w.@$/-]+/+)?[\w$.<>/]+)\((?:Native Method|Unknown Source|<generated>|[\w$-]+\.\w+)\)",
+    r"^\s*at (?P<name>[\w.@$/<>-]+)\((?P<file>[\w$-]+\.(?:java|kt|scala|groovy)):(?P<line>\d+)\)",      # Java, Kotlin
+    r"^\s*at (?P<name>[\w.@$/<>-]+)\((?:Native Method|Unknown Source|<generated>|[\w$-]+\.\w+)\)",
     r"^\s*at (?:async )?(?P<name>[^()]*?(?:\[as [^\]]*\])?) ?\((?P<file>[^()]*(?:\([^()]*\)[^()]*)*?):(?P<line>\d+):(?P<col>\d+)\)",        # Node and browsers. A folder of Next.js can have brackets
     r"^\s*at (?:async )?(?P<file>\S.*?):(?P<line>\d+):(?P<col>\d+)\)?(?: \{)?$",
     r"^\s*at (?P<name>[\w$.`<>\[\], ]+)\([^()]*\)(?: \{)?$",                                                             # C# without a file, <anonymous>
@@ -295,6 +296,7 @@ P = r"(?P<file>(?:[A-Za-z]:[\\/]|\.{1,2}[\\/]|[\\/])?[^\s:()\"'<>|*?][^:()\"<>|*
 COMPILE = [(sort, re.compile(x)) for sort, x in (
     ("compile ts", rf"^{P}(?::(?P<line>\d+):(?P<col>\d+) - |\((?P<l2>\d+),(?P<c2>\d+)\): )error (?P<kind>TS\d+): (?P<text>.*)"),
     ("compile cs", rf"^\s*{P}\((?P<line>\d+)(?:,(?P<col>\d+))?\)\s?: (?:fatal )?error (?P<kind>[A-Z]+\d+): (?P<text>.*?)(?: \[[^\]]*proj\])?$"),
+    ("compile cs", r"^\s*(?P<file>(?:[A-Za-z]:)?[^:*?\"<>|]*\.\w+proj) ?: error (?P<kind>[A-Z]+\d+): (?P<text>.*?)(?: \[[^\]]*proj\])?$"),          # what is wrong with the project itself has no line
     ("compile link", r"^\s*(?P<file>[\w.\\/-]+(?:\.obj|\.lib|\.o)?) ?: (?:fatal )?error (?P<kind>LNK\d+): (?P<text>.*)"),
     ("compile link", r"^.*?(?P<text>undefined reference to .*|multiple definition of .*)"),
     ("compile kotlin", rf"^e: (?:file:///?)?{P}(?::(?P<line>\d+):(?P<col>\d+):? |: \((?P<l2>\d+), (?P<c2>\d+)\): )(?P<text>.*)"),
@@ -360,7 +362,7 @@ def powershell(lines, taken):
             spots = [Spot(m["file"], m["line"], m["col"])] if m["file"] != "line" else []
             taken.append(Fault("", re.sub(r"^\S+ : ", "", about), spots, max(up, 0), end, sort="shell", short=not about))
             taken[-1].code = kind[1].split(".")[-1] if kind else ""
-        elif (m := re.match(r"^(?:(\w+): )?((?:[A-Za-z]:\\|/)?[^:*?\"<>|]*\.ps[1m]1?):(\d+)$", x)) and re.match(r"^Line \|", next(iter(lines[n + 1:n + 2]), "")):      # the new one
+        elif (m := re.match(r"^(?:([\w-]+): )?((?:[A-Za-z]:\\|/)?[^:*?\"<>|]*\.ps[1m]1?):(\d+)$", x)) and re.match(r"^Line \|", next(iter(lines[n + 1:n + 2]), "")):      # the new one
             end, text = n + 1, ""
             while end + 1 < len(lines) and re.match(r"^\s*\d*\s*\|", lines[end + 1]):
                 end += 1
@@ -371,10 +373,10 @@ def powershell(lines, taken):
 
 
 WEAK = re.compile(r"^(?:make(?:\[\d+\])?: \*\*\*|npm (?:ERR!|error) (?!code (?:E(?!LIFECYCLE)|\d*E40)|Missing|ERESOLVE|40\d|.*(?:notsup|ENOENT|EACCES|EPERM))|error Command failed|exit status \d|error: could not compile|error: aborting due|collect2: error|clang.*linker command failed|cc1.*:|"
-                  r"BUILD FAILED|FAILURE: Build|Build FAILED|\[ERROR\] (?:Failed to execute goal|COMPILATION ERROR|BUILD|\s*$|To see|Re-run|For more|-> \[|After correct|\[Help)|ERROR: failed to solve|error: (?:subprocess-exited|metadata-generation|legacy-install)|.*ELIFECYCLE|Error: Process completed with exit code|"
+                  r"BUILD FAILED|FAILURE: Build|Build FAILED|\[ERROR\] (?:Failed to execute goal|COMPILATION ERROR|BUILD|\s*$|To see|Re-run|For more|-> \[|After correct|\[Help)|ERROR: failed to solve(?!.*(?:not found|no such file))|error: (?:subprocess-exited|metadata-generation|legacy-install)|.*ELIFECYCLE|Error: Process completed with exit code|"
                   r"FAILED |FAIL\b|--- FAIL|ERROR: Failed building wheel|Found \d+ errors?|error: recipe|error: script|error: Failed to push|error: failed to push|\d+ errors? generated|error: test failed|ninja: |CMake Error: Generator|npm (?:ERR!|error) (?:path|errno|command|syscall|A complete)|.*exited with code [1-9]|webpack .*compiled with)")
 FALSE = re.compile(r"(?i)^\W*(?:0 errors?|no errors?|errors?: 0|error (?:handling|log|page|messages?)\b|.*\b0 (?:failed|errors)\b)")
-PLAIN = re.compile(r"^(?:\[?(?:ERROR|FATAL|CRITICAL|PANIC|Error|error|fatal|Fatal|Uncaught)\b(?: \d+ \(\w+\))?\]?[: ]+(?:\[[^\]]*\] ?)?|(?:docker|git|npm|pip|pnpm|yarn|psql|bash|sh|zsh|cmd|python\d?|node|java|cargo|go|dotnet|mysql|Remote|remote|ssh|curl): (?!warn|notice|\(\d+\) 0)(?:line \d+: )?|npm (?:ERR!|error) |pnpm: |curl: |CONFLICT |✖ | ERR_PNPM_|\s?! \[(?:remote )?rejected\] |Msg \d+, Level|\w+(?:-\w+)+ ?: |Fatal Python error: )(?P<text>.*)")
+PLAIN = re.compile(r"^(?:\[?(?:ERROR|FATAL|CRITICAL|PANIC|Error|error|fatal|Fatal|Uncaught)\b(?: \d+ \(\w+\))?\]?[: ]+(?:\[[^\]]*\] ?)?|(?:docker|git|npm|pip|pnpm|yarn|psql|bash|sh|zsh|cmd|python\d?|node|java|cargo|go|dotnet|mysql|Remote|remote|ssh|curl): (?!warn|notice|\(\d+\) 0)(?:line \d+: )?|npm (?:ERR!|error) |pnpm: |curl: |CONFLICT |CMake Error at |✖ | ERR_PNPM_|\s?! \[(?:remote )?rejected\] |Msg \d+, Level|\w+(?:-\w+)+ ?: |Fatal Python error: )(?P<text>.*)")
 ALONE = re.compile(r"(?i)^(?:/\S+: line \d+: +\d+ )?(?:segmentation fault|access is denied|permission denied|killed$|aborted \(|the system cannot find|bus error|\S+: (?:command )?not found|\S+: .*(?:no such file or directory|permission denied|cannot open shared|is a directory)|"
                    r"'.{1,80}' is not recognized|the term '.{1,80}' is not recognized|.{0,80}command not found|cannot connect to the docker|automatic merge failed|no such file or directory|parse error: |error during connect|out of memory|java: |address already in use|there is not enough space|.{0,60}has terminated|please commit your changes or stash|"
                    r".{0,120}cannot be loaded because running scripts)")
@@ -400,7 +402,7 @@ def shell(lines, taken):
         elif m := re.match(r"^Msg (\d+), Level", x):
             taken.append(Fault(f"Msg {m[1]}", next(iter(lines[n + 1:n + 2]), ""), first=n, last=n + 1, sort="shell"))
             held.add(n + 1)
-        elif head and head.start(1) < 80 and (head[3] or text == head[0].strip()) and not re.match(r"^[✓√]", text):
+        elif head and head.start(1) < 80 and (head[3] or text == head[0].strip()) and not re.match(r"^[✓√]", text) and not head[1].endswith("Warning"):             # nothing stops for a warning
             place = re.match(r"^(\S+\.(?:[cm]?[jt]sx?|vue|svelte)):(\d+)(?::(\d+))? ", text)
             taken.append(Fault(name_of(head), head[3] or "", [Spot(*place.groups(""))] if place else [], n, n, sort="alone"))
         elif (m := PLAIN.match(x)) and (m["text"].strip() or n + 1 < len(lines) and lines[n + 1].strip()):
@@ -427,7 +429,7 @@ def split(lines):
 def newest(lines, term=True):
     """The error that counts, or nothing: of the last run that has one, a real one before the "it failed" of whatever started it. A trace is the last of its run,
     a compiler's error the first, because the others often only come of it."""
-    lines = mask("\n".join(joined([JUNK.sub("", x).replace("\t", "    ").rstrip()[:MOST] for x in lines][-600:], term))).split("\n")
+    lines = mask("\n".join(joined([JUNK.sub("", x).replace("\t", "    ").rstrip()[:MOST] for x in lines[-600:]], term))).split("\n")
     first = [LEAD.sub("", x) for x in lines]
     runs, folders = split(lines)
     taken = []
