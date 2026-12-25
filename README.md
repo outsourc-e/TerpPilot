@@ -132,6 +132,7 @@ It reads the names of the buttons and fields in a window, and looks at a picture
 
 - **Every part swaps.** One small file, `data/setup.toml`, says which brain, voice, ears and add-ons it uses. [setup.example.toml](setup.example.toml) shows every choice.
 - **Your own agents can use it.** Claude Code, Codex or a script can look at windows and work in them over MCP or the command line. It is off until you switch it on, and only you can say yes to anything risky: [docs/AGENTS.md](docs/AGENTS.md).
+- **Your phone can be the remote.** It opens a page from your PC, in your own network, and there you talk or type. It is off until you switch it on and pair the phone, and a yes is only ever given on the PC: [docs/PHONE.md](docs/PHONE.md).
 - **Teach it something new.** `python kit/kit.py new NAME` makes a small working add-on, and [kit/GUIDE.md](kit/GUIDE.md) is written so that a coding agent can go on from there. Add-ons that others write are checked for mistakes, not for bad intentions: read one before you switch it on.
 
 ## Something wrong?

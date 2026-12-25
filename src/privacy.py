@@ -37,6 +37,8 @@ FILES = [("calls", "call logs", True), ("agents.jsonl", "what other programs did
 FILES.append(("deaf.json", "which programs hear keys only in a way of their own", True))
 FILES.append(("games.key", "the key with which your games tell me your numbers", True))
 FILES.append(("backups", "the plans for your backups, which stop with them", True))
+FILES.append(("phones.json", "which phones you paired", True))
+FILES.append(("phone.pem", "the certificate of the page for your phone, while that switch is on", False))
 FILES.append(("trouble.txt", "what went wrong in the window of the bar", True))
 
 # ---- secrets --------------------------------------------------------------
@@ -439,6 +441,11 @@ class Privacy:
             agenda.forget()
         if stream := self.host.addons.get("onair"):
             stream.state, stream.on = {}, None
+        for one in s.phones.list() if getattr(s, "phones", None) else ():         # they are let in from memory, so the file alone is not enough
+            try:
+                s.phones.remove(one["id"])
+            except Exception:
+                pass                            # it is out already, and a file that stays is told below
         left = [name for name, _, goes in FILES if goes and not self.gone(data / name)]
         left += self.notes(0)
         if left:

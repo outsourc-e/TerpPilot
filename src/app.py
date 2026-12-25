@@ -210,11 +210,12 @@ class Errand(queue.Queue):
     window, still = None, staticmethod(lambda: True)        # the window it is about; is it still wanted when its turn comes
     waits = False                                           # he did not ask for it just now, so what he dictates comes first
     begun, late, over = False, False, False                 # it has begun; it was ended because it took too long; whoever waited was told that it is over
+    off = False                                             # whoever asked for it ended it, and it alone: see call_off
 
     def begin(self):
         """Its turn has come. Not if it is over: that must never still run."""
         with self.mutex:
-            self.begun = not self.over and self.still()
+            self.begun = not (self.over or self.off) and self.still()
             return self.begun
 
     def leave(self):
@@ -251,6 +252,8 @@ class Session:
     counted, warned, planned = 0.0, None, -1e9      # since when this call counts against his limit; for which of those the bar said that the end is near; when the plan was looked up
     data, away, worker = "", False, None      # his folder; is a request waiting for the internet; the thread that does what is asked for
     fell = "", 0.0                  # the speech server that failed last, and when
+    phones = None                   # the phones he paired, if that is switched on: see phones.py
+    Errand = Errand                 # for phonedesk.py: this file runs as __main__, and imported there it would be here twice
 
     def __init__(self, push, only=None, logs=DATA / "calls", window_pid=None):
         self.data = Path(logs).parent
@@ -2394,11 +2397,12 @@ class Session:
         finally:
             self.asking.release()
 
-    def wanted(self, what, item, who="", ask="", gone=None, by="", once=False):
+    def wanted(self, what, item, who="", ask="", gone=None, by="", once=False, press=False):
         """A question that he may leave, or answer somewhere else: then `gone` is set and it goes away here. True or False only if he said or clicked so himself,
         None for everything else. Any other question of his own work goes first; this one steps back for it and is put again. ask: how it is said. by: what stands under it.
-        once: something offered to him, which is not put again."""
-        gone, over, lent = gone or threading.Event(), threading.Event(), dict(ask=ask, how="", by=by, once=once)
+        once: something offered to him, which is not put again.
+        press: it is not said at all, and only a click or the approval key is a yes."""
+        gone, over, lent = gone or threading.Event(), threading.Event(), dict(ask=ask, how="", by=by, once=once, press=press)
 
         def left():
             while not over.wait(.1):
@@ -2455,7 +2459,7 @@ class Session:
         p["own"] = "" if lent and lent["ask"] else told     # a yes counts once he was asked for this, in his language. What is asked in words of its own is known by those
         p["quick"], p["shown"], p["reads"] = False, p["at"], effects.reading("\n".join([what, item, card.get("says") or "", card.get("cost") or "", card.get("to") or "", card.get("new") or "", card.get("about") or "", card.get("picked") or "", *(card.get("lines") or ())]),
                                      f"{getattr(self.terppilot, 'goal', '')} {getattr(self.terppilot, 'spoken', '')}" if p["job"] and not who else "") if p["final"] else 0
-        p["aside"] = aside = bool(pc.others(self.host) if who or lent else p["job"] and self.aside())       # what another program asks, or work that started by itself, is not said into his video call: the card has it, and only a click answers it
+        p["aside"] = aside = bool(lent and lent["press"] or (pc.others(self.host) if who or lent else p["job"] and self.aside()))       # what another program asks, or work that started by itself, is not said into his video call: the card has it, and only a click answers it
         if (self.mode == "hush" or reads) and not aside:    # it asks with the card alone, so a spoken yes counts from now on
             p["put"] = p["at"]
         by = lent and lent["by"] or self.behind(who, own)
@@ -2702,12 +2706,13 @@ class Session:
         while self.dictation.on:
             time.sleep(.05)
 
-    def errand(self, text, wait=LATE + 300, window=None, still=None, waits=False):
+    def errand(self, text, wait=LATE + 300, window=None, still=None, waits=False, back=None):
         """One request that did not come from the call: typed into the capsule, or a line of a routine. Gives what came of it.
         wait: it is given up after that many seconds in line, or without getting on. While a question of his is open, his part is awaited, the internet is away or he dictates they are not counted.
         None: it takes as long as it takes. window: the one it is about, if that is not the one in front.
-        still: asked when its turn comes, whether he still wants it. waits: he did not ask for it just now, so what he dictates comes first."""
-        back, epoch = Errand(), self.epoch
+        still: asked when its turn comes, whether he still wants it. waits: he did not ask for it just now, so what he dictates comes first.
+        back: an Errand of the caller's own, so that call_off can end this one."""
+        back, epoch = back or Errand(), self.epoch
         back.window, back.still, back.waits = window, still or back.still, waits
         if waits:
             self.typed_out()
@@ -2756,6 +2761,22 @@ class Session:
             return dict(r, status="error", late=True, say=too_long(len(r.get("steps") or []))) if r["status"] == "stopped" else r
         back.over = True
         return dict(status="error", late=True, say="That took too long. It does nothing more, but what it was doing has not ended yet.")
+
+    def call_off(self, back):
+        """Ends this one request, wherever it is: in line, at work, or waiting for his part. All else goes on, above all what he asked for himself, so this is not stop()."""
+        with back.mutex:                        # its result cannot come in between, so this never ends the request after it
+            back.off, begun = True, back.begun
+            if begun and not back.queue and self.job and self.job[3] is back:
+                self.terppilot.halted = True
+                if self.pending and self.pending["job"]:
+                    self.answer(False, "called off")
+                self.unasked()
+                self.terppilot.serving and self.host.stop(self.terppilot.serving)
+        turns = getattr(self.host, "addons", {}).get("handover")
+        if not begun:
+            back.put(dict(status="stopped", say="Stopped before it began."))         # nobody has to wait until its turn comes, and then it does not run
+        elif turns and turns.back is back:
+            turns.end("Stopped.", turns.turn)
 
     def covered_up(self, step, name):
         """What goes into a box for a password, a code or a card is not shown on the bar and not written down."""
@@ -2881,7 +2902,7 @@ class Session:
             if errand and not errand.begin():
                 errand.put(dict(status="stopped", say="Stopped before it began."))
                 continue
-            self.terppilot.gone = lambda: epoch != self.epoch or bool(errand and errand.late)
+            self.terppilot.gone = lambda: epoch != self.epoch or bool(errand and (errand.late or errand.off))
             sent.BOOK.begin(goal)
             self.active, self.pondering = None if head and not self.alone else goal, False         # with a voice service nobody knows yet whether it is a request
             if not early and not head:
@@ -2965,7 +2986,7 @@ class Session:
                     self.tried_it(goal, upto, r)
             slow.cancel()
             start = head and head.sure or start
-            stopped, turn = r["status"] == "stopped" or epoch != self.epoch or bool(errand and errand.over), r.pop("turn", None)
+            stopped, turn = r["status"] == "stopped" or epoch != self.epoch or bool(errand and (errand.over or errand.off)), r.pop("turn", None)
             if turn and not stopped and door.ask(self.host, "handover", "wait", turn, goal, talk, errand or Errand(), epoch):
                 r["status"], errand = "turn", None      # whoever waits for what comes of it waits until he has done his part
             took = round(1000 * (time.perf_counter() - start))
@@ -3178,6 +3199,8 @@ class Server:
         self.shelled, self.signing, self.waits = False, set(), ""         # what it waits for, before there is a session
         self.first = {}                         # what the start has to know before it goes on, asked ahead: the question -> its answer on the way
         self.early = None                       # reminders that came while the session was still being made
+        self.phones, self.desk, self.phoning = None, None, asyncio.Lock()              # his phone as a remote control, see phones.py and phonedesk.py. Nothing of it is there while the switch is off
+        self.unphoned = ""                      # why it could not be opened, for the panel
         self.data = Path(logs).parent
         self.choices, self.stuck = choices.Choices(self), None       # stuck: starts over, when the start did not work out
         self.settings, path = dict(record=True, listen=False, name="", agents=False, hold="Ctrl+Alt+D", words="", tidy=False, nudge=True, language="en", steps=False, keep=privacy.KEEP, talk=False, wake=False, phrase="Hey Terp", **dict.fromkeys(gaming.wants | gaming.live, True), **access.wants), self.data / "settings.json"
@@ -3186,6 +3209,7 @@ class Server:
         self.settings.update(inbox=False, skip="")             # may his notifications be read, and whose never
         self.settings.update(silent=False)                     # no microphone and no sound, see silent.py
         self.settings.update(news=True)                        # may it look for a new version of itself, see renew.py
+        self.settings.update(phone=False)       # may a phone in his own network that he paired give orders
         try:
             kept = json.loads(path.read_text("utf-8-sig")) if path.exists() else {}
             self.settings.update({k: v for k, v in kept.items() if type(v) is type(self.settings.get(k))})       # an older file may hold settings that are gone
@@ -3247,6 +3271,8 @@ class Server:
             renew.up()
         if m["t"] == "renewed":                 # the new version is there, and waits for this one to end
             return self.closed.set()
+        if self.desk:
+            self.desk.saw(m)
         if m["t"] == "learn word":
             return self.set(words="\n".join(x for x in (self.settings["words"].strip(), m["word"]) if x))
         if m["t"] == "limit":
@@ -3307,6 +3333,8 @@ class Server:
                 outside.key(self.data, True) if self.settings["agents"] else outside.shut(self.data)
             except pc.Trouble as e:
                 self.push(t="note", text=str(e))
+        if "phone" in new:
+            self.phone_line()
         if "language" in new:
             tongue.use(self.settings["language"])
             if self.session:
@@ -3326,6 +3354,67 @@ class Server:
             access.tell(self.push)
             if self.session and access.reads() and not was:
                 self.session.voice.hush()
+
+    def phone_line(self):
+        """Opens or closes the door for his phone, as the switch says."""
+        if self.loop:
+            asyncio.run_coroutine_threadsafe(self.phoned(), self.loop)
+
+    async def phoned(self):
+        """On the server's own loop, one at a time, and each time as the switch stands by then."""
+        async with self.phoning:
+            on, self.unphoned = self.settings["phone"] is True, ""
+            try:
+                import phonedesk                # both here: most people never switch this on
+                import phones
+                if on and self.session:         # without one there is nothing to give orders to yet, and prepare() comes back here
+                    if self.phones is None:
+                        self.desk = phonedesk.Desk(self.session, self)
+                        self.phones = self.session.phones = phones.Phones(self.data, self.desk, lambda **_: asyncio.run_coroutine_threadsafe(self.to_panels(self.phone_state()), self.loop))
+                    await self.phones.open()    # if there is no network yet it goes on trying by itself
+                elif not on:
+                    line = self.phones or phones.Phones(self.data, phonedesk.Desk(None, self))          # what it keeps goes also if it was never open since the start
+                    line.desk.close()
+                    await line.close()
+                    self.phones = self.desk = None
+                    if self.session:
+                        self.session.phones = None
+                    line.forget()
+            except ImportError as e:            # an older installation may lack a package
+                self.unphoned = f"{e.name or 'A part of it'} is missing. Close TerpPilot and run install.cmd -Keep" if on else ""
+            except Exception as e:
+                if type(e).__name__ != "Trouble":
+                    self.unphoned = f"This did not work: {e!r}"[:200]
+                elif not on:                    # a file that another program holds. While it is on, state() says what is wrong
+                    self.unphoned = str(e)
+            await self.to_panels(self.phone_state())
+
+    def phone_state(self):
+        now = self.phones.state() if self.phones else dict(on=False, address="", phones=[], print="")
+        return dict(now, t="phones", why=self.unphoned or now.get("why") or "")
+
+    async def to_panels(self, m, only=None):
+        """Only to the panel, and past push(), which keeps a copy: a code in here lets a phone in."""
+        for ws, role in list(self.others.items()):
+            if role == "panel" and only in (None, ws):
+                with contextlib.suppress(ConnectionError, RuntimeError):
+                    await ws.send_json(m)
+
+    async def phone_asked(self, ws, d):
+        """A button beside the switch. Only the panel has them: nothing else may let a phone in."""
+        line, do, run = self.phones, d.get("do"), asyncio.get_running_loop().run_in_executor
+        why = ""
+        try:
+            if do == "pair" and line:
+                return await self.to_panels(dict(await run(None, line.pair), t="phone code"), ws)
+            if do == "cancel" and line:
+                line.cancel()
+            elif do == "remove" and line:
+                await run(None, line.remove, str(d.get("id")))
+        except Exception as e:                  # five phones already, no network, a file that is held open
+            why = str(e) if type(e).__name__ == "Trouble" else "That did not work"
+        state = self.phone_state()
+        await self.to_panels(dict(state, why=why or state["why"]))
 
     def waits_for(self):
         if self.session:
@@ -3572,7 +3661,7 @@ class Server:
         if role == "panel":
             hears = await asyncio.get_running_loop().run_in_executor(None, self.other_ears)       # the first look loads the speech library, and that takes seconds
             await ws.send_json(dict(t="settings", **self.settings, tongues=tongue.choices(), wrong=tongue.WRONG, ears=hears, client=str(HERE / "terppilot.py")))
-            for m in list(self.latest.values()):
+            for m in [*self.latest.values(), self.phone_state()]:
                 await ws.send_json(m)
         async for m in ws:
             if m.type != WSMsgType.TEXT:
@@ -3587,6 +3676,9 @@ class Server:
                 if self.session:
                     self.session.own.add(d.get("pid"))
                     self.asks(d)                # it says so again when a monitor came or went
+            elif d["t"] == "phone":
+                if role == "panel":
+                    await self.phone_asked(ws, d)
             elif d["t"] == "draw empty":        # nothing left on that screen, so its window goes away
                 self.push(t="shell", do="hide-overlay", screen=d.get("screen"))
             else:
@@ -3760,6 +3852,8 @@ class Server:
         door.ask(self.session.host, "hello", "begin", lambda: self.learned, lambda: self.learn(3))
         self.push(t="ready", voices=VOICES, voice=parts.now()["voice"]["use"], learned=self.learned)
         self.waits_for()
+        if self.settings["phone"] is True:
+            self.phone_line()
         early, self.early = self.early, None
         if early:                               # what came due while it was closed. "Ready" has just wiped it off the bar
             self.push(**dict(getattr(self.session, "rings", dict)() or dict(t="ring"), text=" ".join(early)))
@@ -3962,6 +4056,9 @@ def main(server=None, data=DATA, more=(), ready=None):
             if hwnd:
                 stay_on_top(hwnd)
     finally:
+        if server.phones:
+            with contextlib.suppress(Exception):            # whatever it is, the rest still has to be closed
+                asyncio.run_coroutine_threadsafe(server.phones.close(), server.loop).result(3)
         if server.session:
             server.session.close()
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(window.pid)], capture_output=True, creationflags=0x08000000)

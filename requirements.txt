@@ -2,6 +2,7 @@ aiohttp>=3.13,<4
 anthropic>=0.86,<1
 anyio>=4.12,<5
 comtypes>=1.4.16,<2
+cryptography>=44,<52
 faster-whisper>=1.2.1,<2
 mcp>=1.26,<2
 numpy>=1.26,<3

@@ -25,6 +25,7 @@ Nothing below is included in this repository. You install it yourself, under its
 
   Python packages
     aiohttp                                 Apache-2.0 AND MIT
+    cryptography                            Apache-2.0 OR BSD-3-Clause
     comtypes, pycaw, faster-whisper,
     ctranslate2, onnxruntime, winrt-*       MIT
     anthropic, mcp, anyio                   MIT

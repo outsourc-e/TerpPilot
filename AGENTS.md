@@ -37,6 +37,7 @@ TerpPilot is a voice assistant for Windows that works in the user's own apps. Py
 
 - Never ask for, print or store an API key or password. `-Key` and `key =` take the **name** of an environment variable.
 - Never turn on "Let other agents use this PC" for them, or edit `data/settings.json` to do it. That switch is theirs.
+- Never turn on "Use it from your phone" for them, and never pair a phone or press Allow for one. That is theirs too: [docs/PHONE.md](docs/PHONE.md).
 - Never answer an approval for them, and never weaken the approval rules to make something pass.
 - Never commit `data/`. It holds their calls and memory.
 
@@ -60,6 +61,7 @@ Do not edit `src/` for a new ability. Make an add-on: `python kit/kit.py new NAM
 | `src/voice.py`, `src/speech.py`, `src/ears.py` | live voice, local voice, speech recognition |
 | `src/scribe.py` | ElevenLabs as the ears: what is sent, and when this PC hears by itself |
 | `src/deck.py` | pause, play, next, ads, and moving a video: which player is meant |
+| `src/phones.py`, `src/phonedesk.py`, `src/qr.py`, `src/ui/phone.html` | the phone as a remote control: the door and who gets in, what a phone may do here, the code it scans, and its page |
 | `src/nearby.py` | speech servers: hearing and talking with models that run in another program or on another PC |
 | `src/deck.py` | play, pause and next: the video in front first, then Windows' media controls |
 | `src/reflex.py`, `src/words.py` | short commands that need no model |
