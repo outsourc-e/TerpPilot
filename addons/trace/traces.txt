@@ -796,3 +796,9 @@ Line |
 PS C:\dev> 
 === no hydration | - | unknown sample | !browser
 ValueError: unknown sample: dehydration
+=== a word that is no wait | - | timeout must be positive | !none came in time
+ValueError: timeout must be positive
+=== a number that is no Rust | - | device returned | !every case
+RuntimeError: device returned 0xE0004A
+=== java port | - | port 8080 is already taken
+org.springframework.boot.web.server.PortInUseException: Port 8080 is already in use
