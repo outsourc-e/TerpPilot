@@ -1,0 +1,197 @@
+"""The pilot in real windows, with a brain that reads its answers from a list: python lab/pilot_live.py [gtk3|gtk4|qt]
+
+It gets a screen of its own (lab/desks/x11.sh). Nothing of the user's own is touched, and no model is asked.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+from pathlib import Path
+
+HERE = Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parent.parent), str(HERE.parent.parent / "tests")]
+bad = 0
+
+
+def inside(kind: str) -> int:
+    from fake import FakeBrain, FakeServices, lines
+    from terp.desktops import pick
+    from terp.pilot import Pilot
+
+    state = Path(tempfile.mkdtemp()) / "state.json"
+    desk = pick()                       # before the app: it switches on what apps tell about themselves
+    app = subprocess.Popen([sys.executable, str(HERE.parent / f"practice_{kind}.py"), str(state)], env=dict(os.environ, ACCESSIBILITY_ENABLED="1", QT_LINUX_ACCESSIBILITY_ALWAYS_ON="1"), stderr=subprocess.DEVNULL)      # as install.sh sets it
+    services, asked, events, says = FakeServices(), [], [], [True]
+    brain = FakeBrain(name="scripted")
+
+    def approve(q):
+        asked.append(q)
+        a = says[0]
+        return a() if callable(a) else a
+    pilot = Pilot(desk, services, lambda: brain, lambda web: brain, approve=approve, emit=lambda what, **more: events.append((what, more)))
+    services.keep = pilot.keep
+    seen = lambda: json.loads(state.read_text())
+
+    def until(f, seconds=1.5):
+        end = time.monotonic() + seconds
+        while True:
+            try:
+                if f():
+                    return True
+            except (OSError, ValueError, KeyError):
+                pass
+            if time.monotonic() > end:
+                return False
+            time.sleep(.03)
+
+    def at(name):
+        """The number that a control has now, as the brain would read it from the list."""
+        s = desk.current()
+        r = next((r for r in s.rows if name.lower() in r.name.lower() and r.kind not in ("text", "menu")), None)
+        if r is None:
+            raise LookupError(f"no {name!r} in " + ", ".join(f"{r.id} {r.kind} {r.name!r}" for r in s.rows)[:900])
+        return r.id
+
+    def go(what, goal, *answers, want=lambda o: True, status=None, by=0, pause=0.0, none=False, **how):
+        global bad
+        brain.answers[:] = answers
+        brain.by, brain.pause = by, pause
+        brain.asked.clear(), asked.clear(), events.clear()
+        t = time.perf_counter()
+        try:
+            o = pilot.run(goal, **how)
+        except Exception as e:
+            o = e
+        ms = (time.perf_counter() - t) * 1000
+        if getattr(o, "status", "") == "error" and pilot.wrong:
+            print("       ", "".join(traceback.format_exception(pilot.wrong))[-500:])
+        fine = o is None if none else o is not None and not isinstance(o, Exception) and getattr(o, "status", None) != "error" and (status is None or getattr(o, "status", None) == status) and until(lambda: want(o))
+        bad += not fine
+        print(f"{'ok  ' if fine else 'BAD '} {ms:7.0f} ms  {what}: " + (f"{o.status} | {o.say[:110]!r} | {'; '.join(o.steps)[:140]}" if hasattr(o, "status") else repr(o)), flush=True)
+        if not fine:
+            print("        state", {k: v for k, v in seen().items() if k not in ("password", "notes")}, "\n        asked", asked, "\n        events", [e[0] for e in events][-12:], "\n        last question", repr("".join(brain.asked[-1:])[-300:]), flush=True)
+        return o
+
+    try:
+        if not until(state.exists, 15) or not until(lambda: desk.current() is not None and len(desk.current().rows or (desk.current().read(), desk.current().rows)[1]) > 8, 15):
+            print("BAD  the practice window did not come")
+            return 1
+        print("session:", desk.name, getattr(desk.hands, "name", None), type(desk.current()).__name__, [w.title for w in desk.windows()], flush=True)
+        done = {"do": "done", "say": "Done."}
+        ends = lambda *checks: {"do": "done", "say": "Done.", "expect": list(checks)}
+
+        go("fill a field", "write Ada in the name field", lambda t: lines({"do": "set", "id": at("name"), "value": "Ada Lovelace"}, ends({"id": at("name"), "value": "Ada Lovelace"})), status="done", want=lambda o: seen()["name"] == "Ada Lovelace")
+        go("take it back", "undo that", want=lambda o: seen()["name"] == "" and not brain.asked, quick=True)
+        go("several steps in one answer", "fill the form", lambda t: lines(
+            {"do": "set", "id": at("name"), "value": "Grace"}, {"do": "set", "id": at("country"), "value": "Spain"}, {"do": "click", "id": at("gift wrap")}, ends({"id": at("country"), "value": "Spain"}, {"id": at("gift wrap"), "selected": True})),
+            status="done", want=lambda o: (seen()["name"], seen()["country"], seen()["gift"]) == ("Grace", "Spain", True))
+        go("all of it back with one undo", "undo", want=lambda o: (seen()["name"], seen()["country"], seen()["gift"]) == ("", "Germany", False), quick=True)
+        letter = "Dear all,\nthe lamp has come. It is blue, and it says “hello”.\n" + "It works very well. " * 12 + "\nYours, Ada"
+        go("a long text, poured", "write a letter in the notes", lambda t: lines({"do": "set", "id": at("notes"), "value": letter}, ends({"shows": "Yours, Ada"})), by=12, pause=.02, status="done", want=lambda o: seen()["notes"].strip() == letter)
+        if kind == "gtk4":              # it tells its menus only while they are open, so "save" is for the brain
+            go("a menu, short", "save", quick=True, none=True)
+        else:
+            go("a menu, short", "save", quick=True, want=lambda o: "menu Save" in seen()["log"])
+        go("a menu by its path", "export as plain text", lambda t: lines({"do": "menu", "path": ["File", "Export As", "Plain Text…"]}, done), done, done, status="unproven", want=lambda o: any("Plain Text" in x or x == "menu text" for x in seen()["log"]))
+        go("click by its name, short", "click gift wrap", quick=True, want=lambda o: seen()["gift"] and not brain.asked)
+        go("another tab, short", "click stock", quick=True, want=lambda o: seen()["tab"] == 1)
+        go("scroll, short", "scroll down", quick=True, want=lambda o: seen()["scroll"] > 0)
+        go("and back", "click order", quick=True, want=lambda o: seen()["tab"] == 0)
+
+        says[0] = False
+        go("a no stops it", "place the order", lambda t: lines({"do": "click", "id": at("place order")}, done), status="declined", want=lambda o: len(asked) == 1 and "order" not in seen()["log"])
+        says[0] = True
+        go("a yes does it", "place the order", lambda t: lines({"do": "click", "id": at("place order")}, ends({"shows": "Ordered for"})), status="done", want=lambda o: len(asked) == 1 and "order" in seen()["log"])
+
+        def changed():
+            subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, {str(HERE.parent.parent)!r}); from terp.desktops import pick; s = pick().current(); s.read(); s.set(next(r for r in s.rows if 'name' in r.name.lower() and r.kind != 'text'), 'Somebody else')"], timeout=20, check=True)
+            return True
+        says[0], n = changed, seen()["log"].count("order")
+        go("the window changed while it asked", "place the order", lambda t: lines({"do": "click", "id": at("place order")}, done), want=lambda o: o.status != "done" and seen()["name"] == "Somebody else" and seen()["log"].count("order") == n)
+
+        says[0] = True
+        go("a greyed button", "click refund", lambda t: lines({"do": "click", "id": at("refund")}, done), {"do": "fail", "say": "Refund is greyed out."}, status="fail", want=lambda o: len(brain.asked) == 2)
+        go("done without proof", "place the order", {"do": "done", "say": "Ordered.", "expect": [{"shows": "Ordered for the queen"}]}, {"do": "done", "say": "Ordered.", "expect": [{"shows": "Ordered for the queen"}]}, {"do": "fail", "say": "I could not see it."}, want=lambda o: o.status != "done")
+        go("a question to answer", "what does the window say?", lambda t: {"do": "answer", "say": "It says Ordered." if "Ordered for" in t else "?"}, status="answer", want=lambda o: "Ordered" in o.say)
+        go("the password is not in what the brain reads", "fill it in", {"do": "fail", "say": "x"}, want=lambda o: "hunter2" not in "".join(brain.asked) and "Practice" in brain.asked[0])
+
+        go("numbers over the controls", "show numbers", quick=True, want=lambda o: pilot.chooses("twenty one") and not pilot.chooses("two") and any(e[0] == "numbers" and e[1].get("frames") for e in events))
+        gift, n = seen()["gift"], next((i for i, r in enumerate(pilot._choice[0], 1) if r.label == "Gift wrap"), 0) if pilot._choice else 0
+        go("the number of one of them", str(n), want=lambda o: seen()["gift"] != gift and not brain.asked)
+        go("one of two with the same letters", "click express", quick=True, want=lambda o: seen()["way"] == "Express")
+        go("an option by its name, short", "click standard", quick=True, want=lambda o: seen()["way"] == "Standard")
+        says[0] = True
+        go("a dialog that comes up", "delete all orders", lambda t: lines({"do": "click", "id": at("delete all")}, {"do": "look"}),
+           lambda t: lines({"do": "click", "id": at("cancel")}, done), done, done, want=lambda o: "Delete all orders?" in brain.asked[1] and "kept" in seen()["log"] and len(asked) == 1)
+        go("a box by its name, typed", "write lamp in the name field", lambda t: lines({"do": "click", "id": at("name")}, {"do": "key", "keys": "ctrl+a"}, {"do": "type", "text": "Käse & Äpfel"}, ends({"shows": "Käse & Äpfel"})), status="done", want=lambda o: seen()["name"] == "Käse & Äpfel")
+        go("the other tab", "click stock", quick=True)
+        go("scrolling on and on", "keep scrolling down", quick=True, want=lambda o: pilot.rolling)
+        time.sleep(1)
+        go("until told to stop", "stop scrolling", quick=True, want=lambda o: not pilot.rolling)
+        time.sleep(.3)                  # the window may still draw the last bit
+        rolled = seen()["scroll"]
+        time.sleep(.6)
+        note(rolled > 0 and seen()["scroll"] == rolled, "it rolled, and stands still", rolled)
+        go("back to the form", "click order", quick=True)
+        was = desk.current().frame
+        try:
+            pilot.arm(), pilot._arrange([("", "left half")])
+            f = until(lambda: desk.windows()[0].frame.x < 20 and 700 < desk.windows()[0].frame.w < 860) and desk.windows()[0].frame
+            note(f, "the window on the left half", f)
+            o = pilot.undo()
+            note(until(lambda: abs(desk.windows()[0].frame.w - was.w) < 20), "and back again", (o.say, was, desk.windows()[0].frame))
+        except Exception as e:
+            note(False, "the window on the left half", repr(e))
+
+        import threading
+        threading.Timer(.4, pilot.halt).start()
+        go("stop, in the middle of an answer", "write something long", lambda t: lines({"do": "set", "id": at("notes"), "value": "word " * 400}, done), by=10, pause=.05, status="stopped")
+        gift = seen()["gift"]
+        go("and it works again afterwards", "click gift wrap", quick=True, want=lambda o: seen()["gift"] != gift)
+
+        go("wait for something", "tell me when it says Ordered for Tom", lambda t: lines({"do": "watch", "shows": "Ordered for Tom"}, done), status="done", want=lambda o: any(e[0] == "watch" for e in events))
+        w = next((m["watch"] for e, m in events if e == "watch"), None)
+        first = w and w.look()
+        go("meanwhile it happens", "order it for Tom", lambda t: lines({"do": "set", "id": at("name"), "value": "Tom"}, {"do": "click", "id": at("place order")}, ends({"shows": "Ordered for Tom"})), status="done")
+        looks = [w.look()[0] for _ in range(3)] if w else []
+        note(first == ("nothing", "") and "happened" in looks, "the watch sees it", (first, looks))
+
+        services.closed_to |= {desk.current().app.lower()}
+        go("a closed window is not read", "what is in here?", {"do": "fail", "say": "x"}, want=lambda o: not any("Ordered" in a or "Gift wrap" in a for a in brain.asked))
+        gift = seen()["gift"]
+        go("nor clicked", "click gift wrap", {"do": "click", "id": 1}, {"do": "fail", "say": "x"}, want=lambda o: o.status != "done" and seen()["gift"] == gift)
+        services.closed_to.clear()
+
+        slow = []
+        for _ in range(6):
+            t = time.perf_counter()
+            pilot.run("click gift wrap", quick=True)
+            slow.append((time.perf_counter() - t) * 1000)
+        busy = os.getloadavg()[0] / (os.cpu_count() or 1)
+        note(sorted(slow)[2] < 200 or busy > 1.5, "a short click, under 200 ms on a PC that is not busy", ([round(x) for x in slow], f"load {busy:.1f} for each core"))
+    finally:
+        pilot.halt()
+        app.terminate()
+        app.wait(5)
+    print("all good" if not bad else f"{bad} went wrong", flush=True)
+    return 1 if bad else 0
+
+
+def note(ok, what, got):
+    global bad
+    bad += not ok
+    print(f"{'ok  ' if ok else 'BAD '}             {what}: {got}", flush=True)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["--inside"]:
+        code = inside(a[1])
+        sys.stdout.flush()
+        os._exit(code)
+    sys.exit(subprocess.run(["bash", str(HERE.parent / "desks" / "x11.sh"), "openbox", "--", sys.executable, str(HERE), "--inside", a[0] if a else "gtk3"], timeout=200).returncode)

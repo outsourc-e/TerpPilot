@@ -1,0 +1,442 @@
+"""The desktop, made of a fake window manager, fake apps and fake accessibility. Nothing opens a window."""
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from terp import desktops as D
+from terp.apps import Ambiguous, App, Apps, Started
+from terp.closed import Closed, Shut
+from terp.core import Halt, Rect, Row, Trouble, WindowInfo
+
+
+class Comp:
+    name = "fake"
+
+    def __init__(self):
+        self.list, self.did, self.obeys, self.shot, self.closes = [], [], True, None, True
+
+    def add(self, app, title=None, pid=0, front=True, at=Rect(0, 0, 100, 100), bundle=None):
+        w = WindowInfo(0, app, title or app, False, bundle or app.lower(), pid or 1_000_000_000 + len(self.did) + len(self.list), f"h{len(self.did)}-{len(self.list)}", at)
+        self.did.append(("add", app))
+        self.list.append(w)
+        if front:
+            self.front(w.handle)
+        return w
+
+    def front(self, handle):
+        w = next(w for w in self.list if w.handle == handle)
+        for x in self.list:
+            x.current = x is w
+        self.list.sort(key=lambda x: x is not w)
+
+    def windows(self): return [WindowInfo(**vars(w)) for w in self.list]
+    def activate(self, handle):
+        self.did.append(("activate", handle))
+        if self.obeys:
+            self.front(handle)
+    def act(self, handle, what):
+        self.did.append((what, handle))
+        if what == "close" and self.closes:
+            self.list = [w for w in self.list if w.handle != handle]
+    def move(self, handle, to): self.did.append(("move", handle, to))
+    def screens(self): return [("one", Rect(0, 0, 200, 100), 1.0)]
+    def picture(self, area=None):
+        if self.shot is None:
+            raise Trouble("no pictures here")
+        return self.shot(area)
+
+
+class Mice:
+    name = "fake"
+
+    def __init__(self): self.did = []
+    def __getattr__(self, n):
+        if n in ("key", "type", "hold", "click", "drag", "wheel"):
+            return lambda *a: self.did.append((n, *a))
+        raise AttributeError(n)
+
+
+class Spi:
+    """Accessibility for the windows whose titles are in `speaks`."""
+    speaks: dict = {}
+
+    class AtspiScreen:
+        url = host = ""
+
+        def __init__(self, node, **more):
+            self.node, self.more, self.key, self.pid, self.bundle, self.app, self.is_browser, self.rows, self.reads = node, more, 999, 1, "", node, "Fox" in node, [], 0
+        @property
+        def title(self): return self.node
+        def read(self): self.reads += 1; self.rows = [Row(n, "text", "x") for n in range(5)]; self.url = Spi.speaks.get(self.node) or ""
+        def raise_(self): raise Trouble("not here")
+        def window(self, act): raise Trouble("not here")
+        def twin(self): return type(self)(self.node, **self.more)
+
+    @classmethod
+    def find(cls, pid, title="", app=""): return title if title in cls.speaks else None
+    @classmethod
+    def windows(cls): return [(t, 1000 + n, t, t, n == 0) for n, t in enumerate(cls.speaks)]
+
+
+class Store(Apps):
+    """Installed: Alpha, Beta, Fox (a browser). Starting one is what the test says."""
+    def __init__(self, comp):
+        super().__init__()
+        self.comp, self.started, self.then = comp, [], None
+        self.list = [App(n.lower(), n, exec=[n.lower()], names=(n.lower(),), categories=frozenset(["WebBrowser"] if n == "Fox" else [])) for n in ("Alpha", "Beta", "Fox", "Vault")]
+    def refresh(self, force=False): self._all = {a.id: a for a in self.list}
+    def default(self, mime): return None
+    def folder(self, name): return None
+    def start(self, app, token=""): return self._go(app, None)
+    def browse(self, url, app=None, token=""): return self._go(app or self.browser(), url)
+    def _go(self, app, url):
+        self.started.append((app.id, url))
+        (self.then or (lambda a, u: self.comp.add(a.name)))(app, url)
+        return Started(app)
+
+
+@pytest.fixture
+def desk(tmp_path, monkeypatch):
+    monkeypatch.setenv("TERPPILOT_HOME", str(tmp_path))
+    monkeypatch.setattr(Spi, "speaks", {})
+    monkeypatch.setattr(D, "_LATE", .6)
+    comp = Comp()
+    return D.LinuxDesktop(comp, apps=Store(comp), hands=Mice(), closed=Closed(False), spi=Spi)
+
+
+def test_windows_and_view(desk):
+    a, b = desk.comp.add("Alpha", "one"), desk.comp.add("Beta", "two")
+    assert [(w.number, w.title, w.current) for w in desk.windows()] == [(1, "two", True), (2, "one", False)]
+    s = desk.view(2)
+    assert s.title == "one" and desk.comp.list[0].handle == a.handle and desk.current().key == s.key
+    assert desk.view(1).title == "two"                      # the numbers are those of the list that was given, not of now
+    with pytest.raises(Trouble, match="there is no window 9"):
+        desk.view(9)
+    desk.comp.list = []
+    with pytest.raises(Trouble, match="there is no window 1"):
+        desk.view(1)
+    assert desk.current() is None
+
+
+def test_never_our_own(desk):
+    import os
+    mine, theirs = desk.comp.add("Alpha", pid=1), desk.comp.add("Beta")
+    desk.comp.add("TerpPilot", bundle="com.onlyterp.terppilot")
+    desk.comp.add("python3", pid=os.getpid())
+    desk.comp.add("Shell", bundle="gnome-shell")
+    assert [w.app for w in desk.windows()] == ["Beta", "Alpha"]
+    assert desk.current().app == "Beta"
+    desk.comp.front(mine.handle)
+    assert desk.current().app == "Alpha"
+    desk.comp.front(desk.comp.list[-1].handle)              # ours comes up: the one before still counts
+    desk.comp.list.append(desk.comp.list.pop(0))
+    assert desk.current().app in ("Alpha", "Beta")
+
+
+def test_the_last_one_in_front_counts_while_ours_is(desk):
+    a, b, own = desk.comp.add("Alpha"), desk.comp.add("Beta"), desk.comp.add("TerpPilot", bundle="terppilot")
+    desk.comp.front(a.handle)
+    assert desk.current().app == "Alpha"
+    desk.comp.list = [w for w in desk.comp.list if w.handle != a.handle] + [w for w in desk.comp.list if w.handle == a.handle]
+    for w in desk.comp.list:
+        w.current = w.handle == own.handle
+    assert desk.current().app == "Alpha"
+
+
+def test_password_question_in_front(desk):
+    desk.comp.add("Alpha")
+    desk.comp.shot = lambda area: b""
+    desk.comp.add("Agent", "Authentication Required", bundle="polkit-gnome-authentication-agent-1")
+    assert desk.current() is None and desk.guarded() and [w.app for w in desk.windows()] == ["Alpha"]
+    with pytest.raises(Trouble, match="asking for a password"):
+        desk.picture()
+
+
+def test_password_question_that_only_accessibility_knows(desk):
+    desk.comp.add("Alpha")
+    desk.comp.shot = lambda area: png(200, 100, 0)
+    assert desk.picture()
+    Spi.speaks = {"gcr-prompter": ""}
+    with pytest.raises(Trouble, match="asking for a password"):
+        desk.picture()
+
+
+@pytest.mark.parametrize("title, off", [("Open File", False), ("Save As", False), ("Share Screen", True), ("Remote Desktop", True), ("Allow access to files", True), ("", True)])
+def test_portal_windows(title, off):
+    assert D.off_limits(WindowInfo(0, "Portal", title, bundle="xdg-desktop-portal-gnome")) is off
+
+
+def test_speaking_and_blind(desk):
+    Spi.speaks = {"one": ""}
+    desk.comp.add("Alpha", "one", pid=77)
+    s = desk.current()
+    assert s is desk.current() and s.app == "Alpha" and s.pid == 77 and s.twin().key == s.key and not isinstance(s, D.BlindScreen)
+    desk.comp.add("Beta", "two")
+    b = desk.current()
+    assert isinstance(b, D.BlindScreen) and b.rows == [] and b.key != s.key and b is desk.current()
+    for do in (lambda: b.press(Row(1, "button", "x")), lambda: b.set(Row(1, "field", "x"), "y"), lambda: b.menu(["File"]), lambda: b.replace("x")):
+        with pytest.raises(Trouble, match="does not tell me"):
+            do()
+
+
+def test_it_begins_to_speak_later(desk):
+    desk.comp.add("Alpha", "one")
+    key = desk.current().key
+    Spi.speaks = {"one": ""}
+    desk._made = {k: (s, at - 10) for k, (s, at) in desk._made.items()}
+    assert not isinstance(desk.current(), D.BlindScreen) and desk.current().key == key
+
+
+def test_a_window_without_a_process_or_a_title(desk, monkeypatch):
+    monkeypatch.setattr(Spi, "windows", classmethod(lambda c: [("node", 0, "Alpha", "", True), ("other", 0, "Beta", "", False)]))
+    desk.comp.add("Alpha", "one")
+    assert getattr(desk.current(), "node", None) == "node"
+
+
+def test_not_the_other_window_of_the_same_program(desk, monkeypatch):
+    Spi.speaks = {"one": ""}
+    monkeypatch.setattr(Spi, "find", classmethod(lambda c, pid, title="", app="": "one"))
+    desk.comp.add("Alpha", "one", pid=77)
+    desk.comp.add("Alpha", "drawing", pid=77)
+    assert isinstance(desk.current(), D.BlindScreen)
+
+
+def test_blind_keys_and_mouse(desk):
+    a = desk.comp.add("Alpha", at=Rect(10, 10, 80, 80))
+    s = desk.current()
+    desk.comp.add("Beta")
+    s.type("hello")
+    assert desk.comp.list[0].handle == a.handle             # brought to the front first
+    s.key_press("ctrl+s")
+    s.touch({"do": "point", "x": 20, "y": 30, "how": "double"})
+    s.touch({"do": "drag", "from": [11, 11], "to": [50, 50], "seconds": 1})
+    s.touch({"do": "wheel", "way": "up"})
+    s.touch({"do": "hold", "keys": "w", "seconds": 99})
+    s.scroll("down")
+    assert desk.hands.did == [("type", "hello"), ("key", "ctrl+s"), ("click", 20, 30, "double"), ("drag", [(11, 11), (50, 50)], 1.0), ("wheel", 50, 50, "up", 3), ("hold", "w", 10.0), ("wheel", 50, 50, "down", 5)]
+    for act in ({"do": "point", "x": 5, "y": 5}, {"do": "point"}, {"do": "point", "x": "a", "y": 1}, {"do": "drag", "from": [20, 20], "to": [500, 20]}, {"do": "point", "x": 20, "y": 20, "how": "twice"}, {"do": "burn", "x": 20, "y": 20}):
+        with pytest.raises(Trouble):
+            s.touch(act)
+    with pytest.raises(Trouble, match="one line"):
+        s.type("rm x\n")
+    desk.comp.add("Beta")
+    desk.comp.obeys = False
+    with pytest.raises(Trouble, match="did not come to the front"):
+        s.type("lost")
+    desk.comp.list = []
+    with pytest.raises(Trouble, match="is gone"):
+        s.read()
+
+
+def test_private(desk):
+    desk.closed.all = [Shut("Beta")]
+    desk.comp.add("Alpha")
+    desk.comp.add("Beta", "my diary")
+    s = desk.current()
+    assert [w.title for w in desk.windows()] == ["(private)", "Alpha"] and "diary" not in repr(desk.windows())
+    assert desk.closed.is_private(desk.windows()[0])
+    for do in (s.read, lambda: s.type("x"), lambda: s.key_press("a"), lambda: s.touch({"do": "point", "x": 1, "y": 1})):
+        with pytest.raises(Trouble, match="private"):
+            do()
+    assert desk.hands.did == []
+    s.window("minimize")                                    # that is allowed
+    desk.view(1)
+    desk.comp.add("KeePassXC", "Passwords", bundle="org.keepassxc.keepassxc")
+    assert desk.windows()[0].title == "(private)"
+    with pytest.raises(Trouble, match="password managers"):
+        desk.current().type("x")
+
+
+def test_open(desk):
+    s = desk.open("the alpha app")
+    assert s.app == "Alpha" and desk.apps.started == [("alpha", None)] and desk.is_running("alpha") and not desk.is_running("beta") and not desk.is_running("nothing at all")
+    desk.open("Beta")
+    assert desk.open("alpha").key == s.key and len(desk.apps.started) == 2 and desk.comp.list[0].app == "Alpha"
+    for bad in ("nothing at all", "/bin/sh", "file:x", "", "  "):
+        with pytest.raises(Trouble):
+            desk.open(bad)
+    assert desk.window_of("beta").app == "Beta" and desk.comp.list[0].app == "Alpha"
+
+
+def test_open_waits_for_a_slow_one(desk):
+    desk.apps.then = lambda a, u: threading.Timer(.2, lambda: desk.comp.add(a.name, front=False)).start()
+    desk.comp.add("Beta")
+    assert desk.open("alpha").app == "Alpha" and desk.comp.list[0].app == "Alpha"
+
+
+def test_a_window_manager_that_is_busy(desk):
+    real, calls = desk.comp.windows, []
+    def busy():
+        calls.append(1)
+        if len(calls) in (4, 5):
+            raise Trouble("it does not answer")
+        return real()
+    desk.comp.windows = busy
+    desk.apps.then = lambda a, u: (calls.clear(), calls.extend([1] * 3), threading.Timer(.1, lambda: desk.comp.add(a.name)).start())
+    assert desk.open("alpha").app == "Alpha" and len(calls) > 5
+
+
+def test_open_that_does_not_come(desk):
+    desk.apps.then = lambda a, u: None
+    with pytest.raises(Trouble, match="Alpha was started, but no window came up"):
+        desk.open("alpha")
+
+
+def test_open_is_given_up(desk):
+    desk.apps.then = lambda a, u: None
+    t = time.monotonic()
+    desk.until(lambda: time.monotonic() - t > .1)
+    with pytest.raises(Halt):
+        desk.open("alpha")
+    assert time.monotonic() - t < .4
+
+
+def test_open_minimized(desk):
+    w = desk.comp.add("Alpha")
+    w.current, w.minimized = False, True
+    desk.comp.activate = lambda h: (setattr(w, "minimized", False), desk.comp.front(h))
+    assert desk.open("alpha").app == "Alpha" and desk.apps.started == []
+
+
+def test_quit(desk):
+    desk.open("alpha")
+    desk.comp.add("Alpha", "second")
+    desk.quit("Alpha")
+    assert desk.comp.list == []
+    with pytest.raises(Trouble, match="is not open"):
+        desk.quit("Alpha")
+
+
+def test_quit_that_asks(desk, monkeypatch):
+    desk.open("alpha")
+    desk.comp.closes = False
+    real = time.monotonic
+    began = real()
+    monkeypatch.setattr(D.time, "monotonic", lambda: began + (real() - began) * 30)
+    with pytest.raises(Trouble, match="still open. It may be asking about unsaved work"):
+        desk.quit("Alpha")
+
+
+def test_go(desk):
+    Spi.speaks = {"Fox": "https://www.example.com/x"}
+    s = desk.go("example.com/x")
+    assert s.url == "https://www.example.com/x" and desk.apps.started == [("fox", "https://example.com/x")]
+    for bad in ("file:///etc/passwd", "javascript:alert(1)", "--new-window", "/bin/sh"):
+        with pytest.raises(Trouble, match="not a web address"):
+            desk.go(bad)
+    assert len(desk.apps.started) == 1
+
+
+def test_go_in_an_open_browser(desk):
+    Spi.speaks = {"Fox": "https://old.org"}
+    desk.comp.add("Fox")
+    desk.comp.add("Alpha")
+    desk.apps.then = lambda a, u: Spi.speaks.update(Fox=u)          # a new tab in the window that is there, which stays behind
+    s = desk.go("https://twitter.com/a")
+    assert s.app == "Fox" and desk.comp.list[0].app == "Fox" and D._related(D.site(s.url), "x.com")
+
+
+def png(w, h, colour):
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
+    p = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, w, h)
+    p.fill(colour)
+    return bytes(p.save_to_bufferv("png", [], [])[1])
+
+
+def pixel(data, x, y):
+    from gi.repository import GdkPixbuf
+    load = GdkPixbuf.PixbufLoader()
+    load.write(data)
+    load.close()
+    p = load.get_pixbuf()
+    at = y * p.get_rowstride() + x * p.get_n_channels()
+    return tuple(p.get_pixels()[at:at + 3])
+
+
+def test_pictures(desk):
+    pytest.importorskip("gi")
+    desk.comp.shot = lambda area: png(*(area[2:] if area else (200, 100)), 0xff0000ff)
+    desk.comp.add("Alpha", at=Rect(50, 0, 100, 100))
+    data, at = desk.picture(desk.current())
+    assert at == Rect(50, 0, 100, 100) and D.size(data) == (100, 100)
+    data, at = desk.picture()
+    assert at == Rect(0, 0, 200, 100) and pixel(data, 5, 5) == (255, 0, 0)
+    # a private window is black, except where another one lies over it
+    desk.closed.all = [Shut("Beta")]
+    desk.comp.add("Beta", at=Rect(0, 0, 100, 100))
+    desk.comp.front(desk.comp.list[-1].handle)
+    assert [w.app for w in desk.windows()] == ["Alpha", "(private)"] or desk.windows()[0].app == "Alpha"
+    data, _ = desk.picture()
+    assert pixel(data, 10, 10) == (0, 0, 0) and pixel(data, 60, 10) == (255, 0, 0) and pixel(data, 180, 10) == (255, 0, 0) and desk.hidden() == [Rect(0, 0, 100, 100)]
+    desk.comp.front(next(w.handle for w in desk.comp.list if w.app == "Beta"))
+    with pytest.raises(Trouble, match="private"):
+        desk.picture(desk.current())
+
+
+def test_picture_from_the_portal(desk):
+    pytest.importorskip("gi")
+    desk.comp.add("Alpha", at=Rect(50, 0, 100, 50))
+    desk._portal = lambda: png(400, 200, 0x00ff00ff)                 # a scaled screen
+    data, at = desk.picture(desk.current())
+    assert at == Rect(50, 0, 100, 50) and D.size(data) == (200, 100)
+    def no(): raise Trouble("the user said no")
+    desk._portal = no
+    with pytest.raises(Trouble, match="no pictures here"):
+        desk.picture()
+
+
+def test_whole_screen(desk):
+    s = desk.whole(1)
+    s.touch({"do": "point", "x": 199, "y": 99})
+    with pytest.raises(Trouble):
+        s.touch({"do": "point", "x": 200, "y": 0})
+    with pytest.raises(Trouble, match="whole screen"):
+        s.type("x")
+    desk.comp.add("KeePassXC", bundle="keepassxc")
+    with pytest.raises(Trouble, match="stay out"):
+        s.touch({"do": "drag", "from": [150, 50], "to": [50, 50]})
+    with pytest.raises(Trouble):
+        s.touch({"do": "hold", "keys": "a"})
+    assert len(desk.hands.did) == 1
+    with pytest.raises(Trouble, match="no screen 2"):
+        desk.whole(2)
+
+
+def test_without_a_window_manager(monkeypatch, tmp_path):
+    monkeypatch.setenv("TERPPILOT_HOME", str(tmp_path))
+    monkeypatch.setattr(Spi, "speaks", {"Alpha": "", "Beta": ""})
+    desk = D.LinuxDesktop(None, apps=Store(None), hands=Mice(), closed=Closed(False), spi=Spi)
+    assert desk.name == "plain" and [(w.title, w.current) for w in desk.windows()] == [("Alpha", True), ("Beta", False)] and desk.current().title == "Alpha"
+    with pytest.raises(Trouble, match="not here"):
+        desk.view(2)
+    desk._spi_module = False
+    with pytest.raises(Trouble, match="can't see the windows"):
+        desk.windows()
+
+
+def test_two_that_fit(desk, monkeypatch):
+    monkeypatch.setattr(desk.apps, "find", lambda n, loose=True: (_ for _ in ()).throw(Ambiguous(desk.apps.list[:2])))
+    assert desk.has("editor") and not desk.is_running("editor")
+    with pytest.raises(Trouble, match="Alpha and Beta. Say which one"):
+        desk.open("editor")
+
+
+@pytest.mark.parametrize("env, first", [
+    (dict(DISPLAY=":0"), "x11"), (dict(DISPLAY=":0", XDG_CURRENT_DESKTOP="KDE", XDG_SESSION_TYPE="x11"), "x11"), (dict(WAYLAND_DISPLAY="w", DISPLAY=":0", SWAYSOCK="s"), "sway"), (dict(WAYLAND_DISPLAY="w", HYPRLAND_INSTANCE_SIGNATURE="s"), "hyprland"),
+    (dict(WAYLAND_DISPLAY="w", XDG_CURRENT_DESKTOP="KDE"), "kwin"), (dict(WAYLAND_DISPLAY="w", DISPLAY=":0", XDG_CURRENT_DESKTOP="ubuntu:GNOME"), "gnome"), (dict(WAYLAND_DISPLAY="w", XDG_CURRENT_DESKTOP="COSMIC"), "wlr"), ({}, None)])
+def test_which_desktop(env, first):
+    assert (D.order(env) or [None])[0] == first
+
+
+def test_a_broken_one_does_not_stop_the_others(monkeypatch):
+    class Bad:
+        here = staticmethod(lambda: 1 / 0)
+    monkeypatch.setattr(D, "_class", lambda kind: {"kwin": Bad, "wlr": type("Good", (Comp,), {"here": staticmethod(lambda: True)})}.get(kind))
+    assert D.compositor(dict(WAYLAND_DISPLAY="w", XDG_CURRENT_DESKTOP="KDE")).name == "fake"
+    assert D.compositor({}) is None

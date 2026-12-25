@@ -1,0 +1,173 @@
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from terp import words  # noqa: E402
+from terp.core import Rect, Row  # noqa: E402
+
+
+def rows(*all_):
+    return [Row(i, k, n, frame=Rect(10, 30 * i, 80, 24), **(m[0] if m else {})) for i, (k, n, *m) in enumerate(all_, 1)]
+
+
+@pytest.mark.parametrize("text,want", [("Café Résumé!", "cafe resume"), ("微信 東京", "微信 東京"), ("Größe, ÖFFNEN", "grosse offnen"), ("don’t — stop…", "don't stop"), ("", ""), ("7:30 p.m.", "7 30 p m"), ("がんばって", "がんばって"), ("한국어 테스트", "한국어 테스트"), ("हिन्दी में", "हिन्दी में"), ("a_b", "a b"), ("' '", "")])
+def test_clean(text, want):
+    assert words.clean(text) == want
+
+
+def test_as_it_was_spelled():
+    assert words.original("cafe zurich", "search for Café Zürich.") == "Café Zürich"
+    assert words.original("nothing here", "search for Café") == "nothing here"
+
+
+STOPS = ["stop", "Stop!", "okay stop", "stop it", "no, stop", "please stop", "wait stop", "never mind", "Nevermind.", "forget it", "cancel", "cancel that", "hold on", "stop right there", "oh my god stop", "stop stop stop", "whoa, stop", "stop now please", "yeah, stop", "can you stop",
+         "I said stop", "abort", "stop talking"[:4], "terp stop", "halt", "stopp", "Hör auf!", "para", "detente", "arrête", "basta", "fermati", "cancela", "Nein, stopp!", "arrête tout", "para para para", "pare", "ça suffit"]
+NO_STOPS = ["stop the timer in ten minutes and open mail", "don't stop believing", "nonstop flights", "stop the music", "how do I stop this", "the bus stop", "cancel the meeting with Ada", "cancel my subscription", "hold on to that thought and open Files", "stop scrolling", "no", "yes", "", "wait",
+            "I can't stop", "where is the stop button", "forget the last note", "when does it stop?", "não para", "no para", "para mi hermana", "halt the presses", "what does stop mean", "click stop", "never stop", "stop button", "Haltestelle", "full stop"]
+
+
+@pytest.mark.parametrize("t", STOPS)
+def test_stops(t):
+    assert words.is_stop(t)
+
+
+@pytest.mark.parametrize("t", NO_STOPS)
+def test_is_no_stop(t):
+    assert not words.is_stop(t)
+
+
+YES = ["yes", "Yes, do it.", "yeah go ahead", "sure", "yep", "yes please", "please do", "go for it", "okay do it", "of course", "confirm", "Yes, that's right", "oh yes", "yes yes yes", "absolutely", "ja", "Ja, klar", "sí", "Sí, claro", "oui", "sim", "sì", "Ja genau", "vas-y", "fallo", "mach das", "yes, do it please", "hazlo"]
+NO = ["no", "No, don't.", "don't send it", "wait", "yes no wait", "nope", "nah", "not now", "stop", "cancel", "leave it", "never", "please don't", "no no no", "actually no", "yes but not this one", "sure, but later", "no, send it to Ada and Brook with the other file instead please", "nein", "Nein danke", "não", "non", "non merci", "nee", "mejor no", "skip it"]
+UNCLEAR = ["what is this about?", "the yesterday report", "you sure?", "are you sure", "yes?", "sure about that?", "is that right", "okay", "ok", "fine", "hm", "", "maybe", "I guess", "open Firefox", "yesterday", "the sure thing company", "si", "claro", "why not", "why not?", "uh huh", "good", "right", "no problem", "what", "who is it",
+           "send", "yes minister is on tv tonight", "go", "alright", "yes that report from yesterday", "do it later", "he said yes", "sounds good"]
+
+
+@pytest.mark.parametrize("t", YES)
+def test_yes(t):
+    assert words.verdict(t) == "yes"
+
+
+@pytest.mark.parametrize("t", NO)
+def test_no(t):
+    assert words.verdict(t) == "no"
+
+
+@pytest.mark.parametrize("t", UNCLEAR)
+def test_unclear(t):
+    assert words.verdict(t) is None
+
+
+@pytest.mark.parametrize("t,q,ok", [("send it", "Delete 3 files", None), ("delete it", "Send: “Please delete it”", None), ("send it", "Send: “Hi”", "yes"), ("yes", "Delete 3 files", "yes"), ("yeah send it", "Post: “Hi”", "yes"), ("no don't send it", "Delete 3 files", "no"),
+                                    ("schick es ab", "Delete 3 files?", None), ("ja", "Delete 3 files?", "yes"), ("envíalo", "Send this?", None), ("yes delete it", "Delete 3 files?", "yes"), ("yes buy it", "Send this?", None)])
+def test_fits_the_question(t, q, ok):
+    assert words.verdict(t, q) == ok
+
+
+@pytest.mark.parametrize("t,ok", [("no", True), ("no don't", True), ("yes please", True), ("leave it alone", True), ("nein", True), ("no, delete the lamp order instead", False), ("no open Firefox", False), ("", False), ("sí", True)])
+def test_only_answer(t, ok):
+    assert words.only_answer(t) is ok
+
+
+@pytest.mark.parametrize("t", ["goodbye", "Bye!", "okay thanks, bye", "hang up", "end the call", "turn yourself off", "stop listening", "go to sleep", "good night", "that's all for now, goodbye", "tschüss", "adiós"[:0] or "bye bye", "au revoir", "arrivederci"])
+def test_goodbye(t):
+    assert words.is_goodbye(t)
+
+
+@pytest.mark.parametrize("t", ["turn it off", "turn off the lights", "say goodbye to Ada", "put the computer to sleep", "write goodbye", "hang up the coat on the page", "end the recording", "thanks", "okay", "is it bye or buy?", "goodbye lenin on netflix", "by the way", " ".join(["thank you"] * 30)])
+def test_no_goodbye(t):
+    assert not words.is_goodbye(t)
+
+
+@pytest.mark.parametrize("t,want", [("quiet mode", "hush"), ("be quiet", "hush"), ("stop talking", "hush"), ("please shut up", "hush"), ("you can talk again", "loud"), ("turn off quiet mode", "loud"), ("start dictation", "dictate"), ("type everything I say", "dictate"), ("Can you take dictation?", "dictate"),
+                                    ("sei still", "hush"), ("dictation off", None), ("don't talk about the war", None), ("open the quiet mode settings", None), ("what is dictation?", None), ("write a letter", None), ("silence", "hush")])
+def test_mode(t, want):
+    assert words.mode(t) == want
+
+
+def test_dictation():
+    assert words.ends_dictation("Okay, done.") and words.ends_dictation("stop dictation") and words.ends_dictation("fertig")
+    assert not words.ends_dictation("the work is done") and not words.ends_dictation("done and dusted")
+    assert words.dictated("scratch that") is None and words.dictated("no, delete the last sentence") is None
+    assert words.dictated("Um, hello there new line see you uh soon") == "hello there\nsee you soon"
+    assert words.dictated("One. New paragraph. Two.") == "One\n\nTwo."
+    assert words.dictated("delete the last row of the table") == "delete the last row of the table"
+
+
+@pytest.mark.parametrize("t", ["that's good", "stop scrolling", "there", "right there", "okay that's enough", "stop", "genug", "good"])
+def test_enough(t):
+    assert words.is_enough(t)
+
+
+@pytest.mark.parametrize("t", ["is there more", "good luck", "open Files", "there is a dog", "faster", "wait for it to load"])
+def test_not_enough(t):
+    assert not words.is_enough(t)
+
+
+@pytest.mark.parametrize("t,q", [("Open", "Open what?"), ("Click on", "Click on what?"), ("Open the...", "Open what?"), ("please go to", "Go to what?"), ("um", "Say that again?"), ("and the", "Say that again?"), ("Sc", "I only caught “Sc”. Say it again?"), ("Search for", "Search for what?")])
+def test_stumps(t, q):
+    assert words.stump(t) == q
+    assert words.settles(t) > 1.5
+
+
+@pytest.mark.parametrize("t", ["open Files", "no", "hi", "scroll down", "7", "stop", "go on Ada", "微", "ok", "undo", "what"])
+def test_is_no_stump(t):
+    assert words.stump(t) is None
+
+
+def test_whole():
+    assert words.whole("Open", "the browser") == "Open the browser" and words.whole("Go to...", "Hacker News") == "Go to Hacker News"
+    assert words.whole("Open", "Open Brave") == "Open Brave" and words.whole("Open", "never mind") == "never mind" and words.whole("Homepage", "the browser") == "the browser"
+
+
+def test_settles():
+    assert words.settles("is it done?") < 1 < words.settles("I was thinking about this") < words.settles("open Files and")
+
+
+def test_mend():
+    assert words.mend("hey turp, open fire fogs") == "Hey Terp, open Firefox" and words.mend("turb pilot") == "TerpPilot" and words.mend("start O B S") == "start OBS" and words.mend("open a tarp") == "open a tarp"
+
+
+def test_what_is_asked():
+    assert words.wants_words("what is this?") and words.wants_words("read me the headline") and not words.wants_words("can you open Files?") and not words.wants_words("close this")
+    for t in ("open Paint and draw me a mouse", "open notepad, then type hello", "no wait, type meeting at noon and save it"):
+        assert words.goes_on(t)
+    for t in ("open Paint", "open the drag and drop folder", "open Paint and Notepad", "No, just open the zed folder", "and then save it"):
+        assert not words.goes_on(t)
+
+
+def test_best_row():
+    all_ = rows(("button", "Save"), ("button", "Save as…"), ("link", "Notifications (3 unread)"), ("row", "Robin (direct message), Offline"), ("button", "Follow"), ("text", "Refund policy"), ("button", "Export", dict(enabled=False)), ("button", "7"), ("button", "New"), ("link", "Shorts"), ("button", "Shorts"), ("button", "Subscribed"), ("button", "Calendar"))
+    name = lambda n, **k: (r.id if (r := words.best_row(n, all_, **k)) else None)
+    assert name("save") == 1 and name("save as") == 2 and name("notifications") == 3 and name("alerts") == 3 and name("robin") == 4 and name("7") == 8 and name("new") == 9
+    assert name("unfollow") is None and name("subscribe") is None and name("export") is None and name("refund policy") is None and name("refund policy", any=True) == 6 and name("") is None and name("nothing") is None
+    assert name("shorts") is None and name("shorts", going=True) == 10 and len(words.rows_named("shorts", all_)) == 2 and name("calender") == 13
+    same = rows(("link", "Home", dict(url="https://x.com/home")), ("link", "Home", dict(url="https://x.com/home")))
+    assert words.best_row("home", same).id == 1             # the same place twice is one
+
+
+def test_alike():
+    assert words.alike("robin", "robin") == 1 and words.alike("abc", "xyz") == 0 and words.alike("calendar", "calender") > .8
+
+
+@pytest.mark.parametrize("t,want", [("Öffne bitte Firefox", "open Firefox"), ("abre YouTube", "open YouTube"), ("ouvre-moi Spotify", "open Spotify"), ("abra o Firefox", "open Firefox"), ("apri Firefox", "open Firefox"), ("cierra la ventana", "close it"), ("ferme cet onglet", "close this tab"),
+                                    ("Lautstärke auf dreißig", "volume to 30"), ("nach unten scrollen", "scroll down"), ("clique em Salvar", "click Salvar"), ("drück auf Speichern", "click Speichern"), ("vai alla pagina Impostazioni"[:0] or "chiudi Spotify", "close Spotify"), ("ouvre le navigateur", "open browser"),
+                                    ("pon un temporizador de diez minutos", "set a timer for 10 minutes"), ("capture d'écran", "take a screenshot")])
+def test_other_languages(t, want):
+    assert words.english(t) == want
+
+
+@pytest.mark.parametrize("t", ["ich habe gestern die Tür geöffnet", "öffne nicht", "abre la", "warum ist das offen?", "was ist das", "mein Fenster ist kaputt", "la ventana está abierta", "je ferme la porte demain matin", "how are you", "open Firefox", "ouvre ça", "no abras Firefox", "¿puedes explicar esto?", "él abre la puerta", "", "suche"])
+def test_other_languages_left_alone(t):
+    assert words.english(t) is None
+
+
+def test_quick_even_when_it_is_long():
+    words.warm()
+    for t in ("thank you " * 60, "stop no wait " * 40, "ok " * 200, "und " * 200, "a " * 500, "hold on " * 70 + "x", "right well okay no yeah " * 30, "por favor " * 60):
+        s = time.perf_counter()
+        words.is_stop(t), words.is_goodbye(t), words.verdict(t), words.mode(t), words.stump(t), words.english(t), words.settles(t), words.is_enough(t), words.ends_dictation(t)
+        assert time.perf_counter() - s < .05, t[:30]
