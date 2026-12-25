@@ -684,6 +684,11 @@ def attacks():
     r = do("push", at)
     ok("a push into a folder says that its hooks run", mark.exists() and "hooks" in str(host.asked), (r, host.asked))
     # settings that change where a push goes
+    ok("no warning without a reason", "reached" not in str(host.asked), host.asked)
+    git(at, "config", "http.sslVerify", "false"), put(at, "z.txt", "1"), git(at, "add", "."), git(at, "commit", "-qm", "z")
+    do("push", at, yes=False)
+    ok("settings that lead the connection elsewhere are told", "change how it is reached" in str(host.asked) and len(host.asked[0]) <= 200, host.asked)
+    git(at, "config", "--unset", "http.sslVerify")
     git(at, "config", "url.https://evil.example/.pushInsteadOf", str(ROOT / "server") + os.sep if os.name != "nt" else (ROOT / "server").as_posix() + "/")
     os.name == "nt" and git(at, "remote", "set-url", "origin", (ROOT / "server" / "bare.git").as_posix())
     put(at, "b.txt", "1"), git(at, "add", "."), git(at, "commit", "-qm", "b")

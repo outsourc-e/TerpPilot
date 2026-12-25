@@ -16,6 +16,7 @@ ALWAYS = {"core.fsmonitor": "false", "safe.bareRepository": "explicit", "core.qu
           "push.recurseSubmodules": "no", "push.followTags": "false", "log.showSignature": "false", "merge.autoStash": "false", "user.useConfigOnly": "true", "core.pager": ""}
 STARTS = re.compile(r"(?is)(?:filter\..*\.(?:clean|smudge|process)|merge\..*\.driver|core\.(?:sshcommand|askpass|gitproxy|alternaterefscommand)|credential\.(?:.*\.)?helper|gpg\.(?:.*\.)?program|remote\..*\.(?:uploadpack|receivepack|vcs)|hook\..*\.command)")
 RUN = dict(commit={"pre-commit", "prepare-commit-msg", "commit-msg", "post-commit"}, switch={"post-checkout"}, merge={"pre-merge-commit", "prepare-commit-msg", "commit-msg", "post-merge"}, push={"pre-push"}, restore={"post-checkout"})
+DETOUR = re.compile(r"(?i)(?:http\.(?:.*\.)?(?:proxy|sslverify|sslcainfo|sslcapath|curloptresolve)|remote\..*\.proxy)", re.S)       # with these somebody else can sit in between, and his password goes there
 EVER = {"post-index-change", "reference-transaction"}
 
 
@@ -35,6 +36,8 @@ class Repo:
     starts: bool = False                    # do its own settings name programs?
     quiet: dict = field(default_factory=dict)       # what switches those off
     label: str = ""
+    detour: bool = False                    # do its own settings change how a server is reached?
+    config: dict = field(default_factory=dict)      # all settings that count here, his own too. Each start of Git takes a moment on Windows, so they are read once
     runs: set = field(default_factory=set)          # the same hooks and programs exactly, to see whether one came or changed while he was asked
 
     @property
@@ -201,7 +204,11 @@ class Git:
             raise RuntimeError("Git cannot read the settings of that project")
         rows = r.raw.decode("utf-8", "surrogateescape").split("\0")
         for scope, row in zip(rows[::2], rows[1::2]):
-            key = row.partition("\n")[0]
+            key, _, value = row.partition("\n")
+            repo.config[key] = value                # the last one counts, as with Git
+            if scope in ("local", "worktree") and DETOUR.fullmatch(key):
+                repo.detour = True
+                repo.runs.add(row)
             if scope in ("local", "worktree") and STARTS.fullmatch(key):
                 repo.starts = True
                 repo.runs.add(row)

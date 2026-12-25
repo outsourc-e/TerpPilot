@@ -374,6 +374,7 @@ class Addon:
         new = self.git.open(repo.top)
         if not new or (new.dir, new.runs) != (repo.dir, repo.runs):
             raise RuntimeError(STALE)
+        repo.config = new.config
 
     def on(self, s):
         if not s.branch:
@@ -382,7 +383,7 @@ class Addon:
 
     def me(self, repo):
         """Commits carry his name, from his own settings. Nobody makes one up."""
-        has = lambda *keys: any(self.git.run(repo, "config", "--get", k).text for k in keys)
+        has = lambda *keys: any(self.setting(repo, k) for k in keys)
         if not has("user.name", "author.name") or not has("user.email", "author.email"):
             raise RuntimeError("Git does not know your name and e-mail address yet, and they stand in every commit. Set user.name and user.email once with git config, then say it again")
 
@@ -664,7 +665,8 @@ class Addon:
         return [x for x in self.git.run(repo, "remote", after=after).text.splitlines() if re.fullmatch(r"\w[\w./-]*", x)]
 
     def setting(self, repo, key):
-        return self.git.run(repo, "config", "--get", key).text
+        begin, _, last = key.rpartition(".")
+        return repo.config.get(f"{begin}.{last.casefold()}", "").strip()
 
     def remote(self, repo, on, push=False):
         """(its name, its addresses, how he knows it)."""
@@ -678,7 +680,7 @@ class Addon:
         urls = self.look(repo, "remote", "get-url", "--all", *(["--push"] if push else []), "--", wish).text.splitlines()
         if not urls or any(re.match(r"[\w+.-]+::", u) for u in urls):
             raise RuntimeError("its server is reached through a program of its own. Do this one in your terminal")
-        return wish, urls, " and ".join(dict.fromkeys(map(place, urls)))
+        return wish, urls, " and ".join(dict.fromkeys(map(place, urls))) + (" (careful: the project's own settings change how it is reached)" if repo.detour else "")
 
     def fetch(self, repo, step, window):
         s = self.state(repo)
