@@ -8,6 +8,8 @@ The biggest step so far. It understands what you point at, speaks five more lang
 
 ### New
 
+- **MartLLM as a service with a name.** Put your key in `MARTLLM_API_KEY`: the settings then list MartLLM beside OpenRouter and AI/ML API, with its chat models. `configure.py` fills in the address, `https://api.martllm.com/v1`, by itself. A key is made at [martllm.com](https://martllm.com). Pick a model under MartLLM on the settings page. Try this: "Open the calculator."
+- **The settings say who may read what you ask through MartLLM.** MartLLM does not run the models itself. It passes each request on to an independent seller or provider, who gets what is on your screen and may be able to read it, and by default that can be one MartLLM has not verified. The settings say so, and say how to allow only verified providers: turn on "Verified providers only" for the key in Keys at martllm.com. Try this: "Open your settings"
 - **Point while you talk.** "This", "these three" and "there" mean what your mouse was on at that word. It outlines what it understood first, and asks when two things are equally near. Try this: "Put this there."
 - **Everyday requests in five more languages, at once.** German, Spanish, French, Portuguese and Italian need no model for them any more, and what it asks you a yes for is in your language. Choose it in Settings, Language. Try this: "Weck mich morgen um halb acht."
 - **Captions on anything that plays.** Small white lines at the bottom of the screen, made on your PC, also translated into English. They stay until you stop them or it goes quiet. "Hear what the PC plays" has to be on in Settings. Try this: "Put captions on this video."

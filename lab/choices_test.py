@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 HOME = Path(tempfile.mkdtemp()); FILE = HOME / "data" / "setup.toml"; os.environ["TERPPILOT_SETUP"] = str(FILE)
 SECRET = "sk-" + "test-0123456789abcdef-not-a-key"
-for k in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY"): os.environ.pop(k, None)
+for k in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY"): os.environ.pop(k, None)
 os.environ["OPENROUTER_API_KEY"] = SECRET
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]; sys.stdout.reconfigure(encoding="utf-8")
 import accounts, app, choices, parts
@@ -139,6 +139,9 @@ def told():
     name, more = choices.KEYS["AIMLAPI_API_KEY"]
     check("an AI/ML API key: by its name, to its own host, and said so", name == "AI/ML API" and more == dict(maker="openai", address="https://api.aimlapi.com/v1") and parts.goes(dict(use="api", **more)).startswith("AI/ML API (aimlapi.com)")
           and [parts.goes(dict(use="api", maker="openai", address=a)) for a in ("https://api.aimlapi.com.example.test/v1", "https://aimlapi.com/v1")] == ["api.aimlapi.com.example.test", "aimlapi.com"], (name, more))
+    name, more = choices.KEYS["MARTLLM_API_KEY"]
+    check("a MartLLM key: by its name, to its own host, and said so", name == "MartLLM" and more == dict(maker="openai", address="https://api.martllm.com/v1") and parts.goes(dict(use="api", **more)).startswith("MartLLM (martllm.com)")
+          and [parts.goes(dict(use="api", maker="openai", address=a)) for a in ("https://api.martllm.com.example.test/v1", "https://martllm.com/v1")] == ["api.martllm.com.example.test", "martllm.com"], (name, more))
 
 
 class Quiet:
