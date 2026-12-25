@@ -79,7 +79,7 @@ The biggest step so far. It understands what you point at, speaks five more lang
 
 ## 0.4.18
 
-What is yours is no longer looked for on websites, and quiet for ten minutes is ten minutes.
+One press of enter counts once, what is yours is no longer looked for on websites, and quiet for ten minutes is ten minutes.
 
 ### New
 
@@ -88,6 +88,7 @@ What is yours is no longer looked for on websites, and quiet for ten minutes is 
 ### Fixed
 
 - **"Search my files for the lease" is no longer typed into a website.** With a page open that has a search box, such as YouTube or X, your words went into that box, "my files for the lease" and all. What is yours, your files, mails, notes, a chat or a program on this PC, is now looked for there. And "search the web for ..." searches the web, not the site you are on.
+- **One press of enter counted twice in a browser.** A page got the letter of the key a second time, so a form could be sent twice, a button pressed twice, and a box ticked and unticked again. The same happened with space, and with a key that is held down.
 - **"Be quiet when I'm in a game"** made it quiet at once, and for good. When, if and after are for later now.
 - **"Go to the tab with my mail" when no mail is open.** TerpPilot looked into every tab and stopped at the first page that has a box for an e-mail address. Now it says that none of your tabs is your mail.
 - **Moving a read-only file to another drive** copied it and then ended with an error, because Windows does not remove a file with that mark. It moves now, as it does in Explorer. If the old file is in use, you hear that the copy is there and the old one still is, too.
@@ -95,6 +96,11 @@ What is yours is no longer looked for on websites, and quiet for ten minutes is 
 ### Known gaps
 
 - Painted letters of 10 pixels on a dark background are still hard to read: about one in five is missed.
+- If you hold shift, ctrl or alt in another program just when TerpPilot presses a key in a browser, the page can take it for shift+enter or the like, and letters can get lost. That is being repaired for the next larger version.
+
+### Thanks
+
+- [giBiLatoR](https://github.com/giBiLatoR) for finding out why one press of enter counted twice, with a test that shows it.
 
 ## 0.4.17
 

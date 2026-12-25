@@ -1052,6 +1052,12 @@ class Session:
             self.set_mode("", "Listening")
         return True
 
+    quiet_till = None                   # when "be quiet for ten minutes" is over. Nothing: until he says so
+
+    def talk_again(self, till):
+        if self.mode == "hush" and self.quiet_till == till:     # he has not asked for something else since. While he dictates it stays as it is: see dictated()
+            self.set_mode("", "Talking again")
+
     def moded(self, text, source):
         """Words that change how it listens, or that belong to the mode it is in. True when they are dealt with."""
         ask = words.mode(text)
@@ -1086,8 +1092,10 @@ class Session:
                 return True
             line = for_ and time.strftime("Quiet until %I:%M %p" if tongue.code == "en" else "Quiet until %H:%M", time.localtime(time.time() + for_)).replace(" 0", " ")
             self.set_mode(ask, line or dict(hush="Quiet. Still working", hold="On hold. Say \"I'm back\"", dictate="Dictating. Say \"done\" to end")[ask])
+            if ask == "hush":
+                self.quiet_till = for_ and time.time() + for_
             if for_:
-                t = threading.Timer(for_, lambda at: self.mode == "hush" and self.turned == at and self.set_mode("", "Talking again"), (self.turned,))
+                t = threading.Timer(for_, self.talk_again, (self.quiet_till,))
                 t.daemon = True
                 t.start()
             if ask == "dictate" and (rest := words.behind(text)):       # "type what I say: dear Anna ..."
@@ -1127,7 +1135,8 @@ class Session:
         """It is over."""
         if self.dictation.on:                   # that was the one before: he holds the key again already, so the microphone stays open
             return self.dictation.tell(line or "Listening", sub)
-        self.set_mode(self.before_it, line, sub)
+        over = self.before_it == "hush" and self.quiet_till and time.time() >= self.quiet_till
+        self.set_mode("" if over else self.before_it, line, sub)
 
     def key_held(self, down):
         """The key for dictation, from any app. Held: what he says is typed when he lets go. Only tapped: it goes on until the next tap."""
