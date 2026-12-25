@@ -5,34 +5,48 @@ import ApplicationServices
 public enum AX {
     /// Only for the practice window. A window of this very process has to be worked on the main thread; other apps see to that themselves.
     nonisolated(unsafe) public static var home: ((@escaping () -> Void) -> Void)?
-    private static func at<T>(_ f: @escaping () -> T) -> T {
-        guard let home, !Thread.isMainThread else { return f() }
-        var out: T?
-        home { out = f() }
-        return out!
+    private static let selfPID = getpid()
+    static func isSelf(_ e: AXUIElement) -> Bool {
+        var pid: pid_t = 0
+        return AXUIElementGetPid(e, &pid) == .success && pid == selfPID
+    }
+    /// Any AX call targeting this process runs AppKit/SwiftUI accessibility handlers synchronously on the calling thread, so hop to main when off-main.
+    private static func at<T>(_ e: AXUIElement, _ f: @escaping () -> T) -> T {
+        guard !Thread.isMainThread else { return f() }
+        if let home {
+            var out: T?
+            home { out = f() }
+            return out!
+        }
+        guard isSelf(e) else { return f() }
+        return DispatchQueue.main.sync { f() }
     }
 
     static func get(_ e: AXUIElement, _ a: String) -> CFTypeRef? {
-        at { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, a as CFString, &v) == .success ? v : nil }
+        at(e) { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, a as CFString, &v) == .success ? v : nil }
     }
     static func many(_ e: AXUIElement, _ names: [String]) -> [CFTypeRef]? {
-        at { var v: CFArray?; return AXUIElementCopyMultipleAttributeValues(e, names as CFArray, AXCopyMultipleAttributeOptions(), &v) == .success ? v as? [CFTypeRef] : nil }
+        at(e) { var v: CFArray?; return AXUIElementCopyMultipleAttributeValues(e, names as CFArray, AXCopyMultipleAttributeOptions(), &v) == .success ? v as? [CFTypeRef] : nil }
     }
-    @discardableResult static func perform(_ e: AXUIElement, _ action: String) -> AXError { at { AXUIElementPerformAction(e, action as CFString) } }
+    @discardableResult static func perform(_ e: AXUIElement, _ action: String) -> AXError { at(e) { AXUIElementPerformAction(e, action as CFString) } }
     static func string(_ e: AXUIElement, _ a: String) -> String? { get(e, a) as? String }
     static func element(_ e: AXUIElement, _ a: String) -> AXUIElement? {
         guard let v = get(e, a), CFGetTypeID(v) == AXUIElementGetTypeID() else { return nil }
         return (v as! AXUIElement)
     }
     static func elements(_ e: AXUIElement, _ a: String) -> [AXUIElement] { get(e, a) as? [AXUIElement] ?? [] }
-    @discardableResult static func set(_ e: AXUIElement, _ a: String, _ v: CFTypeRef) -> AXError { at { AXUIElementSetAttributeValue(e, a as CFString, v) } }
+    @discardableResult static func set(_ e: AXUIElement, _ a: String, _ v: CFTypeRef) -> AXError { at(e) { AXUIElementSetAttributeValue(e, a as CFString, v) } }
     static func settable(_ e: AXUIElement, _ a: String) -> Bool {
-        var b: DarwinBoolean = false
-        return AXUIElementIsAttributeSettable(e, a as CFString, &b) == .success && b.boolValue
+        at(e) {
+            var b: DarwinBoolean = false
+            return AXUIElementIsAttributeSettable(e, a as CFString, &b) == .success && b.boolValue
+        }
     }
     static func actions(_ e: AXUIElement) -> [String] {
-        var n: CFArray?
-        return AXUIElementCopyActionNames(e, &n) == .success ? n as? [String] ?? [] : []
+        at(e) {
+            var n: CFArray?
+            return AXUIElementCopyActionNames(e, &n) == .success ? n as? [String] ?? [] : []
+        }
     }
     static func point(_ v: CFTypeRef?) -> CGPoint? {
         guard let v, CFGetTypeID(v) == AXValueGetTypeID() else { return nil }
