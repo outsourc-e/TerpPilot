@@ -207,3 +207,10 @@ private func blank() -> Fake { let s = Fake([]); s.app = "Chess"; s.bundle = "te
 @Suite struct Digits {
     @Test func threeAreOne() { #expect(Eyes.third("777") == "7" && Eyes.third("16 16 16") == "16" && Eyes.third("128128128") == "128" && Eyes.third("778") == nil && Eyes.third("77") == nil && Eyes.third("") == nil) }
 }
+
+@Suite struct OwnWindow {
+    @Test func recognisesOwnProcess() {
+        #expect(AX.isSelf(AXUIElementCreateApplication(getpid())))
+        #expect(!AX.isSelf(AXUIElementCreateApplication(1)))
+    }
+}
