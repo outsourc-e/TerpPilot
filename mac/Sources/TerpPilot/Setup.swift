@@ -150,37 +150,65 @@ final class Shortcut {
     var hands = AXIsProcessTrusted()
     var mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
     var picture = CGPreflightScreenCaptureAccess()
+    var askedHands = false
+    private var askedPicture = false
     func look() {
         let h = AXIsProcessTrusted(), m = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized, p = CGPreflightScreenCaptureAccess()
         if h != hands { hands = h }; if m != mic { mic = m }; if p != picture { picture = p }
     }
     var enough: Bool { hands && mic }
-    static func open(_ pane: String) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(pane)")!) }
-    /// A new build of the app counts as another app, and macOS keeps the old entry, switched on and without effect. So Terp's own entry goes first; then macOS asks anew.
+    var isAppBundle: Bool { Bundle.main.bundleURL.pathExtension == "app" }
+    var appName: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? "TerpPilot"
+    }
+    static func open(_ pane: String) {
+        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(pane)")!
+        if !NSWorkspace.shared.open(url) {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security")!)
+        }
+    }
+    func revealApp() { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }
+    /// A new build of the app counts as another app, and macOS keeps the old entry, switched on and without effect.
+    /// On the first click for a bundled build, clear the stale entry once, then prompt and open System Settings › Privacy & Security › Accessibility
+    /// (because macOS suppresses the system prompt on repeat attempts or unbundled source builds).
     func askHands() {
         guard !AXIsProcessTrusted() else { return look() }
-        let id = Bundle.main.bundleIdentifier
+        let first = !askedHands
+        askedHands = true
+        let id = first && isAppBundle ? Bundle.main.bundleIdentifier : nil
         Task.detached {
             if let id {
                 let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil"); p.arguments = ["reset", "Accessibility", id]
                 p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
                 if (try? p.run()) != nil { p.waitUntilExit() }
             }
-            await MainActor.run { _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) }
+            await MainActor.run {
+                let trusted = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+                self.look()
+                if !trusted { Self.open("Accessibility") }
+            }
         }
     }
     func askMic() { if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in Task { @MainActor in self.look() } } } else { Self.open("Microphone") } }
     /// Here, too, the entry of an older build would stand in the way.
     func askPicture() {
         guard !CGPreflightScreenCaptureAccess() else { return look() }
-        let id = Bundle.main.bundleIdentifier
+        let first = !askedPicture
+        askedPicture = true
+        let id = first && isAppBundle ? Bundle.main.bundleIdentifier : nil
         Task.detached {
             if let id {
                 let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil"); p.arguments = ["reset", "ScreenCapture", id]
                 p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
                 if (try? p.run()) != nil { p.waitUntilExit() }
             }
-            await MainActor.run { if !CGRequestScreenCaptureAccess() { Self.open("ScreenCapture") } }
+            await MainActor.run {
+                let allowed = CGRequestScreenCaptureAccess()
+                self.look()
+                if !allowed { Self.open("ScreenCapture") }
+            }
         }
     }
 }

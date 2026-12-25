@@ -195,10 +195,13 @@ private struct Missing: View {
             Image(systemName: "hand.raised.fill").foregroundStyle(Look.amber).font(.system(size: 17))
             VStack(alignment: .leading, spacing: 2) {
                 Text(terp.permits.hands ? "Terp can't hear you yet" : "Terp can't see your windows yet").font(.system(size: 14, weight: .semibold))
-                Text(terp.permits.hands ? "Allow the microphone, or just type." : "Turn on TerpPilot under Accessibility. Opening apps and websites already works.").font(.system(size: 13)).foregroundStyle(Look.dim)
+                Text(terp.permits.hands ? "Allow the microphone, or just type." : "Turn on \(terp.permits.appName) in System Settings › Privacy & Security › Accessibility. Opening apps and websites already works.").font(.system(size: 13)).foregroundStyle(Look.dim)
             }
             Spacer()
-            Button("Allow") { terp.permits.hands ? terp.permits.askMic() : terp.permits.askHands() }.buttonStyle(Pill(kind: .amber))
+            if !terp.permits.hands && terp.permits.askedHands && terp.permits.isAppBundle {
+                Button("Show app") { terp.permits.revealApp() }.buttonStyle(Pill())
+            }
+            Button(!terp.permits.hands && terp.permits.askedHands ? "Open Settings" : "Allow") { terp.permits.hands ? terp.permits.askMic() : terp.permits.askHands() }.buttonStyle(Pill(kind: .amber))
         }
         .padding(14).background(Look.softer, in: .rect(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Look.amber.opacity(0.4)))
     }
