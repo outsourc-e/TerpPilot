@@ -41,6 +41,9 @@ def rules():
     check("and it names no key", "key" not in json.dumps(own), own)
     check("AI/ML API is named by its own host, and only that one", [parts.goes(dict(use="api", maker="openai", address=a)) for a in ("https://api.aimlapi.com/v1", "https://api.aimlapi.com.example.test/v1", "https://openrouter.ai/api/v1")]
           == ["AI/ML API (aimlapi.com), and through it to whoever runs the model", "api.aimlapi.com.example.test", "OpenRouter (openrouter.ai), and through it to whoever runs the model"], 0)
+    check("MartLLM is named by its own host, and only that one", [parts.goes(dict(use="api", maker="openai", address=a)) for a in ("https://api.martllm.com/v1", "https://api.martllm.com.example.test/v1")]
+          == [parts.MARTLLM, "api.martllm.com.example.test"], 0)
+    check("and it says who may read it, and how to allow only verified providers", "may be able to read it" in parts.MARTLLM and '"Verified providers only"' in parts.MARTLLM, parts.MARTLLM)
     example = parts.read(Path(parts.HERE).parent / "setup.example.toml")
     check("the example file changes nothing until somebody edits it", example == own, example)
     for text, says in [('[brain]\nuse="gemini"', "can be claude, chatgpt, api, local"), ('[brains]\nuse="claude"', "no part called [brains]"), ('[brain]\nmodle="x"', "no setting called modle"),

@@ -177,6 +177,10 @@ def served(s):
     return dict(ears="ElevenLabs" if ears.get("use") == "elevenlabs" else far(ears, ears.get("use") == "server"), voice=far(s["voice"], s["voice"]["use"] == "local" and s["voice"].get("engine") == "server"))
 
 
+MARTLLM = ('MartLLM (martllm.com), and through it to an independent seller or provider, who gets what is on your screen and may be able to read it. '
+           'By default that can be one MartLLM has not verified. To allow only verified providers, turn on "Verified providers only" for the key in Keys at martllm.com')
+
+
 def goes(m):
     """Who gets to see what this model is asked. Nothing if it runs on this PC."""
     if cloud(m):
@@ -187,7 +191,8 @@ def goes(m):
         return "Anthropic"
     host = urlsplit(m.get("address", "")).hostname or "api.openai.com"
     return {"api.openai.com": "OpenAI", "openrouter.ai": "OpenRouter (openrouter.ai), and through it to whoever runs the model",
-            "api.aimlapi.com": "AI/ML API (aimlapi.com), and through it to whoever runs the model"}.get(host, host)
+            "api.aimlapi.com": "AI/ML API (aimlapi.com), and through it to whoever runs the model",
+            "api.martllm.com": MARTLLM}.get(host, host)
 
 
 def leaves(setup=None):
