@@ -53,6 +53,7 @@ The biggest step so far. It understands what you point at, speaks five more lang
 - Asked for something that was so already, like a window that is on that monitor, it now tells you. Before, nothing moved and nothing was said.
 - "Pause the music", "next song" and "louder" work at once while something else is being done, instead of after it.
 - "Doom scroll for me" and "scroll through my feed" begin at once, without asking a model.
+- **Lists arrive whole in editors that make them by themselves.** Many show a dot for a dash and begin the next line with its sign on their own. Before, the signs stood there twice, or it said that the text had not arrived although it had.
 
 ### Known gaps
 

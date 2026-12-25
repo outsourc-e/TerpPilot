@@ -158,7 +158,7 @@ def adding():
                 ("bare text", True, [text()], "Hi Tom", "see you", ["anew Hi Tom see you"]), ("bare text, behind other windows", False, [text()], "Hi Tom", "see you", ["anew Hi Tom see you"]), ("only an empty line in it, behind other windows", False, [El(50026)], "\n", "see you", ["anew \nsee you"])):
             page.u.GetForegroundWindow = lambda: 5 if front else 6; did, now, P = [], [had], page.Page.__new__(page.Page); P.at = dict(window_id=5)
             P.value_of, P.pictures, P.lines, P.reach, P.tap, P.chord, P.set = lambda r: now[-1], lambda r: 0, lambda r: False, lambda r: (1, 1), lambda *_: did.append("tap"), did.append, lambda r, v: did.append("anew " + v)
-            P.write = lambda v, many: (did.append((v, many)), now.append(now[-1] + v))
+            P.write = lambda v, many, **_: (did.append((v, many)), now.append(now[-1] + v))
             try: P.add(dict(id=1, role="Edit", label="Message", plain=False, el=El(50004, "Message", kids)), more)
             except pilot.Stop as e: did.append("Stop" if "front" in str(e) else str(e))
             check(f"words added to a box: {what}", did == want, did)

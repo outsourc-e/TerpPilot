@@ -126,6 +126,7 @@ def files(top=TOP):
 
 
 TESTS.append("byname_test.py"); STRICT.add("byname")
+TESTS.append("bullets_test.py words")          # without "words" it types lists into a Chrome
 TESTS.append("lesson_test.py"); STRICT.add("lesson")          # its page, desk and whole parts need Chrome and a hidden desktop
 
 
