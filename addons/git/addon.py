@@ -680,7 +680,8 @@ class Addon:
         urls = self.look(repo, "remote", "get-url", "--all", *(["--push"] if push else []), "--", wish).text.splitlines()
         if not urls or any(re.match(r"[\w+.-]+::", u) for u in urls):
             raise RuntimeError("its server is reached through a program of its own. Do this one in your terminal")
-        return wish, urls, " and ".join(dict.fromkeys(map(place, urls))) + (" (careful: the project's own settings change how it is reached)" if repo.detour else "")
+        there = " and ".join(dict.fromkeys(map(place, urls)))
+        return wish, urls, there + (" (careful: reached in a way that this project sets)" if repo.detour and " on " in there else "")
 
     def fetch(self, repo, step, window):
         s = self.state(repo)
