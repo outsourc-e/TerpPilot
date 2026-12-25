@@ -11,7 +11,16 @@ public final class Levels: @unchecked Sendable {
     public var now: [Float] { lock.withLock { bands } }
     public var loudness: Float { lock.withLock { loud } }
     #if DEBUG
-    public func pretend() { lock.withLock { bands = (0..<Self.count).map { 0.2 + 0.5 * abs(sin(Float($0) * 0.9 + 0.6)) * (1 - Float($0) / 34) }; loud = 0.6 } }
+    public func pretend() {
+        lock.withLock {
+            bands = (0..<Self.count).map { i -> Float in
+                let x = Float(i)
+                let wave: Float = abs(sin(x * 0.9 + 0.6))
+                return 0.2 + 0.5 * wave * (1 - x / 34)
+            }
+            loud = 0.6
+        }
+    }
     #endif
     public func rest() { lock.withLock { bands = bands.map { _ in 0 }; loud = 0 } }
 

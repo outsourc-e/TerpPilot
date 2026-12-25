@@ -142,7 +142,9 @@ private struct Hand: Shape {
         var p = Path()
         for i in 0...110 {
             let a = -2.2 + Double(i) / 100 * 2 * .pi, drift = 1 + 0.035 * sin(a * 2 + 0.6) + 0.05 * Double(i) / 110
-            let at = CGPoint(x: r.midX + r.width / 2 * drift * cos(a), y: r.midY + r.height / 2 * drift * sin(a))
+            let x: CGFloat = r.midX + r.width / 2 * drift * cos(a)
+            let y: CGFloat = r.midY + r.height / 2 * drift * sin(a)
+            let at = CGPoint(x: x, y: y)
             i == 0 ? p.move(to: at) : p.addLine(to: at)
         }
         return p
