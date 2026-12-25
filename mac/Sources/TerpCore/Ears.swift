@@ -58,7 +58,7 @@ public final class Ears: @unchecked Sendable {
 
     private let lock = NSLock(), converting = NSLock()
     private var engine: AVAudioEngine?, analyzer: SpeechAnalyzer?, feed: AsyncStream<AnalyzerInput>.Continuation?, reader: Task<Void, Never>?
-    private var converter: AVAudioConverter?, format: AVAudioFormat?
+    private var converter: AVAudioConverter?, single: AVAudioConverter?, format: AVAudioFormat?
     private struct Piece { let raw: String, text: String, start: CMTime, end: CMTime }          // as it was heard, and what of it was not dealt with yet
     private var kept: [Piece] = [], seen: [Piece] = [], from = CMTime.zero, hard = CMTime.zero, clock = CMTime.zero, told = CMTime.zero, _muted = false, cuts = 0
     private var line: Task<Void, Never>?, watch: NSObjectProtocol?, hints: [String] = []
@@ -106,10 +106,13 @@ public final class Ears: @unchecked Sendable {
             let piece = Piece(raw: raw, text: text, start: range.start, end: range.end)
             seen.append(piece); if seen.count > 400 { seen.removeFirst(200) }
             let now = (kept.map(\.text).joined() + text).flat
-            if final { kept.append(piece) }
+            if final, !Words.clean(text).isEmpty { kept.append(piece) }
             return (now, cuts)
         }
-        if let (all, age) = new, !all.isEmpty { heard(Words.mend(all), age) }
+        if let (all, age) = new {
+            let trimmed = all.replacingOccurrences(of: #"^[\.\s,]+"#, with: "", options: .regularExpression)
+            if !Words.clean(trimmed).isEmpty { heard(Words.mend(trimmed), age) }
+        }
     }
 
     /// What of this piece was not dealt with yet. It may have begun before that, so that old words are in it.
@@ -171,15 +174,42 @@ public final class Ears: @unchecked Sendable {
         converting.lock(); defer { converting.unlock() }
         var out = b
         if b.format != f {
-            if converter?.inputFormat != b.format { converter = AVAudioConverter(from: b.format, to: f); converter?.primeMethod = .none }
-            guard let c = converter, let made = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: AVAudioFrameCount(Double(b.frameLength) * f.sampleRate / b.format.sampleRate) + 32) else { return }
-            var given = false
-            c.convert(to: made, error: nil) { _, s in if given { s.pointee = .noDataNow; return nil }; given = true; s.pointee = .haveData; return b }
+            guard let made = fit(b, f) else { return }
             out = made
         }
         guard out.frameLength > 0 else { return }
         lock.withLock { clock = clock + CMTime(value: CMTimeValue(out.frameLength), timescale: CMTimeScale(f.sampleRate)) }
         put.yield(AnalyzerInput(buffer: out))
+    }
+
+    /// In the speech model's format. Multi-channel layouts (such as CoreAudio DiscreteInOrder aggregates) can silently convert to all-zero mono in AVAudioConverter, so extract mono first whenever targeting 1 channel.
+    private func fit(_ b: AVAudioPCMBuffer, _ f: AVAudioFormat) -> AVAudioPCMBuffer? {
+        Self.fitBuffer(b, to: f, converter: &converter, single: &single)
+    }
+    static func fitBuffer(_ b: AVAudioPCMBuffer, to f: AVAudioFormat, converter: inout AVAudioConverter?, single: inout AVAudioConverter?) -> AVAudioPCMBuffer? {
+        if f.channelCount == 1, b.format.channelCount > 1 {
+            guard let mono = Self.firstChannel(b) else { return nil }
+            if mono.format == f { return mono }
+            if single?.inputFormat != mono.format { single = AVAudioConverter(from: mono.format, to: f); single?.primeMethod = .none }
+            return single.flatMap { Self.convert(mono, $0, f) }
+        }
+        if converter?.inputFormat != b.format { converter = AVAudioConverter(from: b.format, to: f); converter?.primeMethod = .none }
+        return converter.flatMap { Self.convert(b, $0, f) }
+    }
+    static func convert(_ b: AVAudioPCMBuffer, _ c: AVAudioConverter, _ f: AVAudioFormat) -> AVAudioPCMBuffer? {
+        guard let made = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: AVAudioFrameCount(Double(b.frameLength) * f.sampleRate / b.format.sampleRate) + 32) else { return nil }
+        var given = false, error: NSError?
+        let s = c.convert(to: made, error: &error) { _, s in if given { s.pointee = .noDataNow; return nil }; given = true; s.pointee = .haveData; return b }
+        return s == .error || error != nil ? nil : made
+    }
+    /// Channel 0 of a buffer, as mono Float32 at the same rate.
+    static func firstChannel(_ b: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let from = b.floatChannelData, let mono = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: b.format.sampleRate, channels: 1, interleaved: false),
+              let out = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: max(1, b.frameLength)), let to = out.floatChannelData else { return nil }
+        let step = b.format.isInterleaved ? Int(b.format.channelCount) : 1
+        for i in 0..<Int(b.frameLength) { to[0][i] = from[0][i * step] }
+        out.frameLength = b.frameLength
+        return out
     }
 
     // Opening and closing take their turns, in the order they were asked for: a quick double tap must not open twice, or leave the microphone on.
@@ -250,7 +280,7 @@ public final class Ears: @unchecked Sendable {
         p?.finish()
         reader?.cancel(); reader = nil
         await a?.cancelAndFinishNow()
-        converting.withLock { converter = nil }
+        converting.withLock { converter = nil; single = nil }
         levels.rest()
     }
 }
