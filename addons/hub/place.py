@@ -101,7 +101,7 @@ def terminal(window):
     term, title = getattr(window, "term", None), str(getattr(window, "title", "") or "")
     lines = [str(x) for x in getattr(term, "lines", None) or []][:getattr(term, "at", 0)][-1:] if term else []
     for text in (str(getattr(term, "before", "") or ""), *lines):
-        if m := re.match(rf"\s*(?:\([^()]*\) ?)*(?:PS )?({FOLDER})>", text) or re.match(rf"\s*(?:\([^()]*\) ?)*\S+@\S+ (?:MINGW\w*|MSYS|UCRT\w*|CLANG\w*) ({FOLDER}?)(?: \([^()]*\))?$", text):
+        if m := re.match(rf"\s*(?:\([^()]*\) ?)*(?:PS )?({FOLDER})>", text) or re.match(r"\s*(?:\([^()]*\) ?)*\S+@\S+ (?:MINGW\w*|MSYS|UCRT\w*|CLANG\w*) ([~/][^<>:\"|?*\x00-\x1f]*?)(?: \([^()]*\))?$", text):
             return folder(m[1])
     m = re.match(rf"(?:MINGW\w*:|MSYS:)?({FOLDER})$", title)
     return folder(m[1]) if m and term else ""

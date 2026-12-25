@@ -189,6 +189,8 @@ def the_window_in_front():
     top = folders()
     got = place.look(prompt(top / "src" / "deep"))
     assert (got["repo"], got["branch"], got["sha"]) == (R, "feature/fast", SHA), got
+    for bash in ("bob@PC MINGW64 /srv/my code/rocket (feature/fast)", "bob@PC MINGW64 /srv/my code/rocket (main|REBASE 1/3)", "bob@PC MINGW64 /srv/my code/rocket"):       # Git Bash says the branch behind the folder
+        assert place.terminal(NS(title="x", term=NS(before="$ ", lines=[bash, "$ "], at=1))) == "/srv/my code/rocket", bash
     (top / ".git" / "refs" / "heads" / "feature" / "fast").unlink()
     (top / ".git" / "packed-refs").write_text(f"# pack-refs\n{SHB} refs/heads/feature/fast\n", "utf-8")
     assert place.look(prompt(top))["sha"] == SHB
