@@ -46,7 +46,8 @@ def clean(text, most=300):
     text = re.sub(r"</?[a-z][^<>]{0,200}>", " ", text, flags=re.I)
     text = mask(re.sub(r"https?://\S+", "(a link)", text))
     text = re.sub(r"^[ \t]*(?:#{1,6} |> ?|[-*+] (?:\[[ xX]\] )?)", "", text, flags=re.M)
-    text = sent(re.sub(r"`|\*\*|\b[0-9a-f]{40}\b", "", text)).replace('"', "'")
+    text = sent(re.sub(r"`|\*\*|\b[0-9a-f]{40}\b", "", text))
+    text = re.sub('["\u201c-\u201f\u2033\uff02]', "'", text)          # it is told between such marks, and must not end them itself
     return text if len(text) <= most else text[:most - 1].rstrip() + "…"
 
 

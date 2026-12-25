@@ -470,7 +470,11 @@ class Addon:
                 raise RuntimeError("somebody pushed new commits to it just now, so it was not merged")
             raise
         self.keep(at, repo, "pr", n, sha=x["headRefOid"])
-        state = (self.back(lambda: self.pull(repo, n), lambda x: x["state"] != "OPEN") or {}).get("state")
+        last = {}
+        self.back(lambda: last.update(self.pull(repo, n)) or last, lambda x: x["state"] != "OPEN")
+        state = last.get("state")
+        if not state:
+            raise RuntimeError(f"GitHub took the order, but I cannot see whether pull request {n} is merged. {AGAIN}")
         if state != "MERGED":
             raise RuntimeError(f"GitHub took the order, but pull request {n} is not merged yet. It may wait in a queue")
         return f"Pull request {n} is merged into {clean(x['baseRefName'], 60)}."
