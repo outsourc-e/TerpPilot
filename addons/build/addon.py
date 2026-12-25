@@ -31,6 +31,7 @@ LOOSE = [(re.compile(p), step) for p, step in (                 # only while his
     (r"type ?check(?: (?:it|this))?(?: again)?", dict(act="run", what="types")))]
 SOME = re.compile(rf"{RUN} (?:all )?(?:the |my |our )?(?:unit )?tests (?:for|of) (?:the |my |our )?([a-z0-9_' ]{{2,40}}?){AGAIN}")
 NOT_A_PART = set("this that these those it me him her them us you project repo repository codebase code computer pc phone mic microphone speed website site server production prod staging day week today tomorrow school class exam patient student customer car "
+                 "covid flu strep allergy allergies pregnancy pregnant diabetes anemia cholesterol blood urine vaccine drug drugs medication doctor hospital water pool dog cat baby son daughter kid kids wife husband mom dad grade chemistry physics biology math brakes "
                  "and then if when after before until unless while with in on at to from because so or but which who what".split())
 ON = r"(?:done|finished|ready|over|through|complete)"
 AFTER = [(re.compile(p), step, needs) for p, step, needs in (   # these need something that runs, or that ran
@@ -88,7 +89,8 @@ class Done:
         self.last = "" if self.found and self.found.slips else results.last(text)
         self.slips = self.found.slips if self.found else []
         self.idle = results.idle(text) if cmd.tool == "make" and self.code == 0 and not self.found else ""
-        self.good = self.how == "ended" and self.code == 0 and not (self.found and self.found.failed) and not self.idle
+        self.skipped = bool(cmd.tool == "make" and self.code == 0 and re.search(r"(?m)^make(?:\[\d+\])?: .*Error \d+ \(ignored\)", text))         # a "-" before a line of a Makefile
+        self.good = self.how == "ended" and self.code == 0 and not (self.found and self.found.failed) and not self.idle and not self.skipped
 
     def nothing(self):
         return bool(self.found and self.found.test and self.found.ran == 0 and not self.found.failed)
@@ -258,6 +260,8 @@ class Addon:
             return f"{the} took longer than {lasting(d.took)}, so I ended {'them' if kind == 'test' else 'it'}." + (" But something of it is still there." if d.how == "stuck" else "")
         if d.idle:
             return f"Nothing ran in {at}: make says it is up to date already. If that is wrong, a file or folder called {results.short(d.idle, 40)} is in its way."
+        if d.skipped and not (f and f.failed):
+            return f"A step failed in {at}, but make was told to go on, so it says all is well." + (f" {results.short(d.last)}." if d.last else "")
         part = f" {d.part}" if d.part == "the ones that failed" else f" for {d.part}" if d.part else ""
         if d.nothing() and (d.code == 0 or not d.slips):
             return f"No tests ran in {at}{': I found none for ' + d.part if part.startswith(' for') else ''}."
@@ -367,8 +371,8 @@ class Addon:
             return None
         if text.split(" ", 1)[0] in FIRST:
             for rule, step in RULES:
-                if rule.fullmatch(text):
-                    return dict(step, do="build")
+                if rule.fullmatch(text):        # "retry the failed ones" can be downloads, as long as no test ran
+                    return None if step.get("failed") and not self.done and re.match(r"(?:re)?try\b(?!.*\btests?\b)", text) else dict(step, do="build")
             m = SOME.fullmatch(text)
             if m and not NOT_A_PART & set(m[1].split()) and len(m[1].split()) <= 4 and set(m[1].split()) - project.FILLER:
                 return dict(do="build", act="run", what="test", **{"for": m[1]})

@@ -693,6 +693,10 @@ def _():
     plan(root, says="make: 'test' is up to date.\n")
     said = through(root)
     assert said.startswith("Nothing ran in uptodate") and "called test" in said, said
+    plan(root, says="boom: it is an error\nmake: [Makefile:2: test] Error 1 (ignored)\n")
+    assert through(root).startswith("A step failed in uptodate"), host.aloud
+    plan(root, says="make: 'test' is up to date.\n")
+    through(root)
     assert do(act="status", what="tests").startswith("Nothing ran"), "the planner says tests as well as test"
 
 
@@ -711,7 +715,8 @@ PARTS = {"run the tests for the parser": "parser", "Run the tests for user login
 LEFT = """run the test|test this|test my microphone|run a speed test|run a test on the website|run the tests on the server|run the tests for this|run the tests for me tomorrow|run the tests and then commit|build me a playlist|build it|build a house in minecraft|build this
 compile a list of songs|lint|do the dishes|run the blood tests for the patient|run notepad|run it|run that again|try again|try the second one|what failed|did the tests pass|stop the build|stop|cancel|what's the error|read me the first error|tell me when the build is done
 how did the build go|tell me when the download is done|what went wrong|run git status|commit this|push it|open the terminal|go to line forty two|run the dev server|start the server|what is on port three thousand|find the function parse|explain this error|review my changes
-did the checks pass on github|open the pull request|run npm install|run the tests after lunch|check the time|check my mail|type hello|do a barrel roll|build the project and run it|build the project in release mode|check the types of coffee they have""".replace("\n", "|").split("|") + ORDINARY
+did the checks pass on github|open the pull request|run npm install|run the tests after lunch|check the time|check my mail|type hello|do a barrel roll|build the project and run it|build the project in release mode|check the types of coffee they have
+run the tests for covid|run the tests for allergies|run tests for the new drug|run the tests for my son|run the tests for grade five|run the tests for the water|retry the failed ones|try the failing ones|compile my notes|build a report|do a new build in diablo|kick off the meeting""".replace("\n", "|").split("|") + ORDINARY
 
 
 @test
