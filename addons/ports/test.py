@@ -4,6 +4,7 @@ On Windows one more round follows with the real psutil and a small server this t
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,7 @@ from types import SimpleNamespace as NS
 
 sys.path.insert(0, str(next(p / "kit" for p in Path(__file__).resolve().parents if (p / "kit" / "practice.py").is_file())))
 from practice import load
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")          # a failed line may show a hostile name, which Windows' own code page cannot print
 
 a, host = load(__file__)
 m, spoken, REAL = a.module, a.module.spoken, (a.module.psutil, a.module.windows_of, a.module.shut)
@@ -504,6 +506,8 @@ if os.name == "nt":
         ok("real: a server of our own", False, e)
     finally:
         p.kill()                                # ours, started above
+        p.wait(5)
+        shutil.rmtree(folder.parent, ignore_errors=True)
 else:
     print("not on Windows: the round with the real psutil was left out")
 
