@@ -139,31 +139,46 @@ public enum Words {
 
     // MARK: voice speed
 
-    private static let speedCue = Rule(#"\b(?:speak|talk|voice|read|answer|respond)\b"#, .caseInsensitive)
-    private static let speedReset = Rule(#"\b(?:normal|default|reset)\s+(?:voice\s+)?speed\b|\b(?:speak|talk)\s+(?:at\s+)?normal(?:\s+speed)?\b"#, .caseInsensitive)
-    private static let speedNumber = Rule(#"(\d+(?:\.\d+)?)\s*(?:x|×|times|percent|%)?"#, .caseInsensitive)
-    private static let speedFaster = Rule(#"\b(?:faster|quicker|speed up|speedier)\b"#, .caseInsensitive)
-    private static let speedSlower = Rule(#"\b(?:slower|slow down)\b"#, .caseInsensitive)
-    private static let speedExplicit = Rule(#"\b(?:voice\s+speed|speech\s+(?:speed|rate)|speak\s+at|talk\s+at)\b"#, .caseInsensitive)
+    private static let speedJunk = Rule(#"[^\p{L}\p{N}.%×' ]+|(?<!\d)\.(?!\d)"#)
+    private static let speedLead = #"(?:(?:okay|ok|alright|all right|hey|yo|actually|now|so|please|well|terp|terp ?pilot|can you|could you|would you|will you|just|i need you to|i want you to|i'd like you to|try to) )*"#
+    private static let speedTail = #"(?: (?:please|for me|terp ?pilot|terp|now|thanks|thank you))*"#
+    private static let speedSoft = #"(?:a (?:little|bit|little bit)|slightly|much|way)"#
+    private static let speedUnit = #"(x|×|times|percent|%)"#
+    private static let speedReset = Rule(speedLead + #"(?:(?:reset|restore) (?:(?:your|the) )?(?:voice|speech) (?:speed|rate)|(?:set|put|change) (?:(?:your|the) )?(?:voice|speech) (?:speed|rate) (?:back )?(?:to )?(?:normal|default)|(?:normal|default) (?:voice|speech) (?:speed|rate)|(?:speak|talk) (?:at )?(?:your )?(?:normal|default)(?: speed| rate)?)"# + speedTail)
+    private static let speedSpeakDelta = Rule(speedLead + #"(?:speak|talk) (?:(?:\#(speedSoft) )|(?:(\d+(?:\.\d+)?)(?: ?\#(speedUnit))? ))?(faster|quicker|speedier|slower)(?: (?:by (\d+(?:\.\d+)?)(?: ?\#(speedUnit))?|\#(speedSoft)))?"# + speedTail)
+    private static let speedVoiceDelta = Rule(speedLead + #"(?:(speed up|slow down) (?:your )?(?:voice|speech)(?: (?:by (\d+(?:\.\d+)?)(?: ?\#(speedUnit))?|\#(speedSoft)))?|(?:make )?your (?:voice|speech)(?: (?:speed|rate))? (?:(?:\#(speedSoft) )|(?:(\d+(?:\.\d+)?)(?: ?\#(speedUnit))? ))?(faster|quicker|speedier|slower))"# + speedTail)
+    private static let speedSetVoice = Rule(speedLead + #"(?:(?:set|change|put|make|adjust) )?(?:(?:your|the) )?(?:voice|speech) (?:speed|rate)(?: (?:to|at))? (\d+(?:\.\d+)?)(?: ?\#(speedUnit))?"# + speedTail)
+    private static let speedSetSpeak = Rule(speedLead + #"(?:speak|talk)(?: at)? (?:(\d+\.\d+)(?: ?\#(speedUnit))?|(\d+(?:\.\d+)?) ?\#(speedUnit)|(\d+(?:\.\d+)?) (?:speed|rate))"# + speedTail)
 
     /// Parses spoken voice-speed changes like "speak 1.25 faster", "speak faster", "talk slower", or "set voice speed to 1.5".
     public static func voiceSpeed(_ text: String, current: Double) -> Double? {
-        let t = text.flat
-        guard speedCue.has(t) || speedExplicit.has(t) || speedReset.has(t) else { return nil }
+        let s = speedJunk.replace(text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).lowercased().replacingOccurrences(of: "’", with: "'"), " ").flat
+        guard !s.isEmpty else { return nil }
         func clamp(_ v: Double) -> Double {
             let snapped = (v * 20).rounded() / 20
             return min(2.0, max(0.75, snapped))
         }
-        if speedReset.has(t) { return 1.0 }
-        let faster = speedFaster.has(t), slower = speedSlower.has(t)
-        if let m = speedNumber.find(t), let raw = m[1].flatMap(Double.init), raw > 0 {
-            let n = raw >= 50 ? raw / 100.0 : raw
-            if faster { return clamp(n > 1.0 && n <= 2.0 ? current * n : current + n) }
-            if slower { return clamp(n > 1.0 && n <= 2.0 ? current / n : current - n) }
-            if speedExplicit.has(t) || (n >= 0.75 && n <= 2.0) { return clamp(n) }
+        func amount(_ num: String?, _ unit: String?) -> Double? {
+            guard let raw = num.flatMap(Double.init), raw > 0 else { return nil }
+            let isPercent = unit == "%" || unit == "percent"
+            return isPercent || raw >= 50 ? raw / 100.0 : raw
         }
-        if faster { return clamp(current + 0.15) }
-        if slower { return clamp(current - 0.15) }
+        func applyDelta(faster: Bool, num: String?, unit: String?) -> Double {
+            if let n = amount(num, unit) {
+                return clamp(faster ? (n > 1.0 && n <= 2.0 ? current * n : current + n) : (n > 1.0 && n <= 2.0 ? current / n : current - n))
+            }
+            return clamp(faster ? current + 0.15 : current - 0.15)
+        }
+        if speedReset.full(s) != nil { return 1.0 }
+        if let m = speedSpeakDelta.full(s), let dir = m[3] {
+            return applyDelta(faster: dir != "slower", num: m[1] ?? m[4], unit: m[2] ?? m[5])
+        }
+        if let m = speedVoiceDelta.full(s) {
+            if let dir = m[1] { return applyDelta(faster: dir == "speed up", num: m[2], unit: m[3]) }
+            if let dir = m[6] { return applyDelta(faster: dir != "slower", num: m[4], unit: m[5]) }
+        }
+        if let m = speedSetVoice.full(s), let n = amount(m[1], m[2]) { return clamp(n) }
+        if let m = speedSetSpeak.full(s), let n = amount(m[1] ?? m[3] ?? m[5], m[2] ?? m[4]) { return clamp(n) }
         return nil
     }
 }
