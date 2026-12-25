@@ -120,7 +120,7 @@ ONLY = dict(python=dict(true="True", false="False", none="None"), cs=dict(string
 KNOWN = dict(python={"is instance": "isinstance", "is subclass": "issubclass", "get attr": "getattr", "set attr": "setattr", "has attr": "hasattr", "data class": "dataclass", "static method": "staticmethod", "class method": "classmethod", "default dict": "defaultdict"},
              go={"println": "Println", "print line": "Println", "printf": "Printf", "print f": "Printf", "sprintf": "Sprintf", "errorf": "Errorf"})
 OBJECTS = dict.fromkeys(("js", "ts"), dict(json="JSON", jason="JSON", math="Math", object="Object", promise="Promise", array="Array", number="Number", date="Date"))       # only in front of a dot
-COMMANDS = set("cd ls cat rm cp mv mkdir touch less more tail head vim nano code dir type echo grep find du chmod chown source python node bash sh open start tar sudo git ssh scp curl".split())
+COMMANDS = set("cd ls cat rm cp mv mkdir del copy move rd rmdir xcopy taskkill ipconfig touch less more tail head vim nano code dir type echo grep find du chmod chown source python node bash sh open start tar sudo git ssh scp curl".split())
 GIT = set("status add commit push pull fetch checkout switch branch merge rebase log diff stash clone init reset restore show tag remote bisect blame".split())
 
 
@@ -138,8 +138,11 @@ def heard(text):
     text = "".join(c if unicodedata.category(c)[0] != "C" else " " for c in str(text))
     for wrong, right in MISHEARD:
         text = wrong.sub(right, text)
-    out = []
+    out, before = [], ""
     for raw in text.split():
+        if re.fullmatch(r"\d+,", before) and re.match(r"\d", raw):           # "one comma two" comes as "1, 2"
+            out.append(("comma", "comma"))
+        before = raw
         bare = raw.strip("\"“”").rstrip(",.?!;:…") if re.search(r"\w", raw) else raw
         if raw in ",.?!;:":                  # a pause
             continue
@@ -155,6 +158,22 @@ def heard(text):
                 elif b != "-":
                     out.append((b.casefold().replace("’", "'"), ("\0-" if n and bits[n - 1] == "-" else "\0" if n else "") + (b if n < len(bits) - 1 else b + raw[raw.rfind(b) + len(b):].rstrip("\"”"))))
     return out
+
+
+BRACKETS = {"(": " open paren ", ")": " close paren ", "[": " open bracket ", "]": " close bracket ", "{": " open brace ", "}": " close brace "}
+
+
+def written(text, lang):
+    """Some speech programs write the marks themselves: print(x), git commit -m "fix bug". They count like the ones he says, and none gets lost."""
+    text = text.strip()
+    if m := re.fullmatch(r'["“]([^"“”]*)["”]', text):         # quotes around all of it are not his
+        text = m[1]
+    if not re.search(r"(?i)\b(?:string|quote|backtick)\b", text):
+        text = re.sub(r'(?<!\w)["“]([^"“”]*\w[^"“”]*)["”]', r" quote \1 end quote ", text)
+    if lang != "shell" and re.search(r"\w[(\[{]|[(\[{]\w", text):
+        text = re.sub(r"(?<=[)\]}])\.(?=\w)", " dot ", re.sub(r"(?<=[)\]}])\s*:", " colon ", text))
+        text = "".join(BRACKETS.get(c, " comma " if c == "," else " semicolon " if c == ";" else c) for c in text)
+    return text
 
 
 def number(words, i, digits=True):
@@ -176,7 +195,7 @@ def number(words, i, digits=True):
                 total, group, last = total + group * (1000 if w == "thousand" else 1_000_000), 0, "thousand"
             elif w == "and" and last in ("hundred", "thousand") and j + 1 < len(words) and (words[j + 1] in ONES or words[j + 1] in TENS):
                 pass
-            elif digits and w in ONES and last in ("ones", "tens") or digits and w in TENS and last == "ones":       # "one two three", "nineteen eighty four"
+            elif digits and w in ONES and last in ("ones", "tens") or digits and w in TENS and last in ("ones", "tens"):       # "one two three", "nineteen eighty four", "eighty eighty"
                 text, total, group, last = text + str(total + group), 0, ONES.get(w, TENS.get(w)), "ones" if w in ONES else "tens"
             else:
                 break
@@ -247,7 +266,7 @@ def quoted(words, i):
 def prose(pairs, lang="", code=False):
     """The text of a string or a comment. code: "open brace name close brace" holds code, as in an f-string."""
     words, out, i = [w for w, _ in pairs], "", 0
-    if words[:1] and (c := cue(words, 0, False)):               # a key: "string snake case user id end string"
+    if words[:1] and cue(words, 0, False):               # a key: "string snake case user id end string"
         return convert(" ".join(w for w, _ in pairs), lang)
     while i < len(words):
         hit = next(((INSIDE[t], n) for n in (2, 1) if (t := tuple(words[i:i + n])) in INSIDE), None)
@@ -621,7 +640,7 @@ class Line:
         return True
 
     def value(self):
-        w, prefix = self.words[self.i], self.words[self.i] == "negative" and self.i + 1 < len(self.words)
+        prefix = self.words[self.i] == "negative" and self.i + 1 < len(self.words)
         n = number(self.words, self.i + prefix)
         if not n:
             return False
@@ -671,7 +690,7 @@ def shell(pairs):
             behind = i + m[2]
             long = behind < len(words) and len(words[behind]) > 1
             joins = m[0] == "-" and flag and long and len(words[behind]) > 2          # --dry-run, but --rm -it
-            put(m[0], not joins, behind >= len(words) and m[0] == "--")
+            put(m[0], not joins, m[0] == "--" and (behind >= len(words) or bool(mark(words, behind))))         # "git add -- ."
             i, flag = behind, joins or m[0] == "--"
             if m[0] == "-" and not long:         # "dash l a" is -la, "dash capital r" is -R
                 got, n = "", 0
@@ -681,12 +700,19 @@ def shell(pairs):
                     got, n = got + (words[behind + n + 1].upper() if big else words[behind + n]), n + 1 + big
                 put(got, False)
                 i += n
+        elif m and m[0] in "~^" and out.endswith("HEAD"):         # HEAD~1
+            put(m[0], False, False)
+            i += m[2]
+        elif words[i:i + 2] == ["one", "line"] and out.endswith(" --"):
+            put("oneline")
+            i, flag = i + 2, False
         elif w == "plus" and len(nxt) == 1:       # chmod +x
             put("+", True, False)
             i += 1
         elif m and m[0] in (".", "..", "//", "...", "/", "\\", "~", ":", "::", "@", "$", "=", "#", "*", ",") and not (m[0] in "@" and w == "at" and m[2] == 1):
             text, own = m[0], first or bool(re.search(r"(?:^|[|;&] ?)(?:\w+)$", out)) and (out.split() or [""])[-1] in COMMANDS
             i += m[2]
+            own = own or bool(re.search(r" --?[\w-]+$", out)) and (text in ("/", "..") or text == "." and bool(after := mark(words, i)) and after[0] == "/")         # "rm -rf ./build": behind a flag a path begins
             last = i >= len(words) or words[i] in ("pipe", "semicolon", "newline", "and", "ampersand", "double", "greater")
             if text == "@" and not first and not re.search(r"(?:^| )(?:install|add|i|remove|uninstall|update|npx|-\w+)$", out):         # me@host, but npm install @types/node
                 put("@", False, False)
@@ -705,9 +731,9 @@ def shell(pairs):
             if not first:
                 continue
         else:
-            n = number(words, i)
+            n = number(words[:i + 1] if out.endswith("kill -") else words, i)         # kill -9 1234
             raw = pairs[i][1].replace("\0", "")
-            text = "git" if first and w in ("get", "git") and nxt in GIT else n[0] if n else re.sub(r"[,.?!;:]+$", "", raw if "_" in raw or re.search(r"[a-z][A-Z]", raw) or raw[:1] == "/" else raw.casefold())
+            text = "git" if first and w in ("get", "git") and nxt in GIT else n[0] if n else re.sub(r"[,.?!;:]+$", "", "HEAD" if w == "head" and re.search(r"(?:^|[|&;] ?)git [^|&;]*$", out) else raw if "_" in raw or raw.startswith("HEAD") or re.search(r"[a-z][A-Z]", raw) or raw[:1] == "/" else raw.casefold())
             put(text)
             i, first = i + (n[1] if n else 1), False
     return out.strip(" ") if not out.startswith("    ") else out
@@ -715,7 +741,7 @@ def shell(pairs):
 
 def convert(text, lang="", case=""):
     """What was said, as code. lang: python, js, ts, cs, java, go, rust, c, sql, shell or nothing. case: write all of it as one name in this way."""
-    pairs = heard(text)
+    pairs = heard(text if case else written(str(text), lang))
     words = [w for w, _ in pairs]
     if case:
         case = " ".join(str(case).casefold().replace("-", " ").replace("_", " ").split()).removesuffix(" case").removesuffix("case")

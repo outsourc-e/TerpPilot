@@ -14,9 +14,19 @@ LINE = re.compile(OPENING + r"(?P<cue>(?:type|write|dictate)(?: in| out)? code|c
 WISH = re.compile(OPENING + rf"(?:how (?:would|do|should|can) (?:you|i|we) (?:write|spell|type|say|put)|what(?:'s| is| would be)) (?P<say>.+) in (?P<case>{CASE}) case$")
 # He talks about it, or means something that stands there already: that is for the planner
 CHAT = re.compile(r"^(?:is|was|are|were|or|and|vs|versus|to|than|a|an|for(?! each)|in|on|of|at|by|as|if|when|because|with|but|not|isn't|aren't|looks?|sucks?|works?|means?|makes?|sounds?|seems?|would|should|could|can|can't|will|won't|does|doesn't|has|have|everything|all|everywhere|always|only|names?|naming|variables?|"
-                  r"conventions?|style|please|here|rules?|instead|again|everybody|people|function names?|class names?|file names?|one|it's|its)\b")
+                  r"conventions?|style|closed|dismissed|sensitive|convert(?:er|ers|ing)|explained|meaning|(?:current |selected )?selection|selected|every|each|any|please|here|rules?|instead|again|everybody|people|function names?|class names?|file names?|one|it's|its)\b")
 TALK = re.compile(r"\b(?:the|this|that|these|those|it|my|your|our|them|please|instead|you|me|i'm|we|(?<!greater )(?<!less )than)\b|"
-                  r"\b(?:and|then) (?:then |also )?(?:press|hit|save|run|open|close (?:the|this|it)|send|go|click|copy|paste|delete|type|write|scroll|switch|tell|show|undo|make|put|commit|stop|new)\b|\b(?:in|into|on) (?:a|line|every|all|python|javascript|typescript|java|go|rust|sql)\b|\bhere$|\bpress enter\b|\?$")
+                  r"\b(?:and|then) (?:then |also )?(?:press|hit|save|run|open|close (?:the|this|it)|send|go|click|copy|paste|delete|type|write|scroll|switch|tell|show|undo|make|put|commit|stop|new)\b|\b(?:in|into|on) (?:a|line|every|all|python|javascript|typescript|java|go|rust|sql)\b|\bhere$|\bpress enter\b|\?$|"
+                  r"\band (?:then )?(?:tab|call|explain|look|search|find|replace|rename|add (?:a|an|some))\b|\b(?:hit enter|no wait|scratch that|undo that|never mind|everywhere|only|are weird)$")
+# "Title case dismissed", "path case study": these are words of every day too
+CASES = re.compile(r"(?:title|path|dot|flat|constant) case[ ,:]+(?:law|laws|study|studies|load|loads|backlog|went|agreed|settled|pending|files?|(?:first |last |next )?(?:paragraph|sentence|line))\b")
+# "Write code with less than ten lines": code he wants thought up. "with open open paren" and "for x in" begin code
+WANTED = re.compile(r"(?:using|where|to|so|which|whether|checking|comparing|like|with(?! open (?:open )?paren)|for(?! (?:each |open paren|const |let |var |int )|(?: \w+){1,3} (?:in|of)\b))\b")
+# "Code quality equals speed": said without "type", these are about code
+ABOUT = re.compile(r"(?:is|smells?|names?|words?|signing|review|reviews|quality|coverage|red|blue|camp|style|monkey|freeze)\b")
+# "Codex equals five people": a number, true or none has to be the whole value, or a mark goes on behind it
+WHOLE = re.compile(r"x (?:(?:double |plus |minus )?equals|is equal to) (?:(?:\d[\d.,]*|true|false|none|null|and|point|hundred|thousand|million|" + "|".join([*spoken.ONES, *spoken.TENS]) + r")\b ?)+(?P<next>\w+)?")
+GOES = set("plus minus times divided dash star slash percent modulo comma semicolon semi colon close dot point double triple greater less equals not and or if else is for in new newline caret pipe question space".split())
 CODEX = re.compile(OPENING + r"(?:type )?code(?=x (?:(?:double |plus |minus )?equals|is equal to) (?:\d|(?:open|string|quote|true|false|none|null|new|" + "|".join([*spoken.ONES, *spoken.TENS]) + r")\b))")
 SIGNS = re.compile(r"(?!^)\b(?:equals|(?:open|close|left|right) (?:paren|bracket|brace|curly|square|angle|parenthes[ie]s)\w*|semi ?colon|under ?score|dunder|end string|fat arrow|dash dash|(?:greater|less) than|not equal|back ?tick|plus plus|(?:camel|pascal|snake|kebab) case)\b")
 BOTTOM = re.compile(r"[ ,.!]+(?:please|thanks|thank you|terp)?[ ,.!]*$")
@@ -73,9 +83,10 @@ class Addon:
 
     def count(self, code, window):
         """How often it stands in the window, without the spaces: editors move those by themselves. Nothing when the window cannot be read."""
+        bare = "".join(code.split())
         try:
-            return "".join(str(window.read().text).split()).count("".join(code.split()))
-        except RuntimeError:
+            return "".join(str(window.read().text).split()).count(bare) if bare else None      # only a new line: nothing to look for
+        except Exception:                       # TerpPilot's own Stop is no RuntimeError. Raised after the typing it would look as if nothing was typed, and it would be typed twice
             return None
 
     def quick(self, text, window):
@@ -90,13 +101,16 @@ class Addon:
             return None
         cut = lambda m: said[m.start("say"):m.end("say")]
         if m := WISH.match(low.rstrip("?")):
-            return None if CHAT.match(m["say"]) and not re.match("is|has|can", m["say"]) or TALK.search(m["say"]) else dict(do="code", act="say", say=cut(m), case=m["case"])
+            return None if CHAT.match(m["say"]) and not re.match("is|has|can", m["say"]) or re.match(r"(?:wrong|used|better|best|allowed|written|common|different|possible|spaces|acronyms|abbreviations|numbers|ids)$", m["say"]) or TALK.search(m["say"]) else dict(do="code", act="say", say=cut(m), case=m["case"])
         if m := CUE.match(low):
             rest = m["rest"]
-            return None if CHAT.match(rest) or TALK.search(rest) or not re.match(r"\w", rest) else self.step(said[m.start("say"):])
+            return None if CHAT.match(rest) or CASES.match(m["say"]) or TALK.search(rest) or not re.match(r"\w", rest) else self.step(said[m.start("say"):])
         if m := CODEX.match(low):          # TerpPilot's ears make "Codex" of "code x"
-            return None if TALK.search(low[m.end() + 2:]) else self.step(said[m.end():])
+            value = WHOLE.match(low, m.end())
+            return None if TALK.search(low[m.end() + 2:]) or value and value["next"] and value["next"] not in GOES or re.search(r"equals new (?!.*\b(?:paren|parens|brace|bracket)\b)", low) else self.step(said[m.end():])
         if m := LINE.match(low):
+            if (WANTED if m["cue"] != "code" else ABOUT).match(m["say"]):
+                return None
             return self.step(cut(m)) if (SIGNS.search(m["say"]) or CUE.match(m["say"])) and not TALK.search(m["say"]) else None
         return None
 

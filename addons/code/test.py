@@ -493,6 +493,30 @@ sql|select u dot name from users u|SELECT u.name FROM users u
 cs|using system dot text semicolon|using System.Text;
 go|fmt dot println open paren string hi end string close paren|fmt.Println("hi")
 shell|ssh user at sign host|ssh user@host
+shell|rm dash rf dot slash build|rm -rf ./build
+shell|rm dash rf slash tmp slash cache|rm -rf /tmp/cache
+shell|cp dash r dot dot slash src dot|cp -r ../src .
+shell|git add dash dash dot|git add -- .
+shell|del slash q build|del /q build
+shell|kill dash nine one two three four|kill -9 1234
+shell|head dash twenty five log dot txt|head -25 log.txt
+shell|git log dash dash one line|git log --oneline
+shell|git reset dash dash hard head tilde one|git reset --hard HEAD~1
+shell|git reset --hard HEAD~1|git reset --hard HEAD~1
+shell|head dash n five log dot txt|head -n 5 log.txt
+shell|docker run dash p eighty eighty colon eighty nginx|docker run -p 8080:80 nginx
+shell|git commit -m "fix bug"|git commit -m "fix bug"
+shell|cd "Program Files"|cd "Program Files"
+# a speech program that writes the marks itself: none may get lost
+python|print(x)|print(x)
+python|x equals foo[0]|x = foo[0]
+python|x equals get user(user id)|x = get_user(user_id)
+js|console.log(user)|console.log(user)
+python|users[0].name|users[0].name
+python|def add(a, b):|def add(a, b):
+js|const {name} = props;|const { name } = props;
+python|x equals open bracket 1, 2, 3 close bracket|x = [1, 2, 3]
+python|x equals "hello world"|x = "hello world"
 shell|npm install at sign types slash node|npm install @types/node
 shell|echo quote hi quote greater than greater than log dot txt|echo "hi" >> log.txt
 python|results equals open bracket user dot name for user in users if user dot is active close bracket|results = [user.name for user in users if user.is_active]
@@ -576,6 +600,21 @@ check("cannot see it" in back and "userName" in back and "Typed" not in back, "i
 hidden = window()
 hidden.read = lambda: (_ for _ in ()).throw(RuntimeError("cannot read the window"))
 check("cannot see it" in a.serve(dict(do="code", say="camel case user name"), hidden), "a window that cannot be read")
+class Stop(Exception):
+    """What TerpPilot's own window raises when it cannot be read. It is no RuntimeError."""
+
+
+did.clear()
+hidden.read = lambda: (_ for _ in ()).throw(Stop("cannot read the window"))
+try:
+    back = a.serve(dict(do="code", say="camel case user name"), hidden)
+except Stop as e:
+    back = f"broke: {e}"
+check("cannot see it" in back and len(did) == 1, "a window that TerpPilot cannot read just now is no error, or it would be typed twice", back)
+moving = window(text="12:00")
+typing(lambda step, real: (did.append(step), setattr(moving, "text", "12:00:01")))
+check("cannot see it" in a.serve(dict(do="code", say="new line"), moving), "a clock that moves is no proof of a new line")
+typing(lambda step, real: did.append(step))
 full = window(text="userName")
 check("cannot see it" in a.serve(dict(do="code", say="camel case user name"), full), "what stood there before is no proof")
 
@@ -614,8 +653,18 @@ in this case use a dash|just in case write it down|a dash of salt|he equals trou
 for said in TAKEN.replace("\n", "|").split("|"):
     step = a.quick(said, None)
     check(step and step["do"] == "code" and step["act"] == "type" and step["more"], "quick takes: " + said, step)
+LEFT += """write code with less than ten lines|write code using snake case|write code with camel case names|write code where x equals five|write code to check if x equals y|write code for open bracket matching|type code with open brackets on new lines|write code using a fat arrow function
+write code so user name equals admin|write code checking whether open parens match|write code comparing greater than and less than|code is law and less than perfect|code smells are greater than bugs|code names greater than ten letters are banned|code words for greater than usual danger
+code signing equals trust|code review equals pain|code quality equals speed|code coverage greater than eighty percent|code red equals evacuate|code camp equals fun|codex equals five people working|codex equals one more agent|codex equals two engineers|codex equals true genius|codex equals new problems|codex plus equals ten hours saved
+title case dismissed|title case went to court|title case law|path case closed|dot case closed|dot case study|path case study|constant case load|constant case backlog|title case study draft|pascal case sensitive|camel case converter|snake case converter online|camel case explained|camel case meaning
+camel case selected text|snake case current selection|camel case selection|snake case each variable|title case every heading|title case first paragraph|camel case any name|camel case identifiers only|snake case user name everywhere|snake case guys are weird
+camel case user name undo that|camel case user name no wait|camel case user name scratch that|camel case user name hit enter|camel case user name and tab|camel case user name and add a comment|camel case user name and explain|camel case user name and look for errors|camel case user name and call mom
+what is wrong in camel case|what is allowed in snake case|what is written in snake case|what's common in kebab case|what is better in snake case|how do you write acronyms in camel case|how do you write numbers in snake case|how do you type spaces in camel case""".replace("\n", "|").split("|")
 for said in ORDINARY + LEFT:
     check(a.quick(said, None) is None, "quick leaves alone: " + said, a.quick(said, None))
+for said in ("codex equals twenty five", "codex equals five plus y", "codex equals five semicolon", "codex equals true", "codex equals none", "codex equals new item open close paren", "write code for x in items colon print open paren x close paren", "write code with open open paren path close paren as f colon",
+             "code status equals five", "camel case add user", "camel case load more", "camel case wait for user", "snake case first name", "snake case current user", "camel case terms and explanations", "write code import x new line from y import z semicolon"):
+    check(a.quick(said, None), "quick still takes: " + said)
 for said, want in (("Camel case user name.", "userName"), ("Type snake case user name, please.", "user_name"), ("Codex equals five", "x = 5"), ("type code x equals string Hello Sam end string", 'x = "Hello Sam"'), ("camel case: user name", "userName"), ("Camelcase active user", "activeUser"),
                    ("How would you write user name in snake case?", "That is user_name"), ("what is max retry count in screaming snake case", "That is MAX_RETRY_COUNT"), ("how do i write user name in kebabcase", "That is user-name")):
     step = a.quick(said, None)
