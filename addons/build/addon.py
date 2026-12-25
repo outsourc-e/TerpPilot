@@ -64,13 +64,21 @@ def number(x, least, most, other):
 
 def in_text(x):
     """A file's text as it can be read in a question: what cannot be seen is written out."""
-    return "".join(c if c.isprintable() else " " if c in "\t\r\n" else f"\\u{ord(c):04x}" for c in " ".join(str(x).split()))
+    x = re.sub(r"\s*[\r\n]\s*", r" \\n ", str(x).strip())             # a new line is a new command
+    return "".join(c if c.isprintable() else f"\\u{ord(c):04x}" for c in " ".join(x.split()))
+
+
+def unkeyed(x):
+    """Without keys and passwords. What a shell would run is never taken for one."""
+    plain = lambda m: not re.search(r"[$`|&;<>(){}]", m[0])
+    return results.SETS.sub(lambda m: m[1] + "(hidden)" if plain(m) else m[0], results.KEYS.sub(lambda m: "(hidden)" if plain(m) else m[0], x))
 
 
 class Done:
     """One run that is over: what it was, and what it said."""
 
-    def __init__(self, cmd, work, part=""):
+    def __init__(self, cmd, work, part="", by=None):
+        self.by = by or {}                      # the script and the tool he named
         self.cmd, self.how, self.code, self.took, self.at, self.part = cmd, work.how, work.code, work.took, time.monotonic(), part
         self.told, text = 0, work.text()        # told: which error was read out last
         try:
@@ -79,7 +87,8 @@ class Done:
             self.found = None
         self.last = "" if self.found and self.found.slips else results.last(text)
         self.slips = self.found.slips if self.found else []
-        self.good = self.how == "ended" and self.code == 0 and not (self.found and self.found.failed)
+        self.idle = results.idle(text) if cmd.tool == "make" and self.code == 0 and not self.found else ""
+        self.good = self.how == "ended" and self.code == 0 and not (self.found and self.found.failed) and not self.idle
 
     def nothing(self):
         return bool(self.found and self.found.test and self.found.ran == 0 and not self.found.failed)
@@ -98,7 +107,7 @@ class Addon:
 
     def __init__(self, host):
         self.host, self.lock = host, threading.RLock()
-        self.work, self.cmd, self.part = None, None, ""         # what runs now
+        self.work, self.cmd, self.part, self.by = None, None, "", {}            # what runs now
         self.done, self.latest, self.closed, self.halts = {}, None, False, 0
         self.kept = host.data / "projects.json"
 
@@ -167,17 +176,17 @@ class Addon:
         if not cmd.behind:
             more = ". That runs the project's own code"
             return head + more if len(head + more) <= 198 else head
-        more = f". It does this: {in_text(cmd.behind)}"
+        behind = in_text(unkeyed(cmd.behind))
+        more = f". It does this: {behind}"
         if len(head + more) <= 198:
             return head + more
-        more = f". What is behind it is too long to show here: {len(cmd.behind)} characters"
+        more = f". What is behind it is too long to show here: {len(behind)} characters"
         if len(head + more) > 198:
             raise RuntimeError("that command is too long to show you as a whole, so I did not start it")
         return head + more
 
     def run(self, step, window):
-        kind = str(step.get("what") or "test").casefold()
-        kind = dict(tests="test", typecheck="types", typescript="types", type="types", check="types", compile="build", linter="lint").get(kind, kind)
+        kind = step.get("what") or "test"
         if kind not in SAID:
             raise RuntimeError("I can run tests, a build, a lint check or a type check")
         self.free()
@@ -188,6 +197,7 @@ class Addon:
                 raise RuntimeError("nothing failed last time")
             failed = [s.id for s in was.slips] if was else []
             only = len(dict.fromkeys(failed))
+            step = {**(was.by if was else {}), **step}          # with the script they failed in
             if was and was.found and was.found.failed > len(was.slips):
                 failed = []                     # some have no name here, so a list would leave them out without a word
         cmd, halts = self.find(root, step, kind, failed), self.halts
@@ -204,6 +214,7 @@ class Addon:
             except (OSError, ValueError) as e:
                 raise RuntimeError(f"{cmd.tool} could not be started: {getattr(e, 'strerror', '') or 'Windows refused'}")
             self.work, self.cmd, self.part = work, cmd, "the ones that failed" if failed is not None else " ".join(project.wanted(step["for"])) if step.get("for") and kind == "test" else ""
+            self.by = {k: step[k] for k in ("script", "with") if step.get(k)}
             work.known.set()
         try:
             self.keep(root)
@@ -220,8 +231,8 @@ class Addon:
         """Called from the thread that watched it."""
         work.known.wait(5)
         with self.lock:
-            cmd, part = self.cmd, self.part
-        done = Done(cmd, work, part)
+            cmd, part, by = self.cmd, self.part, self.by
+        done = Done(cmd, work, part, by)
         with self.lock:
             self.done[os.path.normcase(cmd.root), cmd.kind] = self.latest = done
             self.work = None
@@ -245,6 +256,8 @@ class Addon:
             return f"{the} {'were' if kind == 'test' else 'was'} stopped before {'they were' if kind == 'test' else 'it was'} done."
         if d.how in ("late", "stuck"):
             return f"{the} took longer than {lasting(d.took)}, so I ended {'them' if kind == 'test' else 'it'}." + (" But something of it is still there." if d.how == "stuck" else "")
+        if d.idle:
+            return f"Nothing ran in {at}: make says it is up to date already. If that is wrong, a file or folder called {results.short(d.idle, 40)} is in its way."
         part = f" {d.part}" if d.part == "the ones that failed" else f" for {d.part}" if d.part else ""
         if d.nothing() and (d.code == 0 or not d.slips):
             return f"No tests ran in {at}{': I found none for ' + d.part if part.startswith(' for') else ''}."
@@ -302,7 +315,9 @@ class Addon:
 
     # ---- what TerpPilot calls ---------------------------------------------
     def serve(self, step, window):
-        act = str(step.get("act") or "run").casefold()
+        act, kind = str(step.get("act") or "run").casefold(), str(step.get("what") or "").casefold()
+        if kind:
+            step = dict(step, what=dict(tests="test", typecheck="types", typescript="types", type="types", check="types", compile="build", linter="lint").get(kind, kind))
         if act == "run":
             return self.run(step, window)
         if act == "use":
@@ -318,7 +333,7 @@ class Addon:
                 raise RuntimeError("nothing of mine is running")
             if not work.stop(8):
                 raise RuntimeError(f"I could not end the {SAID[cmd.kind]}. Something of it is still there")
-            return f"Stopped the {SAID[cmd.kind]}."
+            return f"Stopped the {SAID[cmd.kind]}." if work.how == "stopped" else f"The {SAID[cmd.kind]} {IS[cmd.kind]} over already."
         if act == "wait":
             if self.work:
                 return self.going() + " I will tell you when it is over."

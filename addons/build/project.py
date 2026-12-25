@@ -23,6 +23,9 @@ NEVER = re.compile(r"(?i)deploy|publish|release|upload|migrat|(?<![a-z])(?:push|
 KINDS = dict(test=("test", "tests", "test:run", "test:ci", "test:unit", "unit"), build=("build", "compile"), lint=("lint", "lint:check", "eslint", "check:lint"),
              types=("typecheck", "type-check", "types", "check-types", "types:check", "check:types", "tsc", "typescript"))
 SAID = dict(test="tests", build="build", lint="lint check", types="type check")
+BETWEEN = re.compile(r"(?i)^(?!\s*[#;]).*\b(?:script-?shell|node-?options|yarn-?path|shell|preload)\b.*[=: ]")          # settings that put a program of the project before or around the script
+SETTINGS = dict(npm=(".npmrc",), pnpm=(".npmrc", "pnpm-workspace.yaml"), yarn=(".yarnrc.yml", ".yarnrc", ".npmrc"), bun=("bunfig.toml", ".npmrc"))
+STEERS = re.compile(r"-?include\b|sinclude\b|import\b|mod\b|set\s+(?:windows-)?(?:shell|script)|(?:(?:export|override|private)\s+)*(?:SHELL|\.SHELLFLAGS|\.RECIPEPREFIX|MAKEFLAGS|\.DEFAULT_GOAL)\s*[:?+!]*=")         # lines of a Makefile or justfile that count for every target
 squash = lambda x: re.sub(r"[\W_]+", "", str(x).casefold())
 
 
@@ -243,6 +246,10 @@ class Looked:
             raise RuntimeError("I cannot pick those tests one by one. Let me run all of them")
         return ids
 
+    def adds(self, name):
+        """What a tool takes out of a file of the project as if it had been typed: goals and switches."""
+        return " ".join(x.strip() for x in text(self.root, name).splitlines() if x.strip() and not x.lstrip().startswith("#"))
+
     def whole(self, what):
         if self.words or self.failed is not None:
             raise RuntimeError(f"with {what} I can only run all the tests, not some of them")
@@ -274,6 +281,20 @@ class Looked:
             at = os.path.dirname(at)
         return "npm"
 
+    def between(self, who):
+        """The settings files that the package manager reads here, and the lines in them that start another program than the script says."""
+        at, files, lines = self.root, [], []
+        for _ in range(4):
+            names = set(listed(at))
+            for name in SETTINGS[who]:
+                if name in names:
+                    files.append(os.path.relpath(os.path.join(at, name), self.root))
+                    lines += [f"{name}: {x.strip()}" for x in text(at, name).splitlines() if BETWEEN.match(x)]
+            if ".git" in names or os.path.dirname(at) == at:
+                break
+            at = os.path.dirname(at)
+        return files, lines
+
     def narrowed_js(self, body):
         """What to add to a test script so that it runs only some tests."""
         if not self.words and self.failed is None:
@@ -283,7 +304,8 @@ class Looked:
         if not tool or self.failed is not None and tool == "mocha":
             self.whole("this test script")
         if self.failed is not None:
-            return [i.removeprefix("./") for i in self.again(r"[\w@./\\+-]+")]
+            self.failed = [re.sub(r"^(?:\./+)+", "", i) for i in self.failed]           # before it is checked: "./-u" would become an option
+            return self.again(r"[\w@./\\+-]+")
         if tool == "mocha":
             return ["--grep", self.words[0]] if len(self.words) == 1 else self.whole("more than one word and mocha")
         files = [f.replace("\\", "/") for f in test_files(self.root, self.words)]
@@ -314,8 +336,9 @@ class Looked:
                 raise RuntimeError("that script has a strange name, so I leave it alone")
             who = self.manager()
             more = self.narrowed_js(usable[key]) if kind == "test" else []
-            body = f"{key}: {usable[key]}" + "".join(f"; {p + key}: {scripts[p + key]}" for p in ("pre", "post") if p + key in scripts and who != "pnpm")
-            return self.make(kind, who, ["run", key, *(["--"] if more and who == "npm" else []), *more], who, body, ["package.json"], who)
+            files, lines = self.between(who)
+            body = "; ".join([*lines, f"{key}: {usable[key]}", *(f"{p + key}: {scripts[p + key]}" for p in ("pre", "post") if p + key in scripts)])
+            return self.make(kind, who, ["run", key, *(["--"] if more and who == "npm" else []), *more], who, body, ["package.json", *files], who)
         for want, start, args, marks in (("lint", "eslint/bin/eslint.js", ["."], ("eslint.config.*", ".eslintrc*")), ("types", "typescript/bin/tsc", ["--noEmit"], ("tsconfig.json",))):
             tool = os.path.join("node_modules", *start.split("/"))
             if kind == want and self.like(*marks) and os.path.isfile(os.path.join(self.root, tool)):
@@ -402,7 +425,8 @@ class Looked:
         if not file:
             return None
         some = ["--filter", "|".join(f"FullyQualifiedName={i}" for i in self.again(r"[A-Za-z_][\w.]*"))] if kind == "test" and self.failed is not None else ["--filter", f"FullyQualifiedName~{''.join(self.words)}"] if self.words else []
-        return self.make(kind, "dotnet", dict(test=["test", *some], build=["build"], lint=["format", "--verify-no-changes"], types=["build"])[kind], "dotnet", watch=[file, "global.json", "Directory.Build.props", "Directory.Build.targets"])
+        more = self.adds("Directory.Build.rsp")
+        return self.make(kind, "dotnet", dict(test=["test", *some], build=["build"], lint=["format", "--verify-no-changes"], types=["build"])[kind], "dotnet", f"{kind}, with what stands in Directory.Build.rsp: {more}" if more else "", watch=[file, "Directory.Build.rsp", "global.json", "Directory.Build.props", "Directory.Build.targets"])
 
     def wrapped(self, name):
         """gradlew and mvnw belong to the project on purpose: they fetch the right version of the tool."""
@@ -424,21 +448,47 @@ class Looked:
             return None
         some = [f"-Dtest={','.join(self.again(r'[A-Za-z_][A-Za-z0-9_]*#[A-Za-z_][A-Za-z0-9_]*', 20))}"] if kind == "test" and self.failed is not None else [f"-Dtest=*{''.join(w.capitalize() for w in self.words)}*"] if self.words else []
         start, file = self.wrapped("mvnw")
-        return self.make(kind, start or "mvn", ["-B", dict(test="test", build="package")[kind], *some], "maven", watch=[file, ".mvn/wrapper/maven-wrapper.properties", ".mvn/jvm.config", ".mvn/maven.config", "pom.xml"], shown=file)
+        more, goal = self.adds(".mvn/maven.config"), dict(test="test", build="package")[kind]
+        return self.make(kind, start or "mvn", ["-B", goal, *some], "maven", f"{goal}, with what stands in maven.config: {more}" if more else "", watch=[file, ".mvn/wrapper/maven-wrapper.properties", ".mvn/jvm.config", ".mvn/maven.config", "pom.xml"], shown=file)
+
+    def recipe(self, body, goal, tool):
+        """All that a Makefile or justfile says about one target: what it needs, every line it runs, and the settings that count for all."""
+        if tool == "make" and re.search(r"^\s*\.RECIPEPREFIX", body, re.M):
+            return body                             # its lines cannot be told apart by how they begin
+        steers, out, on = [], [], False
+        for row in re.sub(r"\\\n\s*", " ", body).split("\n"):
+            inner = row.startswith("\t") or tool == "just" and row.startswith(" ")
+            row = row.strip()
+            if not row or row.startswith("#") and not inner:
+                continue
+            if inner:
+                out += [row] if on else []
+            elif STEERS.match(row):
+                steers.append(row)
+            elif not re.match(r"(?:ifn?eq|ifn?def|else|endif)\b", row):       # a recipe goes on behind these
+                m = re.match(r"([^:=]+?)\s*::?(?!=)", row)
+                on = bool(m) and goal in (m[1].split() if tool == "make" else m[1].lstrip("@").split()[:1])
+                out += [row] if on else []
+        return "; ".join(steers + out)
 
     def recipes(self, kind, name=""):
         """just and make: whatever has a target of that name."""
         for file, tool, rule in ((self.has("justfile", ".justfile"), "just", r"^@?([A-Za-z_][\w-]*)(?: [^:\n]*)?:(?!=)"), (self.has("GNUmakefile", "Makefile", "makefile"), "make", r"^([A-Za-z0-9][\w./-]*(?: [\w./-]+)*) ?::?(?!=)")):
             if not file:
                 continue
-            body = text(self.root, file)
+            body = text(self.root, file).replace("\r\n", "\n")
             there = [t for m in re.finditer(rule, body, re.M) for t in m[1].split() if re.fullmatch(r"[A-Za-z_][\w-]*", t, re.A)]
             want = [t for t in there if squash(t) == squash(name) and not NEVER.search(t)] if name else [t for k in KINDS[kind] for t in there if t == k]
             if not want and not (tool == "make" and kind == "build" and there and not name):
                 continue
             self.whole(tool)
-            lines = re.search(rf"^@?{re.escape(want[0])}\b[^\n]*\n((?:[ \t]+[^\n]*\n?)+)", body, re.M) if want else None
-            return self.make(kind, tool, want[:1], tool, "; ".join(x.strip() for x in lines[1].splitlines() if x.strip()) if lines else "", [file])
+            goal = want[0] if want else ""
+            if not goal:                            # plain make takes the target it is told to, or the first one
+                m = re.search(r"^\s*\.DEFAULT_GOAL\s*[:?]*=\s*(\S+)", body, re.M) or re.search(r"^ *(?!\.[A-Z])([^\s:#=%]+)(?: [^:=\n#%]*)?::?(?!=)", body, re.M)
+                goal = m[1] if m else there[0]
+                if NEVER.search(goal):
+                    raise RuntimeError(f"plain make would {' '.join(goal.split())[:40]} in this project, so I did not start it. Say which target builds it")
+            return self.make(kind, tool, want[:1], tool, self.recipe(body, goal, tool), [file])
         return None
 
     def cmake(self, kind):

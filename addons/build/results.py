@@ -81,11 +81,12 @@ ERR = re.compile(r"^\s*((?:Uncaught )?[\w.]*(?:Error|Exception|Failure)\b[^:]{0,
 # ---- those that run tests -------------------------------------------------------
 def pytest(rows):
     kinds = "failed|passed|skipped|deselected|xfailed|xpassed|errors?|warnings?|rerun|subtests passed|subtests failed"
-    end = next((m[1] for x in reversed(rows) if (m := re.match(rf"^=*\s*((?:\d+ (?:{kinds})(?:, )?)+|no tests ran) in [\d.]+s", x))), None)
-    if end is None:
+    ends = [m[1] for x in rows if (m := re.match(rf"^=*\s*((?:\d+ (?:{kinds})(?:, )?)+|no tests ran) in [\d.]+s", x))]          # one script can start it several times
+    if not ends:
         return None
-    bad, wrong = number("failed", end), number("errors?", end)
-    out = Found("pytest", ran=number("passed", end) + bad + wrong + number("xfailed", end) + number("xpassed", end), failed=bad + wrong, skipped=number("skipped", end))
+    count = lambda what: sum(number(what, x) for x in ends)
+    bad, wrong = count("failed"), count("errors?")
+    out = Found("pytest", ran=count("passed") + bad + wrong + count("xfailed") + count("xpassed"), failed=bad + wrong, skipped=count("skipped"))
     body = {}
     for m, after in blocks(rows, re.compile(r"^_{3,} (.+?) _{3,}$|^={3,}.*={3,}$")):
         if m[1]:
@@ -428,6 +429,12 @@ def last(text):
         return f"{gone[1] or gone[2]} was not found. The packages of this project may not be installed yet"
     rows = [x for x in rows if not CHATTER.match(x)][-40:]
     return next((x for x in reversed(rows) if re.search(r"(?i)\b(?:error|exception|failed|failure|fatal|cannot|denied|missing)\b|\w+Error\b", x)), rows[-1] if rows else "")
+
+
+def idle(text):
+    """The target for which make did nothing at all, because a file or folder of that name is there."""
+    m = re.search(r"^make: ['`]([\w.-]+)' is up to date\.\s*$", "\n".join(clean(text)), re.M)
+    return m[1] if m else ""
 
 
 # ---- out loud -------------------------------------------------------------------
