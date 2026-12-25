@@ -535,7 +535,7 @@ def about(p, name):
     return x
 
 
-KINDS = set("new old home office work wireless wifi network usb laser inkjet color colour photo main only stupid damn bloody".split())
+KINDS = set("new old home office work wireless wifi network usb laser inkjet color colour photo main only stupid damn bloody goddamn goddamned damned darn freaking frigging fricking effing fucking shitty crappy crap silly dumb poor little wretched blasted lousy useless ancient".split())
 
 
 def printer(p, f, name=""):

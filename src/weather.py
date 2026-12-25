@@ -356,6 +356,8 @@ class Weather:
         for said, town in [(rest, None)] + ([(m["said"], m["town"])] if m else []):
             for rule, about, alone in RULES:
                 if rule.fullmatch(said):
+                    if about == "warm" and town and rest.endswith(" in here") and not outside:         # "the temperature in here" is that of the room
+                        return None
                     town = None if town in HERE else town
                     more = days or outside or town and about != ""
                     if town and not self.place(town) or not alone and not more or not more and not town and re.match(r"(?:the )?(?:weather|forecast|temp)", said):       # "weather" alone is a button on many pages

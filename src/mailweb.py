@@ -64,7 +64,8 @@ RANGE = re.compile(rf"(?P<front>.*?) ?\b(?:(?:from|at|between) )?(?P<a>{CLOCK})(
 MONTH = "|".join(when.MONTHS)
 CUT = re.compile(rf"(?i)\b({'|'.join(x[:3] for x in when.MONTHS if len(x) > 3)}|sept|{'|'.join(x[:3] for x in when.DAYS)}|tues|thur|thurs)\b\.?")       # "Jan 5", "Tue"
 DATED = re.compile(rf"(?:on )?(?P<name>{'|'.join(when.DAYS)}) (?=(?:the )?(?:(?:{MONTH})|\d+(?:st|nd|rd|th)? (?:of )?(?:{MONTH})) )")
-STRAY = re.compile(rf"\b(?:{'|'.join(when.DAYS)}|{MONTH}|tomorrow|today|tonight|noon|\d+ ?[ap]m)\b")
+STRAY = re.compile(rf"\b(?:{'|'.join(when.DAYS)}|{MONTH}|tomorrow|today|tonight|noon|\d+ ?[ap]m|\d+ ?ish)\b|\b(?:at|by|around) (?:about )?half (?:{when.HOUR})\b|^(?:in the )?(?:morning|afternoon|evening|night) (?:called|named|with|for)\b|^(?:on|at|for|in|to|after|before)$|^(?:after|before) lunch\b")
+LASTS = re.compile(rf"(?:(?:quick|short|long) )?(?P<span>(?:an? )?half(?: an)? hour|{reflex.SPANS})(?: long)? (?P<what>.+)")          # "a 30 minute call with Dana"
 
 
 def iso(text):
@@ -160,6 +161,14 @@ def heard(said, now):
         return None
     if not got or not title or VAGUE.search(title) or when.VAGUE.search(title) or when.SPEAKS.search(title) or STRAY.search(title):      # STRAY: another time in it, so one of the two was not understood
         return None
+    title = re.sub(r"^(?:called|named) (?=\w)", "", title)
+    if m2 := LASTS.fullmatch(title):
+        long = 1800 if "half" in m2["span"].split()[:2] and "and a half" not in m2["span"] else reflex.seconds(m2["span"])
+        if not long:                        # "happy hour with Sam"
+            return dict(title=title, start=got[0], end=got[1], whole=got[2], which=m["which"] or "")
+        if got[2] or (got[1] - got[0]).total_seconds() not in (3600, long):          # no time of day, or it ends at another time than he says
+            return None
+        title, got = title if re.match(r"(?:with|for|of|to|at|on|in|and)\b", m2["what"]) else m2["what"], (got[0], got[0] + dt.timedelta(seconds=long), False)
     return dict(title=title, start=got[0], end=got[1], whole=got[2], which=m["which"] or "")
 
 

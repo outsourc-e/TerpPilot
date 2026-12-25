@@ -2548,7 +2548,7 @@ More: screenshots, one app's sound, lock or restart the PC, tidy a folder, move,
             here = where and where not in self.files.places
             if not here or window is not None and window.app.casefold() == "explorer.exe":
                 return dict(do="sys", act="tidy", kind="photo", by="month", **{"in": "this" if here else where or "pictures"})
-        if m := KEEP_AS.fullmatch(t):
+        if (m := KEEP_AS.fullmatch(t)) and not any(words.has_order(x) for x in re.split(r" (?:and(?: then)?|then) ", m[1] or m[2])[1:]):         # "... as work and lock the PC" is two things
             return dict(do="sys", act="layout", name=m[1] or m[2], to="save")
         if self.kept["layouts"] and (m := PUT_UP.fullmatch(t)) and (name := self.called(m[1])) and not ((his := getattr(self.host, "habits", None)) and his.quick(t)):     # a routine of that very name comes first
             return dict(do="sys", act="layout", name=name, to="use")

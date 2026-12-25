@@ -59,13 +59,25 @@ HIS = rule(r"\b(?:check)?lists?\b|\bnotes?\b|\bto[ -]?dos?\b|\btasks\b|\bgrocer|
 PUTS = rule(r"\b(?:add|put|write|jot|note|save|include|remember|agreg\w*|añad\w*|anot\w*|pon|ajout\w*|mets|setz\w*|schreib\w*|füg\w*|notier\w*|aggiung\w*|adicion\w*)\b")
 TAKES = rule(r"\b(?:take|off|cross|tick|scratch|remove|delete|drop|clear|empty|erase|bought|quit\w*|borr\w*|streich\w*|entfern\w*|enl[eè]ve\w*|togli\w*)\b")
 
+# "Take a note, please", "take a note real quick": that is no note yet. "Take a note and send it to Dana": two things to do
+EMPTY = rule(r"(?:(?:please|thanks|thank you|for me|right now|now|real quick|quickly|quick|then|okay|ok|will you|would you|if you can|hold on|wait|bro|man|dude|terp)\b[\s,.!?]*)+")
+ONWARD = rule(r"(?:and|then)\b")
+# He takes it back or corrects himself while he dictates: "buy stamps, never mind", "call the plumber, no, the electrician". "Tell Sam no" and "he said no, so I left" are notes
+TURNS = rule(r"\b(?:scratch|strike) that\b|\bno,? wait\b|\bwait,? no\b|(?:^|[,.;:!?\u2026\u2014-]\s*)(?:(?:oh|uh|um|okay|ok|and)[\s,]+)*(?:no|sorry|wait|actually|i mean)\s*[,.\u2026\u2014-]|"
+             r"[,.;:!?\u2026\u2014]\s*i mean\b|(?:^|[\s,.;])(?<!\bto )(?<!\bdon't )(?:never ?mind|forget (?:it|that|about it)|cancel(?: (?:it|that|the note))?|no,? (?:don't|cancel)|(?:actually|wait),? (?:no|stop))[\s,.!?]*(?:please[\s.!?]*)?$|^stop[\s.!?]*$")
+POLITE = rule(r"(?<!\bsay)(?<!\bsaying)(?<!\bsays)(?<!\bword)(?<!\bis)(?<!\band)(?<!\bthe)[\s,]+please$")          # "say please" keeps it
+
 # ---- several things in one sentence ----------------------------------------
 LOOSE = rule(r"\b(?:this|that|these|those|here|there|it|them|they|no|wait|actually|i mean|sorry|never ?mind|selected|highlighted|marked|the list|my list|(?:my|our|the) [\w-]+ list|my notes)\b|\?|"
-             r"^(?:all |all of )?(?:the )?(?:ingredients?|rest|same|stuff|things?|something|anything|everything|whatever|what|all|which|who|how|items?|nothing|on|an? (?:poem|e-?mail|letter|message|story|song|joke))\b|^(?:add|put|take|remove)\b|(?:^|\band )(?:go|switch|jump|return|scroll|move)(?: back| over)?$|"
+             r"^(?:all |all of )?(?:the )?(?:ingredients?|rest|same|stuff|things?|something|anything|everything|whatever|what|all|which|who|how|items?|(?:(?:an?|another|one|two|three|a few|a couple(?: of)?|some|\d+) )?(?:(?:more|new|other) )*(?:items?|things?|tasks?|entry|entries)$|following$|nothing|on|an? (?:poem|e-?mail|letter|message|story|song|joke))\b|^(?:add|put|take|remove)\b|(?:^|\band )(?:go|switch|jump|return|scroll|move)(?: back| over)?$|"
              rf"^(?:some |{'|'.join([*reflex.NUMBERS, *reflex.TENS])}|\d)*\s*(?:more)?$")
 _LOOK = "red green white black brown yellow orange blue sweet sour hot cold mild spicy big small large fresh frozen dark light".replace(" ", "|")
 TWO = rule(r"\b(?:salt and (?:pepper|vinegar)|mac(?:aroni)? and cheese|half and half|peanut butter and jelly|ham and cheese|cream and onion|fish and chips|cookies and cream|black and decker|head and shoulders|ben and jerry'?s?|arm and hammer|"
-           rf"johnson and johnson|m and m'?s?|gin and tonic|pork and beans|biscuits and gravy|dungeons and dragons|(?:{_LOOK}) and (?:{_LOOK})(?= \w))\b")
+           rf"johnson and johnson|m and m'?s?|[a-z] and [a-z](?!')|profit and loss|(?:payable|receivable) and (?:payable|receivable)|health and safety|research and development|terms and conditions|pros and cons|ernst and young|gin and tonic|pork and beans|biscuits and gravy|dungeons and dragons|(?:{_LOOK}) and (?:{_LOOK})(?= \w))\b")
+# What is heard between the things in a kitchen: "add eggs, Emma sit down, and milk", "milk or cream", "milk, not cream". And a run without commas: "eggs milk cheese". Somebody has to think about those
+_FOOD = "(?:milk|bread|butter|cheese|yogh?urt|flour|sugar|coffee|juice|bananas|apples|onions|potatoes|tomatoes|chicken|rice|pasta|ham)"
+MIXED = rule(rf"\b(?:sit|get|come|calm|settle|lie|climb) (?:down|off|out|up|back|over|away)\b|\bor\b|\bnot\b|\b{_FOOD} eggs\b|\beggs {_FOOD}\b|\b{_FOOD} {_FOOD} {_FOOD}\b")
+FILLS = rule(r"^(?:(?:also|just|maybe|perhaps|like(?= (?:an?|some|\d+|two|three|four|five|six|ten)\b))\s+)+|(?:[\s,]+(?:back|again|as well|too|also|maybe))+$")          # "put milk back on my shopping list"
 DOER = rule(r"(?:accept|answer|apply|arrange|ask|bake|book|bring|build|buy|call|cancel|change|charge|check|clean|collect|cook|deliver|do|draft|drop|edit|email|empty|feed|fill|find|finish|fix|follow|get|give|go|hang|install|iron|keep|learn|look|mail|"
             r"make|meet|message|mow|move|order|organize|pack|paint|pay|phone|pick|plan|post|practice|prepare|print|put|read|record|remind|renew|repair|replace|reply|return|review|schedule|sell|send|set|sign|start|stop|study|submit|take|talk|tell|"
             r"test|text|throw|try|update|upload|vacuum|visit|walk|wash|water|wrap|write)\b")
@@ -153,7 +165,8 @@ def pieces(text, name):
     """The things in "milk, two bottles of wine and salt and pepper", or None when that is not certain."""
     text = one(re.sub(r"(?i)(?:^|[\s,]+)\b(?:um+|uh+|uhm|hmm)\b,?", " ", text), 4000).strip(" ,.;:!")
     shop = name == SHOPPING
-    if not text or LOOSE.search(text) or TITLES.search(name) and re.search(r"(?i)\band\b", text):
+    text = re.sub(r",\s*please\s*,", ",", POLITE.sub("", text), flags=re.I)
+    if not text or LOOSE.search(text) or shop and MIXED.search(text) or TITLES.search(name) and re.search(r"(?i)\band\b", text):
         return None
     if name == NOTES:
         return [cap(text)]
@@ -163,7 +176,7 @@ def pieces(text, name):
     gap = r"(?:\s*[,;]\s+(?:and (?:also |then )?|also |plus )?" + r"|\.\s+(?:and |also )*" * shop + r"|\s+(?:and(?: also| then)?|plus|as well as)\s+)"
     if not shop and DOER.match(hold):
         gap += rf"(?={DOER.pattern})"           # "call mom and dad, and pay the rent" are two things to do
-    out = [clean(x.replace("\0", " and "), shop) for x in re.split(gap, hold, flags=re.I)]
+    out = [clean((FILLS.sub("", x) if shop else x).replace("\0", " and "), shop) for x in re.split(gap, hold, flags=re.I)]
     if not all(out) or any(map(LOOSE.search, out)) or shop and any(len(x.split()) > 4 and " of " not in x for x in out):
         return None                             # "milk eggs bread cheese butter ham": somebody has to think about where one ends
     return out
@@ -314,13 +327,15 @@ class Lists:
         what = m and re.sub(r"[\s,.]+$", "", m["items"])
         if not what or words.trails(m["items"]) or not words.clean(what):
             return None
+        if EMPTY.fullmatch(what) or ":" not in m["gap"] and ONWARD.match(what) or TURNS.search(m["items"]):
+            return None
         if ":" not in m["gap"] and re.match(r"(?i)(?:in|on|into|of|about|for|at|under|here|this|that|it|these|those|what|with|from|next|when|whenever|if)\b", what):
             return None                         # "take a note of this number", "... in Notion", "... when Ada calls"
         if m["to"] and ":" not in m["gap"] and not DOER.match(what):
             return None                         # "write a note to Ada": that is for her
         if (m["verb"] or "").casefold() == "make" and re.match(r"(?i)(?:my|our|i|i'm|i've|we)\b", what):
             return None                         # a fact about him: memory.py keeps those
-        return dict(act="add", list=NOTES, items=[cap(what)], more=True)        # what he dictates has no clear end
+        return dict(act="add", list=NOTES, items=[cap(POLITE.sub("", what))], more=True)        # what he dictates has no clear end
 
     def meant(self, text, near):
         if WHICH.fullmatch(text):

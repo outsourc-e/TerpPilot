@@ -100,6 +100,7 @@ ELSEWHERE["paint"] = "Paint itself, which only Windows 11 has; GitHub opens it t
 ELSEWHERE["explorer"] = "a File Explorer window; GitHub runs it as a step of its own"
 TESTS.append("borrow_test.py")          # with "page" it opens excalidraw.com in a Chrome
 TESTS.append("asked_test.py")
+TESTS.append("users_notes_test.py")
 TESTS.append("said_test.py"); STRICT.add("said")         # every sentence the documents tell people to say
 TESTS.insert(21, "monitors_test.py")
 TESTS.insert(12, "addon_sites_test.py"); STRICT.add("addon_sites")

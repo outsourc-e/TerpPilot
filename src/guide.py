@@ -84,7 +84,7 @@ IT = r"(?:it|this|that|(?:this|that) (?:one|step|part|bit))"
 SAID = [(k, re.compile(f"^{SOFT}(?:{x})(?: (?:please|now|terp|bro|man|for now))*$")) for k, x in (
     ("next", rf"next(?: one| step)?|(?:already )?done|(?:i )?(?:already )?did {IT}(?: already)?|im done|thats done|its done|whats next|(?:now|then) what|what now|go on|continue|keep going|its already (?:on|off|there|done|filled in)"),
     ("skip", rf"skip(?: (?:{IT}|the step))?|i dont (?:need|want) (?:that|this)(?: one| step)?"),
-    ("back", r"back|(?:go )?back (?:a|one) step|(?:one|a) step back|(?:go (?:back )?to )?(?:the )?(?:previous|last) (?:step|one)|previous"),
+    ("back", r"(?:go )?back|(?:go )?back (?:a|one) step|(?:one|a) step back|(?:go (?:back )?to )?(?:the )?(?:previous|last) (?:step|one)|previous"),
     ("again", r"(?:say|show me) (?:that|it) again|again|repeat(?: (?:that|it))?|where|where is (?:it|that(?: button)?)|wheres (?:it|that(?: button)?)|i (?:still )?(?:dont|cant) (?:see|find) (?:it|that)|which one|im (?:lost|stuck)|what was that"),
     ("why", rf"why(?: (?:{IT}|though))*|how come|what(?:s| is) {IT} for|what(?:s| does) {IT} do|why (?:do|should|would|am) i (?:need to |have to )?(?:do|doing|click|press) {IT}|why do i need {IT}"),
     ("rest", r"(?:you )?(?:do|finish) (?:the rest|all of it|it all|everything)(?: for me)?|(?:you )?(?:finish (?:it|this)|take over)(?: for me| from here)?"),
