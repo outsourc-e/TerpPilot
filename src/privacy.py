@@ -441,9 +441,11 @@ class Privacy:
             agenda.forget()
         if stream := self.host.addons.get("onair"):
             stream.state, stream.on = {}, None
-        for one in s.phones.list() if getattr(s, "phones", None) else ():         # they are let in from memory, so the file alone is not enough
+        line = getattr(s, "phones", None)
+        own = bool(line) and line.desk.mine()   # he asked for this from a phone: ending its request would end this
+        for one in line.list() if line else ():         # they are let in from memory, so the file alone is not enough
             try:
-                s.phones.remove(one["id"])
+                line.remove(one["id"], halt=not own)
             except Exception:
                 pass                            # it is out already, and a file that stays is told below
         left = [name for name, _, goes in FILES if goes and not self.gone(data / name)]
@@ -497,7 +499,7 @@ class Privacy:
         else:
             raise Trouble("say how far back, in minutes or hours")
         told = "today" if what == "today" else "this call" if what in ("call", "conversation") else "the last " + re.sub(r"^(?:the )?(?:last|past) ", "", what)
-        if (not isinstance(step, Sure) or since < now - 86400) and not self.host.approve(f"Forget {told}", "It goes out of every log and cannot be undone"):
+        if (not isinstance(step, Sure) or since < now - 86400 or self.host.s.from_phone()) and not self.host.approve(f"Forget {told}", "It goes out of every log and cannot be undone"):
             raise Trouble("nothing was forgotten")
         s = self.host.s
         undated = since < self.began and [n for n in s.notes.all() if n not in s.notes.new]

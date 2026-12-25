@@ -211,6 +211,7 @@ class Errand(queue.Queue):
     waits = False                                           # he did not ask for it just now, so what he dictates comes first
     begun, late, over = False, False, False                 # it has begun; it was ended because it took too long; whoever waited was told that it is over
     off = False                                             # whoever asked for it ended it, and it alone: see call_off
+    phone = False                                           # it came from his phone: its words are never his yes, or his "done", to something that waits at the PC
 
     def begin(self):
         """Its turn has come. Not if it is over: that must never still run."""
@@ -2762,6 +2763,10 @@ class Session:
         back.over = True
         return dict(status="error", late=True, say="That took too long. It does nothing more, but what it was doing has not ended yet.")
 
+    def from_phone(self):
+        """Is what runs right now a request from his phone? Asked on the work thread, where a step is about to count as his own word."""
+        return bool(getattr(self, "job", None) and getattr(self.job[3], "phone", False))
+
     def call_off(self, back):
         """Ends this one request, wherever it is: in line, at work, or waiting for his part. All else goes on, above all what he asked for himself, so this is not stop()."""
         with back.mutex:                        # its result cannot come in between, so this never ends the request after it
@@ -2987,8 +2992,10 @@ class Session:
             slow.cancel()
             start = head and head.sure or start
             stopped, turn = r["status"] == "stopped" or epoch != self.epoch or bool(errand and (errand.over or errand.off)), r.pop("turn", None)
-            if turn and not stopped and door.ask(self.host, "handover", "wait", turn, goal, talk, errand or Errand(), epoch):
+            if turn and not stopped and door.ask(self.host, "handover", "wait", turn, goal, talk, back := errand or Errand(), epoch):
                 r["status"], errand = "turn", None      # whoever waits for what comes of it waits until he has done his part
+                if back.off:                    # his phone ended it just before it began to wait
+                    door.ask(self.host, "handover", "end", "Stopped.", turn)
             took = round(1000 * (time.perf_counter() - start))
             sent.BOOK.over(goal, "stopped" if stopped else r["status"], r["say"], took, start)
             self.log("result", status="stopped" if stopped else r["status"], say=r["say"], ms=took, first=r.get("first_action_ms"),
@@ -3200,6 +3207,7 @@ class Server:
         self.first = {}                         # what the start has to know before it goes on, asked ahead: the question -> its answer on the way
         self.early = None                       # reminders that came while the session was still being made
         self.phones, self.desk, self.phoning = None, None, asyncio.Lock()              # his phone as a remote control, see phones.py and phonedesk.py. Nothing of it is there while the switch is off
+        self.unpaired = False                   # it was switched off since the last look, also if it is on again by now: that forgets the phones
         self.unphoned = ""                      # why it could not be opened, for the panel
         self.data = Path(logs).parent
         self.choices, self.stuck = choices.Choices(self), None       # stuck: starts over, when the start did not work out
@@ -3271,8 +3279,8 @@ class Server:
             renew.up()
         if m["t"] == "renewed":                 # the new version is there, and waits for this one to end
             return self.closed.set()
-        if self.desk:
-            self.desk.saw(m)
+        if desk := self.desk:                   # taken once: another thread may be switching it off
+            desk.saw(m)
         if m["t"] == "learn word":
             return self.set(words="\n".join(x for x in (self.settings["words"].strip(), m["word"]) if x))
         if m["t"] == "limit":
@@ -3334,6 +3342,7 @@ class Server:
             except pc.Trouble as e:
                 self.push(t="note", text=str(e))
         if "phone" in new:
+            self.unpaired = self.unpaired or not self.settings["phone"]
             self.phone_line()
         if "language" in new:
             tongue.use(self.settings["language"])
@@ -3367,25 +3376,32 @@ class Server:
             try:
                 import phonedesk                # both here: most people never switch this on
                 import phones
-                if on and self.session:         # without one there is nothing to give orders to yet, and prepare() comes back here
+                off = self.unpaired = self.unpaired or not on       # until it is really done
+                if on and not off and self.session:         # without one there is nothing to give orders to yet, and prepare() comes back here
+                    if self.phones and self.desk.s is not self.session:         # the start was made again, with a session of its own
+                        self.desk.s, self.session.phones = self.session, self.phones
                     if self.phones is None:
                         self.desk = phonedesk.Desk(self.session, self)
                         self.phones = self.session.phones = phones.Phones(self.data, self.desk, lambda **_: asyncio.run_coroutine_threadsafe(self.to_panels(self.phone_state()), self.loop))
                     await self.phones.open()    # if there is no network yet it goes on trying by itself
-                elif not on:
+                elif off:
                     line = self.phones or phones.Phones(self.data, phonedesk.Desk(None, self))          # what it keeps goes also if it was never open since the start
-                    line.desk.close()
+                    with contextlib.suppress(Exception):        # whatever goes wrong with his request, the port closes and the phones go
+                        await self.loop.run_in_executor(None, line.desk.close)          # not on this loop: it can take a second
                     await line.close()
                     self.phones = self.desk = None
                     if self.session:
                         self.session.phones = None
                     line.forget()
+                    self.unpaired = False
+                    if on:
+                        self.phone_line()           # once more, and now it opens
             except ImportError as e:            # an older installation may lack a package
                 self.unphoned = f"{e.name or 'A part of it'} is missing. Close TerpPilot and run install.cmd -Keep" if on else ""
             except Exception as e:
                 if type(e).__name__ != "Trouble":
                     self.unphoned = f"This did not work: {e!r}"[:200]
-                elif not on:                    # a file that another program holds. While it is on, state() says what is wrong
+                elif off:                       # a file that another program holds: it does not open again before that is gone. Otherwise state() says what is wrong
                     self.unphoned = str(e)
             await self.to_panels(self.phone_state())
 
@@ -4057,8 +4073,10 @@ def main(server=None, data=DATA, more=(), ready=None):
                 stay_on_top(hwnd)
     finally:
         if server.phones:
+            with contextlib.suppress(Exception):
+                server.desk.close()                         # or a question about a new phone keeps this process alive
             with contextlib.suppress(Exception):            # whatever it is, the rest still has to be closed
-                asyncio.run_coroutine_threadsafe(server.phones.close(), server.loop).result(3)
+                asyncio.run_coroutine_threadsafe(server.phones.close(leaving=True), server.loop).result(3)
         if server.session:
             server.session.close()
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(window.pid)], capture_output=True, creationflags=0x08000000)

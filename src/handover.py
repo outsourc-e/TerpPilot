@@ -290,6 +290,8 @@ class Handover:
         return dict(do="his turn") if self.turn and (DONE.fullmatch(text) or tongue.through(self.host.said and self.host.goal)) else None          # goal: this one sentence. said has the talk before it as well, and is empty for another program
 
     def serve(self, step, window):
+        if self.host.s.from_phone():
+            raise RuntimeError("only somebody at the PC can say that his part is done")
         if not self.go():
             raise RuntimeError("nothing waits for him")
 

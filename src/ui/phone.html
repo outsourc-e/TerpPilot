@@ -41,6 +41,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:
 .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#7b8174}.dot.working{background:none;box-shadow:inset 0 0 0 2.5px var(--lime)}.dot.asking{background:var(--amber)}.dot.good{background:var(--lime)}.dot.bad{background:var(--red)}
 #steps{list-style:none;padding:0;margin:.5rem 0}#steps li{position:relative;padding:.22rem 0 .22rem 1.15rem;color:var(--dim);overflow-wrap:anywhere}#steps li:before{content:"";position:absolute;left:2px;top:.78em;width:6px;height:6px;border-radius:50%;background:var(--low)}#steps li.bad:before{background:var(--red)}#steps li:empty{display:none}
 #say{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.06rem;margin-top:.7rem;padding-top:.8rem;border-top:1px solid var(--hair);-webkit-user-select:text;user-select:text}#say.bad{color:var(--red)}
+#asked,#what,#item,#say,#steps li,#text{unicode-bidi:plaintext}
 #hush{margin-top:.8rem}
 #question{background:var(--amber);color:#1c1200;box-shadow:none;margin-top:.9rem}#question h3{font-size:1.12rem;font-weight:650;line-height:1.3;overflow-wrap:anywhere}#item{color:#1c1200;background:rgba(28,18,0,.1);border-radius:12px;padding:.65rem .8rem;margin-top:.6rem;white-space:pre-wrap;max-height:11rem;overflow:auto}#item:empty{display:none}
 #question .on{color:#1c1200;font-weight:650;margin:.8rem 0;display:flex;gap:.55rem;align-items:center}#question .on svg{flex:none}#question .b{background:#1c1200;color:#ffe2b3}#question :focus-visible{outline-color:#1c1200}
@@ -94,10 +95,10 @@ dialog{color:inherit;border:0;padding:0;max-width:none;max-height:none}dialog::b
   <p id="pair-no" class="no" role="alert"></p><button id="pair-go" class="b go wide">Pair</button></form></main>
 
  <main id="number" class="view" hidden><div class="scroll"><div id="three" role="img"></div>
-  <div class="say"><p id="check" tabindex="-1">Check that your PC shows the same number, then press Allow there.</p><p class="note">If it shows another number, say no there.</p><p id="slow" class="note" role="status"></p></div><button id="pair-stop" class="b wide" type="button">Cancel</button></div></main>
+  <div class="say"><p id="check" tabindex="-1">Check that your PC shows the same number, then press Allow there.</p><p class="note">If it shows another number, press Don't allow there.</p><p id="slow" class="note" role="status"></p></div><button id="pair-stop" class="b wide" type="button">Cancel</button></div></main>
 
  <main id="main" class="view" hidden><div id="see" class="scroll">
-   <section id="locked" class="card" hidden><b>Your PC is locked</b><p>Unlock it there. Until then it takes nothing from this phone.</p></section>
+   <section id="locked" class="card" hidden><b>Your PC is locked</b><p>Unlock it there. Until then it takes no new request from this phone.</p></section>
    <section id="mic" class="card" hidden><b id="mic-title"></b><p id="mic-say"></p></section>
    <section id="none" hidden><h2>What should your PC do?</h2><p class="note">Hold the button and say it, or type it. For example:</p><div id="try"></div></section>
    <section id="job" aria-label="Your request" hidden><p id="asked"></p><div id="how"><i id="dot" class="dot" aria-hidden="true"></i><span id="state"></span></div>
@@ -112,7 +113,7 @@ dialog{color:inherit;border:0;padding:0;max-width:none;max-height:none}dialog::b
     <button id="cancel" class="side" type="button" hidden><span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><i>Cancel</i></button></div></div></main>
 </div>
 <dialog id="menu" aria-labelledby="menu-title"><h2 id="menu-title">This phone</h2><p id="me" class="note small"></p>
- <button id="aloud" class="line" type="button" role="switch" aria-checked="false"><span>Read results aloud<small>With this phone's own voice</small></span><i class="sw" aria-hidden="true"></i></button>
+ <button id="aloud" class="line" type="button" role="switch" aria-checked="false"><span>Read results aloud<small>With the voice of this phone's browser</small></span><i class="sw" aria-hidden="true"></i></button>
  <button id="unpair" class="line" type="button"><span>Unpair this phone</span></button>
  <div id="sure" hidden><p>Unpair this phone? To pair it again you need a new code from your PC.</p><div class="two"><button id="sure-yes" class="b bad" type="button">Unpair</button><button id="sure-no" class="b" type="button">Keep it</button></div><p id="sure-why" class="no" role="alert"></p></div>
  <button id="shut" class="b wide" type="button">Close</button></dialog>
@@ -146,21 +147,23 @@ const why=(r,other)=>typeof r.data.why==='string'&&r.data.why||other;
 function listenToPc(fresh){round++;if(line)line.abort();if(fresh)n=-1;if(!document.hidden&&['load','main'].includes(view))news(round)}
 async function news(my){let pause=1000;
  while(my===round){line=new AbortController();const began=Date.now(),since=n;let r;
-  try{r=await call('GET','/state?since='+since,null,{ms:30000,signal:line.signal})}catch{r=null}
+  try{r=await call('GET','/state?since='+since,null,{ms:since<0?6000:30000,signal:line.signal})}catch{r=null}
   if(my!==round)return;
   if(r&&r.code===401)return lost();
   if(r&&r.ok&&typeof r.data.n==='number'){pause=1000;down='';wait=0;n=r.data.n;take(r.data);if(n===since&&Date.now()-began<900)await sleep(1000);continue}
   if(!down)tell('Your PC does not answer');
-  down=r?why(r,'It answered, but not in a way this page understands. Is TerpPilot up to date?'):'Is it awake, is TerpPilot running, and is this phone on the same Wi-Fi?';n=-1;
+  down=r?why(r,'It answered, but not in a way this page understands. Is TerpPilot up to date?'):'Is it awake, is TerpPilot running, and is this phone on the same Wi-Fi? If all of that is so, press the button twice: the browser may want to ask about the certificate once more.';n=-1;
   for(let left=Math.round(pause/1000);left>0;left--){wait=left;draw();await sleep(1000);if(my!==round)return}
   wait=0;draw();pause=Math.min(pause*2,30000)}}
 function take(s){const old=S;S=s;if(view!=='main'){keep('paired','1');go('main');if(code){code='';say('This phone is paired already.',true)}}
- const j=s.job,o=old&&old.job;
- if(j&&j.state!=='over'){mine.add(j.id);if(!o||o.id!==j.id||o.state!==j.state)tell(j.state==='asking'&&j.question?(j.question.what||'It needs you')+'. '+(j.question.item||'')+'. Answer yes on your PC.':j.state==='working'?'Working':'');
-  if(j.state==='asking'&&(!o||o.state!=='asking')&&navigator.vibrate)navigator.vibrate([40,70,40])}
+ const j=s.job,o=old&&old.job,fresh=!!j&&j.state==='asking'&&(!o||o.state!=='asking'||(o.question||{}).of!==(j.question||{}).of);
+ if(j&&j.state!=='over'){mine.add(j.id);if(!o||o.id!==j.id||o.state!==j.state||fresh)tell(j.state==='asking'&&j.question?(j.question.what||'It needs you')+'. '+(j.question.item||'')+'. Answer yes on your PC.':j.state==='working'?'Working':'');
+  if(fresh&&navigator.vibrate)navigator.vibrate([40,70,40])}
  if(!j||j.state!=='asking'||!j.question||j.question.of!==noing)noing='';
  if(!j||j.state==='over')stopping=false;
  if(j&&j.state==='over'&&mine.has(j.id)&&!told.has(j.id)){told.add(j.id);tell(ends(j)[1]+'. '+(j.say||''));read(j.say||ends(j)[1])}
+ if(unsure&&j&&j.id!==unsure.was){if(j.text===unsure.text){if($('text').value.trim()===j.text){$('text').value='';grow()}note=null}unsure=null}
+ if(fresh)closeLook();
  draw()}
 /* The PC does not know this phone. */
 function lost(said){const was=keep('paired');forget();$('pair-title').textContent=was&&!said?'This phone is not paired any more':'Pair this phone';put('pair-no','');fill(said);go('pair');if(was||said)$('pair-title').focus()}
@@ -188,21 +191,22 @@ async function waitForYes(t){asking=t;try{sessionStorage.terp=JSON.stringify(t)}
   if(asking!==t)return;const s=r&&r.ok?r.data.state:'';
   if(s==='no')return over(why(r,'Your PC said no.'));
   if(s!=='waiting'){let in_=null;try{in_=await call('GET','/state?since=-1')}catch{}if(asking!==t)return;if(in_&&in_.ok&&typeof in_.data.n==='number'){over();n=in_.data.n;take(in_.data);say('Paired. Hold the button and talk.',true);return listenToPc()}
-   if(r&&!r.ok&&in_&&in_.code===401)return over(why(r,'That took too long. Get a new code on your PC.'))}
+   if(r&&!r.ok&&r.code!==429&&r.code<500&&in_&&in_.code===401)return over(why(r,'That took too long. Get a new code on your PC.'))}
   put('slow',r?'':'Your PC does not answer. Trying again.');
   if(Date.now()>t.until)return over('Nobody said yes on your PC. Get a new code there.');
   if(!r){await sleep(pause);pause=Math.min(pause*2,15000)}else{pause=1000;if(Date.now()-began<900)await sleep(1000)}}}
-$('pair-stop').onclick=()=>{asking=null;try{delete sessionStorage.terp}catch{}fill('Stopped. If your PC still asks, say no there. For another try you need a new code.');go('pair')};
+$('pair-stop').onclick=()=>{asking=null;try{delete sessionStorage.terp}catch{}fill('Stopped. If your PC still asks, press Don\u2019t allow there. For another try you need a new code.');go('pair')};
 
 /* ---- asking -------------------------------------------------------------------------------------------------------------- */
 const runs=()=>S&&S.job&&S.job.state!=='over',free=()=>S&&!down&&!S.locked&&!busy&&!runs();
-let fade=0;
+let fade=0,unsure=null;      // unsure: sent, and no answer came. If it turns up as the request that runs, it did arrive
 function say(text,fine){clearTimeout(fade);note=text?{text,fine}:null;if(text)fade=later(()=>{note=null;draw()},20000);if(text)tell(text);draw()}
-async function ask(text){busy='sending';say('');hush();let r=null;
+async function ask(text){const was=S&&S.job&&S.job.id;heard=text;busy='sending';say('');hush();let r=null;
  try{r=await call('POST','/ask',{text})}catch{}
  if(view!=='main')return;busy='';if(r&&r.code===401)return lost();
  if(r&&r.ok){mine.add(r.data.id);if($('text').value.trim()===text)$('text').value='';if(S&&(!S.job||S.job.id!==r.data.id))S.job={id:r.data.id,text,state:'waiting',steps:[],question:null};$('see').scrollTop=0}
- else{if(!$('text').value.trim())$('text').value=text;say(r?why(r,'Your PC did not take that.'):'No answer from your PC, so it may or may not have arrived. Look before you send it again.')}
+ else if(!r&&S&&S.job&&S.job.id!==was&&S.job.text===text){if($('text').value.trim()===text)$('text').value=''}
+ else{const t=$('text').value.trim();if(t!==text)$('text').value=(t?t+'\n':'')+text;if(!r)unsure={text,was};say(r?why(r,'Your PC did not take that.'):'No answer from your PC, so it may or may not have arrived. Look before you send it again.')}
  grow();draw()}
 $('write').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(!t||!free()||rec)return;$('text').blur();ask(t)};
 $('text').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('write').requestSubmit()}};
@@ -211,7 +215,7 @@ function grow(){const t=$('text');t.style.height='auto';t.style.height=t.scrollH
 for(const t of['What is on my screen?','Turn it down a bit','Set a timer for ten minutes']){const b=document.createElement('button');b.className='b';b.type='button';b.textContent=t;b.onclick=()=>{$('text').value=t;grow();draw();$('send').focus({preventScroll:true})};$('try').append(b)}
 /* A press that only tells the PC something: what it said is shown if it was not a yes. */
 async function press(path,body,bad){let r=null;try{r=await call('POST',path,body)}catch{}if(view!=='main')return null;if(r&&r.code===401){lost();return null}if(!r||!r.ok){say(r?why(r,bad):'Your PC does not answer. '+bad);return null}return r.data}
-$('stop').onclick=async()=>{hush();stopping=true;draw();if(!await press('/stop',{},'It was not stopped. "Stop" works on the PC too.')){stopping=false;draw()}};
+$('stop').onclick=async()=>{hush();stopping=true;draw();if(!await press('/stop',{of:S.job.id},'It was not stopped. "Stop" works on the PC too.')){stopping=false;draw()}};
 $('leave-it').onclick=async()=>{const q=S&&S.job&&S.job.question;if(!q)return;noing=q.of;draw();const r=await press('/no',{of:q.of},'It is still waiting for an answer.');if(!r||!r.ok){noing='';if(r)say('That question was over already.');draw()}};
 
 /* ---- the microphone ------------------------------------------------------------------------------------------------------ */
@@ -224,7 +228,7 @@ function to16k(x,rate){rate=Math.round(rate);const gcd=(a,b)=>b?gcd(b,a%b):a,g=g
  for(let i=0;i<out.length;i++){const at=i*M,p=at%L,from=(at-p)/L-half+1;let v=0;for(let k=Math.max(0,-from),e=Math.min(size,x.length-from);k<e;k++)v+=x[from+k]*f[p*size+k];out[i]=Math.max(-32768,Math.min(32767,Math.round(v*32767)))}
  return out}
 const context=()=>new(window.AudioContext||window.webkitAudioContext)();
-/* Made at the press itself: an iPhone lets sound run only from there. New each time, because its rate can change with the headset. */
+/* Made at the press itself, and woken once more when the microphone is open: a finger that goes down does not count as a press for sound, an open microphone does. New each time, because its rate can change with the headset. */
 async function start(hold){if(rec||!free()||S.hears===false)return;hush();say('');show('mic',false);
  const r=rec={hold,out:false,live:false,dead:false,ending:false,parts:[],count:0,pressed:Date.now(),level:0};
  try{r.ctx=context();r.ctx.resume().catch(()=>{})}catch{return noMic({name:'none'})}
@@ -240,7 +244,7 @@ async function start(hold){if(rec||!free()||S.hears===false)return;hush();say(''
   try{await Promise.race([r.ctx.audioWorklet.addModule(url),sleep(1500).then(()=>{throw 0})]);if(!r.dead){node=new AudioWorkletNode(r.ctx,'tap',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});node.port.onmessage=e=>got(e.data)}}catch{node=null}URL.revokeObjectURL(url)}
  if(r.dead)return quiet(r);
  if(!node){node=r.ctx.createScriptProcessor(1024,1,1);node.onaudioprocess=e=>got(new Float32Array(e.inputBuffer.getChannelData(0)))}
- r.node=node;const mute=r.ctx.createGain();mute.gain.value=0;from.connect(node);node.connect(mute);mute.connect(r.ctx.destination);       // without a way out some browsers never ask the node for sound
+ r.node=node;const mute=r.ctx.createGain();mute.gain.value=0;from.connect(node);node.connect(mute);mute.connect(r.ctx.destination);r.ctx.resume().catch(()=>{});       // without a way out some browsers never ask the node for sound
  r.stream.getAudioTracks()[0].onended=()=>{if(rec===r&&!r.done){drop();say('Something else took the microphone. Nothing was sent.')}};
  later(()=>{if(rec===r&&!r.live&&!r.hold){drop();say('No sound comes from the microphone. Try again.')}},5000)}
 function quiet(r){clearInterval(r.clock);if(r.stream)for(const t of r.stream.getTracks()){t.onended=null;t.stop()}if(r.node){r.node.disconnect();if(r.node.port)r.node.port.onmessage=null;r.node.onaudioprocess=null}if(r.ctx&&r.ctx.state!=='closed')r.ctx.close().catch(()=>{});$('talk').style.setProperty('--level',0)}
@@ -287,6 +291,7 @@ $('show').onclick=async()=>{if(shooting)return;shooting=true;say('');let r=null;
  if(!r||!r.ok||!(r.data instanceof Blob))return say(r?why(r,'There is no picture of that window.'):'Your PC does not answer.');if(document.hidden)return;
  let title=r.title;try{title=decodeURIComponent(title)}catch{}const img=new Image(),url=URL.createObjectURL(r.data);img.alt='Picture of the window '+title;img.draggable=false;
  try{img.src=url;await img.decode()}catch{URL.revokeObjectURL(url);return say('The picture did not arrive in one piece. Try again.')}
+ if(rec||view!=='main'||document.hidden){URL.revokeObjectURL(url);if(rec)say('The picture came while you talked. Press "Show the window" again.');return}
  put('title',title||'The window in front');put('taken','Taken at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'. It does not move.');$('pane').replaceChildren(img);pic={img,url,z:1,x:0,y:0};$('look').showModal();$('look-shut').focus({preventScroll:true});place()};
 function closeLook(){if($('look').open)$('look').close();if(!pic)return;URL.revokeObjectURL(pic.url);pic.img.removeAttribute('src');$('pane').replaceChildren();put('title','');pic=null}
 $('look').onclose=closeLook;$('look-shut').onclick=closeLook;
@@ -336,7 +341,7 @@ function work(j){const see=$('see'),low=see.scrollHeight-see.scrollTop-see.clien
  steps.forEach((s,i)=>{let li=list.children[i],t=(s.text||'')+(s.ok===false?' (did not work)':'');if(!li){li=document.createElement('li');list.append(li)}if(li.textContent!==t)li.textContent=t;li.className=s.ok===false?'bad':''});show('steps',steps.length>0);
  show('question',!!q);if(q){put('what',q.what||'It needs your yes');put('item',q.item||'');$('leave-it').disabled=noing===q.of||!!down;put('leave-it',noing===q.of?'Telling your PC':'No, leave it')}
  show('say',over&&!!j.say&&j.say!==word+'.');put('say',over?j.say||'':'');$('say').className=kind==='bad'?'bad':'';
- const key=[j.id,j.state,steps.length].join();if(key!==spoke){spoke=key;const to=q?$('question'):over?$('say'):null,box=$('app').classList.contains('flow')?$('app'):see;if(to)box.scrollTop+=to.getBoundingClientRect().top-see.getBoundingClientRect().top-(over?48:12);else if(low)see.scrollTop=see.scrollHeight}}
+ const key=[j.id,j.state,q?q.of:'',steps.length,steps.length?steps[steps.length-1].text:''].join();if(key!==spoke){spoke=key;const to=q?$('question'):over?$('say'):null,box=$('app').classList.contains('flow')?$('app'):see;if(to)box.scrollTop+=to.getBoundingClientRect().top-see.getBoundingClientRect().top-(over?48:12);else if(low)see.scrollTop=see.scrollHeight}}
 /* The glass that is left beside the keyboard. An iPhone lays the keyboard over the page and tells only this. */
 const tall={};
 function fit(){const v=window.visualViewport,app=$('app');if(v&&v.scale>1.02)return;const h=v?v.height:innerHeight,w=innerWidth;tall[w]=Math.max(tall[w]||0,h);app.style.height=h+'px';app.style.top=(v?v.offsetTop:0)+'px';
@@ -344,8 +349,10 @@ function fit(){const v=window.visualViewport,app=$('app');if(v&&v.scale>1.02)ret
 if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}addEventListener('resize',()=>{fit();place()});$('text').onfocus=$('text').onblur=()=>later(fit,60);
 
 /* ---- begin --------------------------------------------------------------------------------------------------------------- */
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec){drop();note={text:'The page was left, so nothing was sent.'}}hush();if(['load','main'].includes(view)){round++;if(line)line.abort()}draw()}else listenToPc(true)});
-addEventListener('pageshow',e=>{if(e.persisted)listenToPc(true)});addEventListener('pagehide',()=>{drop();closeLook()});addEventListener('online',()=>listenToPc(true));$('again').onclick=()=>{wait=0;draw();listenToPc(true)};
+/* Right after it wakes, an iPhone lets a request hang for half a minute; a moment later it does not */
+const awake=()=>setTimeout(()=>{if(!document.hidden)listenToPc(true)},400);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec){drop();note={text:'The page was left, so nothing was sent.'}}hush();if(['load','main'].includes(view)){round++;if(line)line.abort()}draw()}else awake()});
+addEventListener('pageshow',e=>{if(e.persisted)awake()});addEventListener('pagehide',()=>{drop();closeLook()});addEventListener('online',()=>listenToPc(true));let tried=0;$('again').onclick=()=>{if(tried++)return location.reload();wait=0;draw();listenToPc(true)};
 addEventListener('hashchange',()=>{const c=fromAddress();if(!c||view==='number')return;code=c;if(view==='pair'){fill();put('pair-no','')}else if(view==='main'){code='';say('This phone is paired already.',true)}});
 code=fromAddress();let Q=null;try{Q=JSON.parse(sessionStorage.terp||'null')}catch{}
 if(Q&&Q.ticket&&Q.until>Date.now()&&!code)waitForYes(Q);else{draw();listenToPc()}

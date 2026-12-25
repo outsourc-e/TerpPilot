@@ -35,9 +35,9 @@ import words
 
 PAGE = Path(__file__).resolve().parent / "ui" / "phone.html"
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"        # 32 of them, none that looks like another: ten make 50 bits
-GOOD, TRIES, FETCH = 120, 5, 120         # seconds a code is good for, wrong tries it survives, seconds in which a phone has to fetch its yes
+GOOD, TRIES, FETCH = 300, 5, 120         # seconds a code is good for, wrong tries it survives, seconds in which a phone has to fetch its yes
 MOST, DAYS = 5, 30                      # phones, and days without use after which one is forgotten
-HOLD, SLOW, LOOK = 20, 15, 10           # seconds: a long poll, a body on its way or a connection that says nothing, between two looks at the address
+HOLD, SLOW, IDLE, LOOK = 20, 15, 35, 10          # seconds: a long poll, a body on its way or a connection that says nothing, the same for a phone that is paired (Safari uses a line again for up to 29), between two looks at the address
 LINES, EACH, POLLS = 64, 12, 3          # connections in all and from one address; long polls of one phone
 RENEW = 7 * 86400                       # a certificate with less time left is made anew
 HOME = [ipaddress.ip_network(x) for x in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
@@ -98,9 +98,9 @@ def drop(path):
 # ---- what comes from a phone -----------------------------------------------------
 def called(name):
     """How a phone is called on his screen. Whoever holds it chose the name, so it can not be his or TerpPilot's, and has no number in it that looks like the one he compares."""
-    name = re.sub(r"\d{3,}|[^\w '+-]", " ", words.plain(str(name)[:200].replace("\u2019", "'")))
+    name = re.sub(r"\d(?:\W*\d){2,}|[^\w '+-]", " ", words.plain(str(name)[:200].replace("\u2019", "'")))
     name = " ".join(name.split())[:24].strip()
-    return name if re.search(r"\w", name) and not re.search(r"(?i)\b(?:terp ?pilot|terp|user|you|me|owner|windows|system)\b", name) else "A phone"
+    return name if re.search(r"\w", name) and not re.search(r"(?i)\b(?:terp ?pilot|terp|user|your?|shows?|allow|me|owner|windows|system)\b", name) else "A phone"
 
 
 def readable(text):
@@ -187,6 +187,7 @@ class Phones:
         self.sock = self.runner = self.door = self.tls = None
         self.lines, self.greets = {}, set()     # open connections by where they come from; those that are still saying hello
         self.code = self.pairing = self.job = None         # the code he sees; the phone he is asked about; the request that runs, whoever it is from
+        self.stale = False                      # the file still names a phone that is out
         self.asked, self.shut_in, self.ears, self.busy = "", True, False, collections.Counter()       # asked: the number on his card while that question is open
         self.slow, self.quick = ThreadPoolExecutor(4, "phone"), ThreadPoolExecutor(4, "phone quick")        # one question, one request and two recordings; and what must never wait behind them
         self.phones = self.read()
@@ -206,7 +207,7 @@ class Phones:
 
     @staticmethod
     def phone(id, name, key, since, seen):
-        return Fields(id=id, name=name, key=key, since=since, seen=seen, kept=seen, n=time.time_ns() // 1000, polls=0, job=None)      # n goes on from the clock, so one from before a restart never fits
+        return Fields(id=id, name=name, key=key, since=since, seen=seen, kept=seen, n=time.time_ns() // 1000, polls=0, job=None, came=False)      # n goes on from the clock, so one from before a restart never fits
 
     def write(self):
         with self.lock:
@@ -223,7 +224,7 @@ class Phones:
     def told(self):
         self.tell(t="phones", **self.state())
 
-    def remove(self, id):
+    def remove(self, id, halt=True):
         """Out at once. If the file cannot be written it goes as a whole: a phone he removed must not be back after a restart."""
         with self.lock:
             phone = self.phones.pop(id, None)
@@ -232,9 +233,13 @@ class Phones:
             try:
                 self.write()
             except Trouble:
-                drop(self.file)
+                try:                            # Windows lets nobody replace or delete a file that somebody reads, but mostly empty it. An empty one lets nobody in
+                    patient(lambda: self.file.write_bytes(b""))
+                except OSError:
+                    self.stale = True           # look() goes on trying
+                    drop(self.file)
             finally:
-                self.halt(phone)
+                halt and self.halt(phone)
                 self.ring()
         self.told()
 
@@ -270,7 +275,6 @@ class Phones:
     async def pairs(self, _, request):
         """A phone brings the code. The first right use burns it, whatever he says then. Wrong tries count against the code and nobody else, so they never keep out a phone that is paired."""
         d = await self.fields(None, request, 2048)
-        await self.unlocked(None)
         with self.lock:
             c = self.code
             if self.asked:
@@ -282,6 +286,10 @@ class Phones:
             if not same(re.sub(r"[\s-]", "", str(d.get("code"))[:40]).upper(), c.code):
                 c.tries += 1
                 raise No(429 if c.tries >= TRIES else 403, "Too many wrong tries. Make a new code on the PC." if c.tries >= TRIES else "That is not the code on the PC.")
+        await self.unlocked(None)
+        with self.lock:
+            if self.asked or self.code is not c or time.time() > c.until or c.tries >= TRIES:
+                raise No(403, "That code is used up. Make a new one on the PC.")
             self.code, name = None, called(d.get("name") or "")
             others = {p.name for p in self.phones.values()}
             name = next(x for x in itertools.chain([name], (f"{name[:22]} {n}" for n in itertools.count(2))) if x not in others)
@@ -313,8 +321,19 @@ class Phones:
                 return gone
             if p.state == "waiting":
                 return dict(state="waiting")
-            self.pairing = None
+            if (first := getattr(p, "first", None)) and self.phones.get(first.id) is first and not first.came:       # the answer got lost on the way: a new key, and the one that never came is void
+                token = secrets.token_urlsafe(32)
+                old, first.key = first.key, hashed(token)
+                try:
+                    self.write()
+                except Trouble:
+                    first.key = old
+                    return dict(state="no", why="The PC could not write that down, so this phone is not paired.")
+                return self.cookie(web.json_response(dict(state="yes", name=p.name)), token)
+            if first:
+                return gone
             if p.state == "no" or len(self.phones) >= MOST:
+                self.pairing = None
                 return dict(state="no", why="The PC said no." if p.state == "no" else f"{MOST} phones are paired already.")
             token, id, now = secrets.token_urlsafe(32), secrets.token_hex(4), time.time()
             self.phones[id] = self.phone(id, p.name, hashed(token), now, now)
@@ -322,7 +341,9 @@ class Phones:
                 self.write()
             except Trouble:
                 del self.phones[id]
+                self.pairing = None
                 return dict(state="no", why="The PC could not write that down, so this phone is not paired.")
+            p.first = self.phones[id]
         self.told()
         return self.cookie(web.json_response(dict(state="yes", name=p.name)), token)
 
@@ -345,7 +366,7 @@ class Phones:
     def used(self, phone):
         """Notes that it was here. On the disk only once in an hour; then its cookie lasts longer too."""
         with self.lock:
-            phone.seen = time.time()
+            phone.seen, phone.came = time.time(), True
             if phone.id in self.phones and phone.seen - phone.kept > 3600:
                 phone.kept = phone.seen
                 with contextlib.suppress(Trouble):
@@ -397,7 +418,9 @@ class Phones:
         return await self.outcome(phone, self.quick.submit(do, *a), 30)
 
     async def unlocked(self, phone):
-        self.shut_in = await self.ask_desk(phone, self.desk.locked) is not False
+        was, self.shut_in = self.shut_in, await self.ask_desk(phone, self.desk.locked) is not False
+        if was != self.shut_in:
+            self.mark()
         if self.shut_in:
             raise No(423, "The PC is locked. Unlock it first.")
 
@@ -543,7 +566,10 @@ class Phones:
         return web.Response(body=got[0], content_type="image/jpeg", headers={"X-Title": quote(words.shown(got[1])[:200].encode("utf-8", "replace"), safe="")})
 
     async def stops(self, phone, request):
-        self.halt(phone)
+        of = (await self.fields(phone, request)).get("of")
+        with self.lock:
+            if self.job and self.job.phone is phone and (of is None or same(of, self.job.id)):
+                self.halt(phone)
         return {}
 
     async def says_no(self, phone, request):
@@ -577,6 +603,9 @@ class Phones:
             line.busy, line.since = line.busy - 1, time.monotonic()
         r.headers.update(HEAD)
         r.headers.setdefault("Content-Security-Policy", CLOSED)
+        if not getattr(line, "ours", False):
+            r.force_close()
+        await asyncio.sleep(0)
         return r
 
     async def goes(self, request):
@@ -594,6 +623,8 @@ class Phones:
         if way in self.STRANGERS:
             return await self.STRANGERS[way](self, None, request)
         phone = self.known(request)
+        if line := self.lines.get(request.transport and request.transport.get_extra_info("peername")):
+            line.ours = True
         if way not in self.WAYS:
             raise No(404, "There is nothing here.")
         longer = self.used(phone)
@@ -620,10 +651,16 @@ class Phones:
                 continue
             self.sweep()
             kin = peer[0] if ipaddress.ip_address(peer[0]) in self.net else ""         # all strangers together count as one
-            if len(self.lines) >= LINES or sum(x.kin == kin for x in self.lines.values()) >= EACH:
+            if sum(x.kin == kin for x in self.lines.values()) >= EACH:
                 conn.close()
                 continue
-            line = self.lines[peer] = Fields(kin=kin, busy=0, since=time.monotonic(), way=None)
+            if len(self.lines) >= LINES:
+                old = next((k for k, x in self.lines.items() if x.way and not x.ours), None)
+                if old is None:
+                    conn.close()
+                    continue
+                self.lines.pop(old).way.abort()
+            line = self.lines[peer] = Fields(kin=kin, busy=0, since=time.monotonic(), way=None, ours=False)
             task = asyncio.create_task(self.greet(conn, peer, line))
             self.greets.add(task)
             task.add_done_callback(self.greets.discard)
@@ -639,7 +676,7 @@ class Phones:
     def sweep(self):
         """Forgets connections that are gone, and ends those that have been silent, or are sending a request drop by drop."""
         for peer, line in list(self.lines.items()):
-            if line.way and not line.busy and not line.way.is_closing() and time.monotonic() - line.since > SLOW:
+            if line.way and not line.busy and not line.way.is_closing() and time.monotonic() - line.since > (IDLE if line.ours else SLOW):
                 line.way.abort()
             if line.way and line.way.is_closing():
                 del self.lines[peer]
@@ -672,7 +709,7 @@ class Phones:
                 raise Trouble(f"Another program has port {self.port}, or Windows does not let me use it")
             app = web.Application()
             app.router.add_route("*", "/{all:.*}", self.answer)
-            self.runner = web.AppRunner(app, access_log=None, handler_cancellation=True, shutdown_timeout=1, keepalive_timeout=SLOW, lingering_time=2, auto_decompress=False)
+            self.runner = web.AppRunner(app, access_log=None, handler_cancellation=True, shutdown_timeout=1, keepalive_timeout=IDLE, lingering_time=2, auto_decompress=False)
             await self.runner.setup()
         except (Trouble, OSError) as e:
             await self.shut()
@@ -708,8 +745,8 @@ class Phones:
         self.lines.clear()
         self.at = self.door = self.sock = self.runner = self.code = None
 
-    async def close(self):
-        self.wanted, self.over = False, (401, "The phone remote is switched off.")
+    async def close(self, leaving=False):
+        self.wanted, self.over = False, (503, "TerpPilot is closed on the PC.") if leaving else (401, "The phone remote is switched off.")
         with self.lock:
             self.code = self.pairing = None
             if self.job:
@@ -728,9 +765,17 @@ class Phones:
         while True:
             try:
                 self.sweep()
+                if self.stale:
+                    with self.lock, contextlib.suppress(Trouble):
+                        self.write()
+                        self.stale = False
                 far = time.monotonic() >= due
-                if self.phones and self.at:
-                    now = await self.loop.run_in_executor(self.quick, lambda: (self.desk.locked() is not False, bool(self.desk.hears())))
+                if self.at:
+                    try:
+                        now = await self.loop.run_in_executor(self.quick, lambda: (self.desk.locked() is not False, bool(self.desk.hears())))
+                    except Exception as e:      # that must not keep the rest from its turn
+                        logging.warning("phones: %s", type(e).__name__)
+                        now = True, False
                     if now != (self.shut_in, self.ears):
                         self.shut_in, self.ears = now
                         self.mark()

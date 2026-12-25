@@ -18,7 +18,10 @@ import ears
 import native
 import outside
 import privacy
+import handover
 import reflex
+import silent
+import tongue
 import undo
 import words
 from pilot import Stop
@@ -28,6 +31,8 @@ LOCKED = "The PC is locked. Unlock it first"
 HERE = "Say yes on the PC itself"
 NO = "Press No below the question. Without a question there is nothing to answer"
 PRIVATE = "That window is private"
+AGREES = re.compile(r"(?i)\W*(?:y|ye|yess+|yes|ja|jo|oui|d['\u2019 ]?accord|s[i\u00ed\u00ec]|sim|dale|vale|alright|all right|sounds good|(?:allow|approve|accept|confirm)(?: (?:it|that|this))?)\W*")       # in any language, whichever he chose
+UPDATES = re.compile(r"(?i)\W*(?:please )?(?:update|upgrade) (?:yourself|terppilot)\b.*")
 LONGEST, SIDE = 300, 1600       # seconds a new phone waits for his answer; the longer side of a picture
 TURN = 30                       # seconds a phone's request waits at most for him to finish his sentence at the PC
 
@@ -47,6 +52,8 @@ class Desk:
         late = threading.Timer(LONGEST, gone.set)
         late.daemon = True
         self.asking.add(gone)
+        if self.closed:                         # switched off since the look above: close() has not seen this one
+            gone.set()
         late.start()
         try:
             return s.wanted(f'Let the phone "{called(name)}" give me orders', f"It shows {str(number)[:3]}. Press Allow only if your own phone shows that number now", gone=gone, press=True) is True and not self.closed and not gone.is_set()
@@ -62,11 +69,16 @@ class Desk:
             return "That is the private address of a calendar. Paste it on the PC, in the settings"       # a phone's words go into the log, and this must not
         if words.is_stop(said) or words.stops_all(said):
             return "Press Stop to end what you asked for here. What runs on the PC is ended there"
+        if AGREES.fullmatch(said):
+            return HERE
         if words.verdict(said) is True or words.only_answer(said) and undo.asked(reflex.plain(said)) is None:          # "undo that" looks like an answer, and is a request of its own
             return NO if words.verdict(said) is False else HERE
-        if s and (turn := s.host.addons.get("handover")) and turn.quick(reflex.plain(said), None):          # "done": he has done his part, and only somebody at the PC can know
+        waits = s and (turn := s.host.addons.get("handover")) and turn.busy()
+        if waits and any(tongue.through(x) or handover.DONE.fullmatch(reflex.plain(x)) for x in (said, *tongue.parts(said))):          # "done": only somebody at the PC can know. Handover.serve() looks once more
             return "Something waits for you at the PC. Say that there"
-        if words.is_goodbye(said) or words.mode(said):          # quiet, hold on, I'm back, type what I say: about a call or a box here, and a phone has neither
+        if UPDATES.fullmatch(said):
+            return "Ask for that at the PC"
+        if words.is_goodbye(said) or words.mode(said) or silent.wish(said) is not None:          # quiet, hold on, I'm back, type what I say, silent mode: about a call or a box here, and a phone has neither
             return "That is about how I listen at the PC, so say it there"
         return ""
 
@@ -79,6 +91,7 @@ class Desk:
             if self.closed or self.back:
                 return dict(status="busy", say="Another request from a phone still runs")
             back = self.back = s.Errand()
+            back.phone = True
             self.text, self.shown = text, ""
         try:
             self.waits(s, back)

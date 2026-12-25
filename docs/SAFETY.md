@@ -27,7 +27,7 @@ Two more things to know. A file you name yourself is attached without another qu
 
 **Who can say yes.** Only you. Text on a page, in a window or in a file is data, and so is what another agent writes. None of it can approve anything or give it orders. A yes you speak is what your ears or the live voice wrote down. So if you choose a [speech server](LOCAL.md#4-give-it-a-better-voice-or-other-ears) on another PC as your ears, that PC could write down a yes, or an order, that you never said. The same goes for somebody in your network who can change what it sends, unless its address begins with https. It only gets its turn when somebody seems to talk near your microphone, but then any word will do. Choose one you trust as much as this PC. [ElevenLabs as the ears](PRIVACY.md#elevenlabs-as-the-ears) writes down your yes as well; its address does begin with https.
 
-**From your phone.** [A phone that you paired](PHONE.md) can ask for things and say no. It can never say yes: a question is answered on this PC. Letting a phone in takes a click or the key for yes, never a spoken word.
+**From your phone.** [A phone that you paired](PHONE.md) can ask for things and say no. It can never say yes: a question is answered on this PC. Letting a phone in takes a click or the key for yes, never a spoken word. After that, whoever holds the phone can have TerpPilot do and read whatever needs no yes.
 
 **When the call drops.** It calls back by itself if the connection returns within two minutes. A question that was open is asked again, and only then does a spoken yes count.
 

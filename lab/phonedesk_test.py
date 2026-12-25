@@ -8,7 +8,7 @@ sys.path[:0] = [ROOT, LAB]; sys.stdout.reconfigure(encoding="utf-8")
 import numpy as np
 from aiohttp import ClientSession
 from PIL import Image
-import app, ears, native, nearby, outside, parts, phonedesk, privacy, words
+import app, ears, handover, native, nearby, outside, parts, phonedesk, privacy, tongue, words
 OUT = Path(SCRATCH + "/phonedesk-test"); shutil.rmtree(OUT, ignore_errors=True); OUT.mkdir(parents=True)
 Fake = types.SimpleNamespace
 good, bad, broke = 0, 0, []
@@ -89,8 +89,16 @@ def yes():
     check("what only sounds a little like it goes through", not any(map(d.refuses, fine)), {x: d.refuses(x) for x in fine if d.refuses(x)})
     check("words about listening belong to the PC", all(d.refuses(x) for x in ("hold on a second", "I'm back", "be quiet", "type everything I say", "goodbye")), {x: d.refuses(x) for x in ("hold on a second", "I'm back", "be quiet", "type everything I say", "goodbye")})
     check("the private address of a calendar is not taken", "calendar" in d.refuses("add https://calendar.google.com/calendar/ical/ada%40example.com/private-0123456789abcdef/basic.ics"))
-    s.host.addons["handover"] = Fake(quick=lambda text, w: dict(do="his turn") if text == "done" else None, turn=None, back=None)
-    check("he has done his part: only somebody at the PC can say that", d.refuses("done") and not d.refuses("open the done list")); s.host.addons.clear()
+    s.host.addons["handover"] = Fake(busy=lambda: True, turn=None, back=None); was = tongue.pick
+    check("he has done his part: only somebody at the PC can say that", d.refuses("done") and d.refuses("okay done and go on") and not d.refuses("open the done list"))
+    tongue.use("de"); check("in his language too", all(d.refuses(x) for x in ("fertig", "ich bin drin")) and not d.refuses("\u00f6ffne die liste")); tongue.use(was); s.host.addons.clear()
+    s.errand("one of his"); check("his own request is not taken for a phone's", not s.from_phone()); s.job = (0, "", [], s.Errand()); s.job[3].phone = True
+    turn = Fake(host=Fake(s=s), go=lambda: True)
+    try: handover.Handover.serve(turn, dict(do="his turn"), None); told = ""
+    except RuntimeError as e: told = str(e)
+    check("and past that look it is stopped where it would count", "at the PC" in told, told); s.job = None
+    check("a yes in other words, or in another language", all(d.refuses(x) for x in ("allow it", "alright", "sounds good", "ja", "oui", "s\u00ed", "d'accord", "y")))
+    check("silent mode and an update belong to the PC as well", d.refuses("turn on silent mode") and d.refuses("update yourself") and not d.refuses("update the sheet"))
 
     # a question of his own is open, and the line is busy with it
     t, out = begin(s.errand, "send mine"); until(lambda: s.pending); p = s.pending

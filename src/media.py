@@ -1125,7 +1125,7 @@ More: keep or cut a part, join, make smaller, best clips, thumbnail, length, zip
                 return "I am on it already" if plan["busy"] else "They are all made already"
             plan["busy"] |= set(want)
             plan["how"].update({k: e[k] for k in HOW if k in e and k != "silence"})      # the pauses were looked for with the words, or not at all
-        his = bool(self.host.said) and self.host.said != plan["said"]
+        his = bool(self.host.said) and self.host.said != plan["said"] and not self.host.s.from_phone()          # a phone never says yes, see phonedesk.py
 
         def work(job):
             if his or self.shown(job, plan, want):
