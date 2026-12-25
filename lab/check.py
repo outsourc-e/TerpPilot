@@ -89,6 +89,7 @@ TESTS.insert(8, "access_test.py"); STRICT.add("access"); ELSEWHERE["screenreader
 MISTAKES = "UndefinedName UndefinedLocal UndefinedExport ImportStarUsage DuplicateArgument IfTuple AssertTuple IsLiteral MultiValueRepeatedKeyLiteral RaiseNotImplemented ReturnOutsideFunction".split()
 TESTS.append("meter_test.py")
 TESTS.append("saves_test.py")
+TESTS.append("users_route_test.py")       # half a list lost, a second thought typed into a search box
 
 TESTS.insert(3, "attacker_test.py"); STRICT.add("attacker"); ELSEWHERE["attacker_real"] = "Chrome and a hidden desktop"
 
