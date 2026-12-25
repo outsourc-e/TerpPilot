@@ -314,7 +314,7 @@ import TerpCore
     /// A finished short command does not have to wait for the pause after it.
     private func early(_ t: String) {
         guard job == nil else { return }
-        if services.routine(for: t) != nil || Words.mode(t) != nil { return commit() }
+        if services.routine(for: t) != nil || Words.mode(t) != nil || Words.voiceSpeed(t, current: prefs.voiceSpeed) != nil { return commit() }
         begin(t, quick: true)
     }
 
@@ -338,6 +338,10 @@ import TerpCore
             return write(t)
         }
         if Words.isGoodbye(t) && open { voice.hush(); hangUp(); return }
+        if let speed = Words.voiceSpeed(t, current: prefs.voiceSpeed) {
+            prefs.voiceSpeed = speed
+            return tell("Okay, voice speed is now \(String(format: "%.2f", speed))x.")
+        }
         switch Words.mode(t) {
         case .hush: quiet = true; return tell("Quiet mode is on", aloud: false)
         case .loud: quiet = false; return tell("I can talk again")
@@ -525,8 +529,8 @@ import TerpCore
 
     private func put(_ l: String, _ s: String = "") { line = l; sub = s; yours = false; took = ""; shownAt = Date() }
     private func tell(_ text: String, bad: Bool = false, aloud: Bool = true) { failed = bad; put(text); if aloud { speak(text) } }
-    private func speak(_ t: String) { if prefs.speaks && !quiet { voice.say(t, voice: prefs.voice) } }
-    func sample(_ id: String) { voice.hush(); voice.say("Hi, this is how I sound.", voice: id) }
+    private func speak(_ t: String) { if prefs.speaks && !quiet { voice.say(t, voice: prefs.voice, speed: prefs.voiceSpeed) } }
+    func sample(_ id: String, speed: Double? = nil) { voice.hush(); voice.say("Hi, this is how I sound.", voice: id, speed: speed ?? prefs.voiceSpeed) }
 
     @ObservationIgnored private var late: [String] = []
     private func ring(_ a: Alarm) {

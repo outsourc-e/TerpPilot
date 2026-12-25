@@ -136,4 +136,34 @@ public enum Words {
     private static let asks = Rule(#"\b(?:tell (?:me|us)|what|what's|which|who|who's|when|where|why|how|read|explain|summari[sz]e|sum up|short version|tldr|describe|check|is there|are there|do i|did|let me know|find out|look up|count)\b"#, .caseInsensitive)
     /// Is part of the request something to be told, or only something to be done?
     public static func wantsWords(_ text: String) -> Bool { text.contains("?") && !polite.has(text) || asks.has(text) }
+
+    // MARK: voice speed
+
+    private static let speedCue = Rule(#"\b(?:speak|talk|voice|read|answer|respond)\b"#, .caseInsensitive)
+    private static let speedReset = Rule(#"\b(?:normal|default|reset)\s+(?:voice\s+)?speed\b|\b(?:speak|talk)\s+(?:at\s+)?normal(?:\s+speed)?\b"#, .caseInsensitive)
+    private static let speedNumber = Rule(#"(\d+(?:\.\d+)?)\s*(?:x|×|times|percent|%)?"#, .caseInsensitive)
+    private static let speedFaster = Rule(#"\b(?:faster|quicker|speed up|speedier)\b"#, .caseInsensitive)
+    private static let speedSlower = Rule(#"\b(?:slower|slow down)\b"#, .caseInsensitive)
+    private static let speedExplicit = Rule(#"\b(?:voice\s+speed|speech\s+(?:speed|rate)|speak\s+at|talk\s+at)\b"#, .caseInsensitive)
+
+    /// Parses spoken voice-speed changes like "speak 1.25 faster", "speak faster", "talk slower", or "set voice speed to 1.5".
+    public static func voiceSpeed(_ text: String, current: Double) -> Double? {
+        let t = text.flat
+        guard speedCue.has(t) || speedExplicit.has(t) || speedReset.has(t) else { return nil }
+        func clamp(_ v: Double) -> Double {
+            let snapped = (v * 20).rounded() / 20
+            return min(2.0, max(0.75, snapped))
+        }
+        if speedReset.has(t) { return 1.0 }
+        let faster = speedFaster.has(t), slower = speedSlower.has(t)
+        if let m = speedNumber.find(t), let raw = m[1].flatMap(Double.init), raw > 0 {
+            let n = raw >= 50 ? raw / 100.0 : raw
+            if faster { return clamp(n > 1.0 && n <= 2.0 ? current * n : current + n) }
+            if slower { return clamp(n > 1.0 && n <= 2.0 ? current / n : current - n) }
+            if speedExplicit.has(t) || (n >= 0.75 && n <= 2.0) { return clamp(n) }
+        }
+        if faster { return clamp(current + 0.15) }
+        if slower { return clamp(current - 0.15) }
+        return nil
+    }
 }

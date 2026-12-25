@@ -38,7 +38,7 @@ struct Preferences: Codable, Equatable {
     var ready = false                   // first-run setup is done
     var brain = BrainKind.apple
     var chatgptModel = "", claudeModel = "claude-sonnet-5-6", thinkerModel = "claude-opus-5-6", geminiModel = "gemini-4-hydrogen-low", geminiThinker = "gemini-4-neon-medium", serverAddress = "http://127.0.0.1:11434/v1", serverModel = "", serverSees = false, serverThinks = false
-    var speaks = true, voice = ""
+    var speaks = true, voice = "", voiceSpeed = 1.0
     var shortcut = 0
     var bar = false                     // stays on screen while Terp is asleep
     var spot: Spot?                     // where the user dragged it
@@ -51,7 +51,7 @@ struct Preferences: Codable, Equatable {
         let c = try d.container(keyedBy: CodingKeys.self)
         func get<T: Decodable>(_ k: CodingKeys, _ v: inout T) { if let x = try? c.decode(T.self, forKey: k) { v = x } }
         get(.ready, &ready); get(.brain, &brain); get(.chatgptModel, &chatgptModel); get(.claudeModel, &claudeModel); get(.thinkerModel, &thinkerModel); get(.geminiModel, &geminiModel); get(.geminiThinker, &geminiThinker); get(.serverAddress, &serverAddress); get(.serverModel, &serverModel); get(.serverSees, &serverSees); get(.serverThinks, &serverThinks)
-        get(.speaks, &speaks); get(.voice, &voice); get(.shortcut, &shortcut); get(.bar, &bar); get(.spot, &spot); get(.pointer, &pointer); get(.recorded, &recorded); get(.pictures, &pictures)
+        get(.speaks, &speaks); get(.voice, &voice); get(.voiceSpeed, &voiceSpeed); get(.shortcut, &shortcut); get(.bar, &bar); get(.spot, &spot); get(.pointer, &pointer); get(.recorded, &recorded); get(.pictures, &pictures)
     }
 }
 
@@ -115,11 +115,14 @@ final class Shortcut {
     static func best(_ id: String) -> AVSpeechSynthesisVoice? {
         AVSpeechSynthesisVoice(identifier: id) ?? all.first { $0.quality != .default } ?? AVSpeechSynthesisVoice(language: "en-US")
     }
+    static let speeds: [Double] = [0.75, 0.90, 1.00, 1.15, 1.25, 1.40, 1.50, 1.75, 2.00]
+    static func speedLabel(_ s: Double) -> String { String(format: "%.2f×", s) }
+    static func rate(for speed: Double) -> Float { Float(min(0.80, max(0.35, 0.52 + (speed - 1.0) * 0.28))) }
     private static let marks = Rule(#"[*_`#]+"#), links = Rule(#"https?://\S+"#)
     /// Several in a row are spoken one after the other.
-    func say(_ text: String, voice: String) {
+    func say(_ text: String, voice: String, speed: Double = 1.0) {
         let u = AVSpeechUtterance(string: Self.marks.replace(Self.links.replace(text, "a link"), ""))
-        u.voice = Self.best(voice); u.rate = 0.52; u.postUtteranceDelay = 0
+        u.voice = Self.best(voice); u.rate = Self.rate(for: speed); u.postUtteranceDelay = 0
         guard !u.speechString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let id = ObjectIdentifier(u), long = 12 + Double(u.speechString.count) * 0.13
         said[id] = u; queued.append(id)

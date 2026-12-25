@@ -38,6 +38,14 @@ struct SettingsPage: View {
                             ForEach(voices, id: \.identifier) { Text($0.name).tag($0.identifier) }
                         }.labelsHidden().fixedSize()
                     }
+                    Line(title: "Voice speed", about: "Say “speak faster”, “speak slower”, or “speak 1.25 faster” at any time.") {
+                        Picker("Voice speed", selection: Binding(
+                            get: { Voice.speeds.min(by: { abs($0 - terp.prefs.voiceSpeed) < abs($1 - terp.prefs.voiceSpeed) }) ?? 1.0 },
+                            set: { terp.prefs.voiceSpeed = $0; terp.sample(terp.prefs.voice, speed: $0) }
+                        )) {
+                            ForEach(Voice.speeds, id: \.self) { Text(Voice.speedLabel($0)).tag($0) }
+                        }.labelsHidden().fixedSize()
+                    }
                 }
             }
             Heading(text: "On screen")
